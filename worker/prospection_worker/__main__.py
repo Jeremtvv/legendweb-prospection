@@ -97,7 +97,8 @@ def main() -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     manque = config.manquants()
     if manque:
-        log.error("Il manque %s dans worker/.env (voir worker/.env.example).", ", ".join(manque))
+        log.error("Il manque %s dans le fichier .env de ce dossier : ouvre-le avec le Bloc-notes et colle "
+                  "ta clé secrète Supabase (sb_secret_…) à la place de COLLE_ICI_TA_CLE_SECRETE.", ", ".join(manque))
         return 1
     base = Base()
     nom = f"{socket.gethostname()}-{os.getpid()}"

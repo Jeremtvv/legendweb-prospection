@@ -26,5 +26,10 @@ SUPABASE_URL = (os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SU
 SUPABASE_SECRET = os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 
 
+def _vide(valeur: str) -> bool:
+    # Valeurs d'exemple laissées telles quelles dans .env : comme si rien n'était rempli.
+    return not valeur or "COLLE_ICI" in valeur or "xxxxxxxx" in valeur
+
+
 def manquants() -> list[str]:
-    return [nom for nom, valeur in (("SUPABASE_URL", SUPABASE_URL), ("SUPABASE_SECRET_KEY", SUPABASE_SECRET)) if not valeur]
+    return [nom for nom, valeur in (("SUPABASE_URL", SUPABASE_URL), ("SUPABASE_SECRET_KEY", SUPABASE_SECRET)) if _vide(valeur)]
