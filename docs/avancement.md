@@ -12,7 +12,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 3 | Page « Nouvelle recherche » | Validée le 08/12/2026 |
 | 4 | Première recherche, gratuite | Validée le 08/12/2026 |
 | 5 | Mémoire des zones | Validée le 08/12/2026 |
-| 6 | Liste des prospects | À faire |
+| 6 | Liste des prospects | En test |
 | 7 | Fiche : entreprise | À faire |
 | 8 | Fiche : le site | À faire |
 | 9 | Pitch d'appel | À faire |
@@ -130,3 +130,21 @@ Livré :
 2. « Relancer quand même » : la recherche part, et ses entreprises sont toutes « Déjà connues ».
 3. Chercher le même métier dans une ville voisine (ex. Meudon, 5 km autour) : les entreprises de Clamart déjà trouvées sont « Déjà connues », pas recréées.
 4. Choisir 2 métiers dont un déjà cherché à Clamart : le bouton « Lancer seulement l'autre métier » ne lance que le nouveau.
+
+## Étape 6 — Liste des prospects
+
+Livré :
+- Page `/prospects` (lien « Prospects » dans le menu et sur l'accueil) : toutes les entreprises trouvées, sans doublon, 50 par page.
+- Recherche par nom (enseigne ou raison sociale) ou par début de SIREN.
+- Filtres métier, ville (avec le nombre de prospects de chacun) et statut ; « Tout effacer » remet la liste entière.
+- Tri par nom, métier, ville, statut ou date de découverte, depuis le menu « Trier par » ou en cliquant sur les titres des colonnes.
+- Colonnes : entreprise (et SIREN, lien vers l'Annuaire des entreprises), métier, ville et adresse, effectif, dirigeant, statut, date de découverte.
+- Les filtres sont dans l'adresse de la page : on peut la garder en favori ou l'envoyer à l'associé.
+- Migration `20261208233000_liste_prospects.sql` (appliquée) : vue `prospects_filtres` et index.
+
+À tester :
+1. Chercher une entreprise de Clamart par son nom, puis par son SIREN : elle apparaît.
+2. Filtrer la ville « Clamart », puis un métier : le nombre de prospects suit.
+3. Cliquer sur le titre « Ville » ou « Trouvé le » : la liste se trie.
+
+La fiche détaillée d'un prospect arrive à l'étape 7.

@@ -11,14 +11,23 @@ export default function Home() {
         <div className="w-full max-w-md rounded-2xl border border-neutral-200 p-8 shadow-sm">
           <h1 className="text-2xl font-semibold">Accueil</h1>
           <p className="mt-4 text-neutral-600">
-            Tu es connecté. Les prospects arriveront ici dans les prochaines étapes.
+            Tu es connecté. Lance une recherche, puis retrouve toutes les entreprises trouvées dans
+            la liste des prospects.
           </p>
-          <Link
-            href="/recherches"
-            className="mt-6 inline-block rounded-lg bg-neutral-900 px-4 py-2 font-medium text-white"
-          >
-            Nouvelle recherche
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/recherches"
+              className="inline-block rounded-lg bg-neutral-900 px-4 py-2 font-medium text-white"
+            >
+              Nouvelle recherche
+            </Link>
+            <Link
+              href="/prospects"
+              className="inline-block rounded-lg border border-neutral-300 px-4 py-2 font-medium hover:bg-neutral-50"
+            >
+              Prospects
+            </Link>
+          </div>
           <Suspense fallback={<SupabaseStatus label="Vérification de la base…" />}>
             <SupabaseCheck />
           </Suspense>
