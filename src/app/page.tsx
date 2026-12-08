@@ -1,20 +1,11 @@
 import { Suspense } from "react";
+import { Entete } from "@/components/entete";
 import { checkSupabase } from "@/lib/supabase-check";
-import { createClient } from "@/lib/supabase/server";
-import { seDeconnecter } from "./actions";
 
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
-        <p className="font-semibold">
-          Legend Web <span className="font-normal text-neutral-500">· Prospection</span>
-        </p>
-        <Suspense>
-          <Utilisateur />
-        </Suspense>
-      </header>
-
+      <Entete />
       <main className="flex flex-1 items-center justify-center p-8">
         <div className="w-full max-w-md rounded-2xl border border-neutral-200 p-8 shadow-sm">
           <h1 className="text-2xl font-semibold">Accueil</h1>
@@ -27,25 +18,6 @@ export default function Home() {
           </Suspense>
         </div>
       </main>
-    </div>
-  );
-}
-
-async function Utilisateur() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const email = data?.claims?.email as string | undefined;
-  return (
-    <div className="flex items-center gap-4 text-sm">
-      {email && <span className="text-neutral-600">{email}</span>}
-      <form action={seDeconnecter}>
-        <button
-          type="submit"
-          className="rounded-lg border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50"
-        >
-          Se déconnecter
-        </button>
-      </form>
     </div>
   );
 }

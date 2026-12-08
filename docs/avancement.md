@@ -7,8 +7,8 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | # | Étape | État |
 |---|-------|------|
 | 0 | Préparer le terrain | Validée le 08/12/2026 |
-| 1 | Squelette et connexion | Codée, en attente de validation |
-| 2 | Base et file de tâches | À faire |
+| 1 | Squelette et connexion | Validée le 08/12/2026 |
+| 2 | Base et file de tâches | Codée, en attente de validation |
 | 3 | Page « Nouvelle recherche » | À faire |
 | 4 | Première recherche, gratuite | À faire |
 | 5 | Mémoire des zones | À faire |
@@ -52,3 +52,19 @@ Réglages hors du code :
 1. Jerem et l'associé reçoivent le lien et arrivent sur l'accueil.
 2. Une autre adresse est refusée.
 3. « Se déconnecter » ramène à la page de connexion, et l'accueil n'est plus accessible.
+
+## Étape 2 — Base et file de tâches
+
+Livré :
+- Migration `supabase/migrations/20261208210000_base_et_taches.sql` (appliquée au projet Supabase) : tables `equipe`, `recherches`, `prospects`, `recherches_prospects`, `appels`, `opposition`, `taches`, `workers`.
+- Accès (RLS) réservé aux membres de la table `equipe` (les 2 adresses autorisées, saisies directement dans la base, pas dans le code).
+- File de tâches copiée de Legend Web : `prendre_tache`, `avancer_tache`, `terminer_tache` (réservées au worker), plus `signaler_worker` (signal « en vie ») et `lancer_tache_test` (bouton de la page État).
+- Worker Python dans `worker/` (copie allégée de `workers/` de Legend Web), avec une seule tâche pour l'instant : `test`.
+- Page `/etat` : worker en vie ou non, 10 dernières tâches, bouton « Lancer une tâche test ».
+
+Décision : le worker tourne sur le PC de Jerem pour commencer (Windows : double-clic sur `worker/lancer.bat`). Un petit serveur en Europe viendra quand la prospection sera réelle.
+
+À tester :
+1. Lancer le worker : la page État le montre « En vie ».
+2. « Lancer une tâche test » : la tâche passe à « Terminée » en quelques secondes.
+3. Fermer la fenêtre du worker : au bout d'environ 1 min 30, la page le montre « Arrêté ».

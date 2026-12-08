@@ -1,0 +1,2 @@
+# Worker de l'outil de prospection (Python 3.12 ou plus). Installé par lancer.bat / lancer.sh dans .venv.
+httpx>=0.28
