@@ -4,11 +4,30 @@ rem Python (.venv) et installe les dépendances. Laisser la fenêtre ouverte pen
 chcp 65001 >nul
 cd /d "%~dp0"
 
-if not exist ".env" (
-  echo Il manque le fichier worker\.env : copie .env.example en .env et remplis la cle secrete Supabase.
-  pause
-  exit /b 1
+rem Premiere fois (ou cle encore a remplir) : demande la cle secrete Supabase et cree le fichier .env.
+if not exist ".env" goto demander_cle
+findstr /c:"COLLE_ICI" ".env" >nul
+if errorlevel 1 goto cle_ok
+
+:demander_cle
+echo.
+echo Premiere configuration : colle ta cle secrete Supabase (elle commence par sb_secret_).
+echo Ou la trouver : Supabase, Project Settings, API Keys, partie Secret keys : clique sur l'oeil puis copie.
+echo.
+set "CLE="
+set /p "CLE=Colle la cle ici (clic droit ou Ctrl+V) puis appuie sur Entree : "
+if not defined CLE goto demander_cle
+echo %CLE%| findstr /b /c:"sb_secret_" >nul
+if errorlevel 1 (
+  echo Cette cle ne commence pas par sb_secret_ : recommence.
+  goto demander_cle
 )
+> ".env" echo SUPABASE_URL=https://rahaxeoskzkfvqakfbdl.supabase.co
+>> ".env" echo SUPABASE_SECRET_KEY=%CLE%
+echo Cle enregistree dans le fichier .env de ce dossier.
+echo.
+
+:cle_ok
 
 if not exist ".venv\Scripts\python.exe" (
   echo Premier lancement : creation de l'environnement Python...
@@ -21,6 +40,7 @@ if not exist ".venv\Scripts\python.exe" (
   )
 )
 
+echo Verification des modules Python (1 a 2 minutes la premiere fois, ne clique pas dans la fenetre)...
 ".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt
 set PYTHONUTF8=1
 set PYTHONUNBUFFERED=1
