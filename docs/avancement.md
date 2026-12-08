@@ -11,7 +11,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 2 | Base et file de tâches | Validée le 08/12/2026 |
 | 3 | Page « Nouvelle recherche » | Validée le 08/12/2026 |
 | 4 | Première recherche, gratuite | Validée le 08/12/2026 |
-| 5 | Mémoire des zones | En test |
+| 5 | Mémoire des zones | Validée le 08/12/2026 |
 | 6 | Liste des prospects | À faire |
 | 7 | Fiche : entreprise | À faire |
 | 8 | Fiche : le site | À faire |
