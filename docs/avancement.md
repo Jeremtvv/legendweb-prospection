@@ -30,6 +30,7 @@ Livré :
 - Site Next.js (App Router) + TypeScript + Tailwind, avec une seule page « en construction » qui indique si la base Supabase est joignable.
 - Projet Supabase dédié (`rahaxeoskzkfvqakfbdl`, région Francfort), vide pour l'instant.
 - `.env.example` : la liste des variables à remplir (aucune clé dans le dépôt).
+- Hébergement Vercel : projet `legendweb-prospection` (compte de Jerem), relié au dépôt GitHub. Chaque PR a son aperçu, `main` part en production. Variables `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` à définir dans Vercel.
 
 À tester :
 1. Le site s'ouvre sur son adresse Vercel.
