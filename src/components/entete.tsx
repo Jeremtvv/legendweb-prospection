@@ -10,7 +10,7 @@ export function Entete() {
         <Link href="/" className="font-semibold">
           Legend Web <span className="font-normal text-neutral-500">· Prospection</span>
         </Link>
- <Link href="/recherches" className="text-sm text-neutral-600 hover:text-neutral-900">
+        <Link href="/recherches" className="text-sm text-neutral-600 hover:text-neutral-900">
           Recherches
         </Link>
         <Link href="/etat" className="text-sm text-neutral-600 hover:text-neutral-900">
