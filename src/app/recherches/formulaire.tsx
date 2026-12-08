@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { NICHES, RAYONS_KM, TAILLES, nettoyerMetierLibre, trouverMetier } from "@/lib/metiers";
 import { NAF } from "@/lib/naf";
-import { creerRecherches, type EtatRecherche } from "./actions";
+import { dateCourte, zoneEpuisee } from "@/lib/recherches";
+import { creerRecherches, type DejaCherche, type EtatRecherche } from "./actions";
 
 type Commune = {
   nom: string;
@@ -18,10 +19,13 @@ const ETAT_INITIAL: EtatRecherche = { statut: "vide" };
 export function FormulaireRecherche() {
   const [choisis, setChoisis] = useState<Set<string>>(new Set());
   const [filtre, setFiltre] = useState("");
-  const [commune, setCommune] = useState<Commune | null>(null);
+  const [commune, setCommuneBrute] = useState<Commune | null>(null);
+  // L'alerte « déjà cherché » disparaît dès qu'on change les métiers ou la ville.
+  const [alerteVisible, setAlerteVisible] = useState(false);
   const [etat, action, enCours] = useActionState(
     async (precedent: EtatRecherche, formData: FormData) => {
       const r = await creerRecherches(precedent, formData);
+      setAlerteVisible(r.statut === "deja");
       // Après un enregistrement réussi, on vide les métiers choisis.
       if (r.statut === "ok") setChoisis(new Set());
       return r;
@@ -51,6 +55,11 @@ export function FormulaireRecherche() {
     }).slice(0, 30);
   }, [filtre]);
 
+  function setCommune(c: Commune | null) {
+    setCommuneBrute(c);
+    setAlerteVisible(false);
+  }
+
   // Tous les métiers choisis, visibles même quand le filtre les cache.
   const selection = [...choisis];
 
@@ -60,11 +69,13 @@ export function FormulaireRecherche() {
 
   function ajouterLibre() {
     if (!idLibre) return;
+    setAlerteVisible(false);
     setChoisis((s) => new Set(s).add(idLibre));
     setFiltre("");
   }
 
   function basculer(id: string) {
+    setAlerteVisible(false);
     setChoisis((s) => {
       const n = new Set(s);
       if (n.has(id)) n.delete(id);
@@ -74,6 +85,7 @@ export function FormulaireRecherche() {
   }
 
   function basculerNiche(ids: string[]) {
+    setAlerteVisible(false);
     setChoisis((s) => {
       const n = new Set(s);
       const tous = ids.every((id) => n.has(id));
@@ -250,6 +262,16 @@ export function FormulaireRecherche() {
         />
       </fieldset>
 
+      {etat.statut === "deja" && alerteVisible && (
+        <AlerteDejaCherche
+          ville={etat.ville}
+          deja={etat.deja}
+          nombre={etat.nombre}
+          enCours={enCours}
+          chercherAilleurs={() => setCommune(null)}
+        />
+      )}
+
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
@@ -279,6 +301,104 @@ export function FormulaireRecherche() {
         {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
       </div>
     </form>
+  );
+}
+
+// « Plombier à Clamart, cherché le 08/12 : 53 entreprises, 0 appelées, 0 à rappeler. »
+// Trois choix : voir ce qui existe (liens), chercher ailleurs, ou relancer quand même.
+function AlerteDejaCherche({
+  ville,
+  deja,
+  nombre,
+  enCours,
+  chercherAilleurs,
+}: {
+  ville: string;
+  deja: DejaCherche[];
+  nombre: number;
+  enCours: boolean;
+  chercherAilleurs: () => void;
+}) {
+  const restants = nombre - deja.length;
+  return (
+    <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+      <p className="font-semibold">Déjà cherché à {ville} :</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {deja.map((d) => {
+          const derniere = d.recherches[0];
+          const b = derniere?.bilan;
+          return (
+            <li key={d.metier}>
+              <span className="font-medium">{d.metier}</span>
+              {derniere ? (
+                <>
+                  {" "}: cherché le {dateCourte(derniere.cree_le)}
+                  {derniere.auteur_email && ` par ${derniere.auteur_email.split("@")[0]}`}
+                  {derniere.rayon_km ? ` (${derniere.rayon_km} km autour)` : ""}
+                  {b
+                    ? ` : ${b.total} entreprise${b.total > 1 ? "s" : ""}, ${b.appelees} appelée${b.appelees > 1 ? "s" : ""}, ${b.a_rappeler} à rappeler.`
+                    : derniere.statut === "terminee"
+                      ? " : aucune entreprise trouvée."
+                      : " : pas encore terminée."}
+                  {zoneEpuisee(b) && (
+                    <span className="ml-2 rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">
+                      Zone épuisée
+                    </span>
+                  )}
+                  {d.recherches.length > 1 && (
+                    <span className="text-amber-800"> ({d.recherches.length} recherches en tout)</span>
+                  )}
+                  {b && b.total > 0 && (
+                    <a href={`/recherches/${derniere.id}`} className="ml-2 font-medium underline">
+                      Voir les {b.total}
+                    </a>
+                  )}
+                </>
+              ) : (
+                <>
+                  {" "}: jamais cherché ici, mais {d.connues} entreprise{d.connues > 1 ? "s" : ""} de{" "}
+                  {ville} déjà connue{d.connues > 1 ? "s" : ""} (trouvée{d.connues > 1 ? "s" : ""} par une
+                  recherche voisine).
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={chercherAilleurs}
+          className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-medium hover:border-amber-700"
+        >
+          Chercher dans une autre ville
+        </button>
+        {restants > 0 && (
+          <button
+            type="submit"
+            name="mode"
+            value="nouveaux"
+            disabled={enCours}
+            className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-medium hover:border-amber-700 disabled:opacity-40"
+          >
+            Lancer seulement les {restants} autre{restants > 1 ? "s" : ""} métier{restants > 1 ? "s" : ""}
+          </button>
+        )}
+        <button
+          type="submit"
+          name="mode"
+          value="tous"
+          disabled={enCours}
+          className="rounded-lg bg-amber-900 px-3 py-1.5 font-medium text-white disabled:opacity-40"
+        >
+          Relancer quand même
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-amber-800">
+        Relancer ne crée pas de doublon : les entreprises déjà connues sont marquées « Déjà connues »,
+        seules les nouvelles s&apos;ajoutent.
+      </p>
+    </div>
   );
 }
 

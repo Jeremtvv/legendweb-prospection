@@ -11,7 +11,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 2 | Base et file de tâches | Validée le 08/12/2026 |
 | 3 | Page « Nouvelle recherche » | Validée le 08/12/2026 |
 | 4 | Première recherche, gratuite | Validée le 08/12/2026 |
-| 5 | Mémoire des zones | À faire |
+| 5 | Mémoire des zones | Validée le 08/12/2026 |
 | 6 | Liste des prospects | À faire |
 | 7 | Fiche : entreprise | À faire |
 | 8 | Fiche : le site | À faire |
@@ -115,3 +115,18 @@ Limites connues :
 1. Les 3 recherches de Clamart déjà enregistrées passent à « Terminée » et montrent leurs entreprises.
 2. Une nouvelle recherche sur une petite ville que tu connais : on y retrouve des entreprises attendues.
 3. Relancer la même recherche : les entreprises apparaissent en « Déjà connues ».
+
+## Étape 5 — Mémoire des zones
+
+Livré :
+- Alerte « déjà cherché » : au lancement, si un métier a déjà été cherché dans la même ville, le site s'arrête et montre, pour chaque métier, la dernière recherche (date, auteur, rayon), le nombre d'entreprises, combien sont appelées et à rappeler, avec un lien « Voir les X ». L'alerte apparaît aussi quand le métier n'a jamais été cherché dans cette ville mais que des entreprises y sont déjà connues (trouvées par une recherche voisine avec un rayon).
+- Trois choix dans l'alerte : « Chercher dans une autre ville », « Lancer seulement les autres métiers » (si plusieurs métiers sont choisis) ou « Relancer quand même ».
+- Pas de doublons : une entreprise est reconnue par son SIREN, puis son identifiant Google, son domaine, son téléphone. Téléphones et domaines sont rangés sous une seule forme (« +33 1 23… » = « 01 23… », « https://www.site.fr/contact » = « site.fr »). Domaine et téléphone ne rapprochent jamais deux SIREN différents. La liste « ne plus contacter » est respectée sur ces mêmes critères. (Le registre de l'État ne donne ni téléphone ni site : ces critères serviront aux étapes 7, 8 et 14.)
+- Zone épuisée : vue `bilan_recherches` (appelées, à rappeler, terminées par recherche). Colonne « Appelées » dans l'historique, compteurs sur la page d'une recherche, pastille « Zone épuisée » quand toutes les entreprises ont un statut final (client, refus, hors cible, ne plus contacter). Les statuts se règlent à l'étape 10 : d'ici là, tout est à 0 appelée.
+- Migration `20261208230000_memoire_des_zones.sql` (appliquée au projet Supabase). Le worker ne change pas.
+
+À tester :
+1. Relancer « Plombier, chauffagiste » à Clamart : l'alerte s'affiche avec la recherche du 08/12, 53 entreprises, 0 appelée.
+2. « Relancer quand même » : la recherche part, et ses entreprises sont toutes « Déjà connues ».
+3. Chercher le même métier dans une ville voisine (ex. Meudon, 5 km autour) : les entreprises de Clamart déjà trouvées sont « Déjà connues », pas recréées.
+4. Choisir 2 métiers dont un déjà cherché à Clamart : le bouton « Lancer seulement l'autre métier » ne lance que le nouveau.

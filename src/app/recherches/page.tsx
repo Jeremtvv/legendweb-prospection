@@ -4,10 +4,12 @@ import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { Rafraichir } from "@/components/rafraichir";
 import {
+  type Bilan,
   STATUTS_RECHERCHE,
   dateCourte,
   libelleTaille,
   rechercheActive,
+  zoneEpuisee,
 } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaireRecherche } from "./formulaire";
@@ -56,6 +58,13 @@ async function Historique() {
     return <p className="mt-3 text-sm text-neutral-500">Aucune recherche pour l&apos;instant.</p>;
   }
 
+  // Où en sont les appels de chaque recherche (les erreurs de lecture laissent la colonne vide).
+  const { data: bilans } = await supabase
+    .from("bilan_recherches")
+    .select("*")
+    .in("recherche_id", data.map((r) => r.id));
+  const bilanDe = new Map(((bilans ?? []) as Bilan[]).map((b) => [b.recherche_id, b]));
+
   return (
     <div className="mt-3 overflow-x-auto">
       <Rafraichir actif={data.some((r) => rechercheActive(r.statut))} />
@@ -69,42 +78,54 @@ async function Historique() {
             <th className="py-2 pr-4 text-right font-medium">Trouvés</th>
             <th className="py-2 pr-4 text-right font-medium">Nouveaux</th>
             <th className="py-2 pr-4 text-right font-medium">Déjà connus</th>
+            <th className="py-2 pr-4 text-right font-medium">Appelées</th>
             <th className="py-2 pr-4 text-right font-medium">Coût</th>
             <th className="py-2 font-medium">Statut</th>
           </tr>
         </thead>
         <tbody>
-          {data.map((r) => (
-            <tr key={r.id} className="border-t border-neutral-200">
-              <td className="py-2 pr-4">
-                <Link href={`/recherches/${r.id}`} className="font-medium underline-offset-2 hover:underline">
-                  {r.metier}
-                </Link>
-                {r.niche && <span className="block text-xs text-neutral-500">{r.niche}</span>}
-              </td>
-              <td className="py-2 pr-4">
-                {r.ville}
-                {r.code_postal && <span className="text-neutral-500"> ({r.code_postal})</span>}
-                <span className="block text-xs text-neutral-500">
-                  {r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule"}
-                  {r.taille !== "toutes" && ` · ${libelleTaille(r.taille)}`}
-                </span>
-              </td>
-              <td className="py-2 pr-4 whitespace-nowrap">{dateCourte(r.cree_le)}</td>
-              <td className="py-2 pr-4">{r.auteur_email?.split("@")[0] ?? "—"}</td>
-              <td className="py-2 pr-4 text-right">{r.nb_trouves}</td>
-              <td className="py-2 pr-4 text-right">{r.nb_nouveaux}</td>
-              <td className="py-2 pr-4 text-right">{r.nb_connus}</td>
-              <td className="py-2 pr-4 text-right">
-                {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
-              </td>
-              <td className="py-2">
-                <Link href={`/recherches/${r.id}`} className={r.statut === "echouee" ? "text-red-700" : undefined}>
-                  {STATUTS_RECHERCHE[r.statut] ?? r.statut}
-                </Link>
-              </td>
-            </tr>
-          ))}
+          {data.map((r) => {
+            const b = bilanDe.get(r.id);
+            return (
+              <tr key={r.id} className="border-t border-neutral-200">
+                <td className="py-2 pr-4">
+                  <Link href={`/recherches/${r.id}`} className="font-medium underline-offset-2 hover:underline">
+                    {r.metier}
+                  </Link>
+                  {r.niche && <span className="block text-xs text-neutral-500">{r.niche}</span>}
+                </td>
+                <td className="py-2 pr-4">
+                  {r.ville}
+                  {r.code_postal && <span className="text-neutral-500"> ({r.code_postal})</span>}
+                  <span className="block text-xs text-neutral-500">
+                    {r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule"}
+                    {r.taille !== "toutes" && ` · ${libelleTaille(r.taille)}`}
+                  </span>
+                </td>
+                <td className="py-2 pr-4 whitespace-nowrap">{dateCourte(r.cree_le)}</td>
+                <td className="py-2 pr-4">{r.auteur_email?.split("@")[0] ?? "—"}</td>
+                <td className="py-2 pr-4 text-right">{r.nb_trouves}</td>
+                <td className="py-2 pr-4 text-right">{r.nb_nouveaux}</td>
+                <td className="py-2 pr-4 text-right">{r.nb_connus}</td>
+                <td className="py-2 pr-4 text-right whitespace-nowrap">
+                  {b ? `${b.appelees} / ${b.total}` : "—"}
+                </td>
+                <td className="py-2 pr-4 text-right">
+                  {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
+                </td>
+                <td className="py-2">
+                  <Link href={`/recherches/${r.id}`} className={r.statut === "echouee" ? "text-red-700" : undefined}>
+                    {STATUTS_RECHERCHE[r.statut] ?? r.statut}
+                  </Link>
+                  {zoneEpuisee(b) && (
+                    <span className="mt-1 block w-fit rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">
+                      Zone épuisée
+                    </span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
