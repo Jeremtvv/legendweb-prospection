@@ -6,8 +6,8 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 
 | # | Étape | État |
 |---|-------|------|
-| 0 | Préparer le terrain | Codée, en attente de validation |
-| 1 | Squelette et connexion | À faire |
+| 0 | Préparer le terrain | Validée le 08/12/2026 |
+| 1 | Squelette et connexion | Codée, en attente de validation |
 | 2 | Base et file de tâches | À faire |
 | 3 | Page « Nouvelle recherche » | À faire |
 | 4 | Première recherche, gratuite | À faire |
@@ -35,3 +35,20 @@ Livré :
 À tester :
 1. Le site s'ouvre sur son adresse Vercel.
 2. La pastille est verte : « Base de données Supabase : connectée ».
+
+## Étape 1 — Squelette et connexion
+
+Livré :
+- Page `/login` : connexion par lien magique (Supabase Auth), sans mot de passe ni inscription ouverte.
+- Seules les adresses de la variable `EMAILS_AUTORISES` peuvent demander un lien et entrer. Le contrôle est fait à l'envoi du lien, au retour du lien (`/auth/callback`) et à chaque page (`src/proxy.ts`).
+- Page d'accueil protégée : adresse de la personne connectée, bouton « Se déconnecter », pastille Supabase.
+
+Réglages hors du code :
+- Vercel : variable `EMAILS_AUTORISES` (les 2 adresses, séparées par une virgule), pour tous les environnements.
+- Supabase > Authentication > URL Configuration : Site URL = adresse de production ; Redirect URLs = `https://legendweb-prospection*.vercel.app/**` et `http://localhost:3000/**`.
+- Tant qu'il n'y a pas de service d'envoi d'emails à nous (SMTP), Supabase n'envoie les liens qu'aux membres de l'équipe Supabase : l'associé doit y être invité. Limite : quelques emails par heure.
+
+À tester :
+1. Jerem et l'associé reçoivent le lien et arrivent sur l'accueil.
+2. Une autre adresse est refusée.
+3. « Se déconnecter » ramène à la page de connexion, et l'accueil n'est plus accessible.

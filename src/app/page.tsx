@@ -1,28 +1,56 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { checkSupabase } from "@/lib/supabase-check";
+import { createClient } from "@/lib/supabase/server";
+import { seDeconnecter } from "./actions";
 
 export default function Home() {
   return (
-    <main className="flex flex-1 items-center justify-center p-8">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 p-8 shadow-sm">
-        <p className="text-sm font-medium text-neutral-500">Legend Web</p>
-        <h1 className="mt-1 text-2xl font-semibold">Prospection</h1>
-        <p className="mt-4 text-neutral-600">
-          Le site est en construction, étape par étape.
+    <div className="flex flex-1 flex-col">
+      <header className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+        <p className="font-semibold">
+          Legend Web <span className="font-normal text-neutral-500">· Prospection</span>
         </p>
-
-        <Suspense fallback={<SupabaseStatus label="Vérification de la base…" />}>
-          <SupabaseCheck />
+        <Suspense>
+          <Utilisateur />
         </Suspense>
-      </div>
-    </main>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center p-8">
+        <div className="w-full max-w-md rounded-2xl border border-neutral-200 p-8 shadow-sm">
+          <h1 className="text-2xl font-semibold">Accueil</h1>
+          <p className="mt-4 text-neutral-600">
+            Tu es connecté. Les recherches et les prospects arriveront ici
+            dans les prochaines étapes.
+          </p>
+          <Suspense fallback={<SupabaseStatus label="Vérification de la base…" />}>
+            <SupabaseCheck />
+          </Suspense>
+        </div>
+      </main>
+    </div>
   );
 }
 
-// Recalculé à chaque visite, pour que l'état Supabase soit à jour.
+async function Utilisateur() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const email = data?.claims?.email as string | undefined;
+  return (
+    <div className="flex items-center gap-4 text-sm">
+      {email && <span className="text-neutral-600">{email}</span>}
+      <form action={seDeconnecter}>
+        <button
+          type="submit"
+          className="rounded-lg border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50"
+        >
+          Se déconnecter
+        </button>
+      </form>
+    </div>
+  );
+}
+
 async function SupabaseCheck() {
-  await connection();
   const supabase = await checkSupabase();
   return (
     <SupabaseStatus
