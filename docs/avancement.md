@@ -9,8 +9,8 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 0 | Préparer le terrain | Validée le 08/12/2026 |
 | 1 | Squelette et connexion | Validée le 08/12/2026 |
 | 2 | Base et file de tâches | Validée le 08/12/2026 |
-| 3 | Page « Nouvelle recherche » | Codée, en attente de validation |
-| 4 | Première recherche, gratuite | À faire |
+| 3 | Page « Nouvelle recherche » | Validée le 08/12/2026 |
+| 4 | Première recherche, gratuite | Validée le 08/12/2026 |
 | 5 | Mémoire des zones | À faire |
 | 6 | Liste des prospects | À faire |
 | 7 | Fiche : entreprise | À faire |
@@ -87,3 +87,31 @@ Livré :
 3. L'associé voit les mêmes recherches (quand il aura accès).
 
 Les compteurs restent à 0 : la recherche réelle des entreprises arrive à l'étape 4.
+
+## Étape 4 — Première recherche, gratuite
+
+Source provisoire : l'API Recherche d'entreprises de l'État (gratuite, sans clé, registre INSEE et RNE). DataForSEO prendra le relais à l'étape 14 (fiches Google, téléphones, avis).
+
+Livré :
+- Chaque recherche enregistrée crée toute seule une tâche « recherche » (déclencheur en base).
+- Worker (`worker/prospection_worker/entreprises.py`) :
+  - commune seule : les entreprises actives dont un établissement ouvert est dans la commune (Paris, Lyon, Marseille : tous les arrondissements) ;
+  - avec un rayon : les établissements ouverts à moins de X km du centre de la ville (recherche autour d'un point pour les métiers à code NAF, par département pour les métiers libres) ;
+  - taille : filtre sur la tranche d'effectif salarié de l'INSEE ;
+  - entreprises fermées, établissements fermés et entreprises opposées à la prospection commerciale (registre INSEE) laissés de côté ;
+  - 2 500 entreprises au plus par recherche, 5 appels par seconde (limite de l'API : 7).
+- En base, `enregistrer_entreprises()` : une entreprise déjà connue (même SIREN) n'est pas recréée, ses données du registre sont rafraîchies ; celles de la liste d'opposition ne sont jamais enregistrées. Compteurs trouvées / nouvelles / déjà connues.
+- Données gardées pour chaque entreprise : nom (enseigne d'abord), adresse de l'établissement, code NAF, SIREN, SIRET, et dans `donnees.registre` : raison sociale, effectif, date de création, dirigeants, chiffre d'affaires s'il est publié, etc.
+- Page `/recherches/[id]` : résumé, avancement en direct, erreur éventuelle, liste des entreprises (100 par page) avec lien vers l'Annuaire des entreprises. L'historique mène à cette page et se met à jour tout seul.
+- Migrations `20261208210621_recherche_entreprises.sql` et `20261208210937_enregistrer_entreprises_rejeu_opposition.sql`.
+- Windows : `lancer.bat` demande la clé secrète au premier lancement et crée le fichier `.env` tout seul.
+
+Limites connues :
+- Pas de téléphone ni de site web : le registre ne les donne pas (étapes 7, 8 et 14).
+- Métier libre avec un rayon : la recherche se limite au département de la ville.
+- Le nom affiché est celui du registre ; il peut différer du nom connu des clients.
+
+À tester (après avoir mis à jour le worker) :
+1. Les 3 recherches de Clamart déjà enregistrées passent à « Terminée » et montrent leurs entreprises.
+2. Une nouvelle recherche sur une petite ville que tu connais : on y retrouve des entreprises attendues.
+3. Relancer la même recherche : les entreprises apparaissent en « Déjà connues ».

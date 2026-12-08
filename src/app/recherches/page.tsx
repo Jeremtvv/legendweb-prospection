@@ -1,16 +1,16 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
-import { TAILLES } from "@/lib/metiers";
+import { Rafraichir } from "@/components/rafraichir";
+import {
+  STATUTS_RECHERCHE,
+  dateCourte,
+  libelleTaille,
+  rechercheActive,
+} from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaireRecherche } from "./formulaire";
-
-const STATUTS: Record<string, string> = {
-  en_attente: "Enregistrée",
-  en_cours: "En cours",
-  terminee: "Terminée",
-  echouee: "Échouée",
-};
 
 export default function RecherchesPage() {
   return (
@@ -34,21 +34,13 @@ export default function RecherchesPage() {
   );
 }
 
-function date(iso: string) {
-  return new Intl.DateTimeFormat("fr-FR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "Europe/Paris",
-  }).format(new Date(iso));
-}
-
 async function Historique() {
   await connection();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("recherches")
     .select(
-      "id, metier, niche, ville, code_postal, rayon_km, taille, statut, nb_trouves, nb_nouveaux, nb_connus, cout, auteur_email, cree_le",
+      "id, metier, niche, ville, code_postal, rayon_km, taille, statut, erreur, nb_trouves, nb_nouveaux, nb_connus, cout, auteur_email, cree_le",
     )
     .order("cree_le", { ascending: false })
     .limit(50);
@@ -66,6 +58,7 @@ async function Historique() {
 
   return (
     <div className="mt-3 overflow-x-auto">
+      <Rafraichir actif={data.some((r) => rechercheActive(r.statut))} />
       <table className="w-full text-left text-sm">
         <thead className="text-neutral-500">
           <tr>
@@ -84,7 +77,9 @@ async function Historique() {
           {data.map((r) => (
             <tr key={r.id} className="border-t border-neutral-200">
               <td className="py-2 pr-4">
-                {r.metier}
+                <Link href={`/recherches/${r.id}`} className="font-medium underline-offset-2 hover:underline">
+                  {r.metier}
+                </Link>
                 {r.niche && <span className="block text-xs text-neutral-500">{r.niche}</span>}
               </td>
               <td className="py-2 pr-4">
@@ -92,10 +87,10 @@ async function Historique() {
                 {r.code_postal && <span className="text-neutral-500"> ({r.code_postal})</span>}
                 <span className="block text-xs text-neutral-500">
                   {r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule"}
-                  {r.taille !== "toutes" && ` · ${TAILLES.find((t) => t.id === r.taille)?.nom ?? r.taille}`}
+                  {r.taille !== "toutes" && ` · ${libelleTaille(r.taille)}`}
                 </span>
               </td>
-              <td className="py-2 pr-4 whitespace-nowrap">{date(r.cree_le)}</td>
+              <td className="py-2 pr-4 whitespace-nowrap">{dateCourte(r.cree_le)}</td>
               <td className="py-2 pr-4">{r.auteur_email?.split("@")[0] ?? "—"}</td>
               <td className="py-2 pr-4 text-right">{r.nb_trouves}</td>
               <td className="py-2 pr-4 text-right">{r.nb_nouveaux}</td>
@@ -103,7 +98,11 @@ async function Historique() {
               <td className="py-2 pr-4 text-right">
                 {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
               </td>
-              <td className="py-2">{STATUTS[r.statut] ?? r.statut}</td>
+              <td className="py-2">
+                <Link href={`/recherches/${r.id}`} className={r.statut === "echouee" ? "text-red-700" : undefined}>
+                  {STATUTS_RECHERCHE[r.statut] ?? r.statut}
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>

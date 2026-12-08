@@ -13,11 +13,11 @@ import sys
 import time
 import traceback
 
-from . import config
+from . import config, entreprises
 from .base import Base
 
 log = logging.getLogger("prospection")
-VERSION = "etape-2"
+VERSION = "etape-4"
 BATTEMENT = 30  # secondes entre deux signaux « en vie »
 
 
@@ -38,7 +38,37 @@ def test(base: Base, tache: dict, avancer) -> dict:
     }
 
 
-ACTIONS = {"test": test}
+def _maintenant() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def recherche(base: Base, tache: dict, avancer) -> dict:
+    """Cherche les entreprises d'un métier dans une zone et les range dans `prospects`."""
+    lignes = base.select("recherches", id=f"eq.{tache['recherche_id']}", select="*")
+    if not lignes:
+        raise Definitif("Recherche supprimée")
+    r = lignes[0]
+    # Repart de zéro si la tâche est rejouée après un échec.
+    base.modifier("recherches", {"statut": "en_cours", "erreur": None, "nb_trouves": 0, "nb_nouveaux": 0, "nb_connus": 0},
+                  id=f"eq.{r['id']}")
+    total = {"trouves": 0, "nouveaux": 0, "connus": 0}
+    try:
+        for paquet in entreprises.chercher(r, avancer):
+            if not paquet:
+                continue
+            res = base.rpc("enregistrer_entreprises", recherche_=r["id"], entreprises=paquet) or []
+            for k in total:
+                total[k] += (res[0] if res else {}).get(k, 0)
+    except Exception as e:
+        base.modifier("recherches", {"statut": "echouee", "erreur": str(e)[:500]}, id=f"eq.{r['id']}")
+        if isinstance(e, entreprises.ErreurApi) and e.definitif:
+            raise Definitif(str(e)) from e
+        raise
+    base.modifier("recherches", {"statut": "terminee", "terminee_le": _maintenant()}, id=f"eq.{r['id']}")
+    return {"message": f"{total['trouves']} entreprises trouvées, dont {total['nouveaux']} nouvelles", **total}
+
+
+ACTIONS = {"test": test, "recherche": recherche}
 TYPES = list(ACTIONS)
 
 
@@ -67,7 +97,8 @@ def main() -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     manque = config.manquants()
     if manque:
-        log.error("Il manque %s dans worker/.env (voir worker/.env.example).", ", ".join(manque))
+        log.error("Il manque %s dans le fichier .env de ce dossier : ouvre-le avec le Bloc-notes et colle "
+                  "ta clé secrète Supabase (sb_secret_…) à la place de COLLE_ICI_TA_CLE_SECRETE.", ", ".join(manque))
         return 1
     base = Base()
     nom = f"{socket.gethostname()}-{os.getpid()}"
