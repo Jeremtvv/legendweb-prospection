@@ -8,8 +8,8 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 |---|-------|------|
 | 0 | Préparer le terrain | Validée le 08/12/2026 |
 | 1 | Squelette et connexion | Validée le 08/12/2026 |
-| 2 | Base et file de tâches | Codée, en attente de validation |
-| 3 | Page « Nouvelle recherche » | À faire |
+| 2 | Base et file de tâches | Validée le 08/12/2026 |
+| 3 | Page « Nouvelle recherche » | Codée, en attente de validation |
 | 4 | Première recherche, gratuite | À faire |
 | 5 | Mémoire des zones | À faire |
 | 6 | Liste des prospects | À faire |
@@ -68,3 +68,22 @@ Décision : le worker tourne sur le PC de Jerem pour commencer (Windows : double
 1. Lancer le worker : la page État le montre « En vie ».
 2. « Lancer une tâche test » : la tâche passe à « Terminée » en quelques secondes.
 3. Fermer la fenêtre du worker : au bout d'environ 1 min 30, la page le montre « Arrêté ».
+
+Correctif : les nouveaux projets Supabase ne donnent plus de droits automatiques sur les tables (migration `20261208215500_droits_tables.sql`).
+
+## Étape 3 — Page « Nouvelle recherche »
+
+Décision (Jerem) : pas de métier prioritaire, on veut pouvoir tout prospecter, de la retoucheuse au gros cabinet ou à la banque, et plusieurs métiers d'un coup sur une même zone.
+
+Livré :
+- Page `/recherches` : choix d'un ou plusieurs métiers, ville ou code postal (autocomplétion API Géo, gratuite), rayon, taille d'entreprise (TPE, PME, grandes).
+- Métiers : un catalogue par familles (`src/lib/metiers.ts`, à compléter librement), la recherche dans toute la nomenclature NAF de l'INSEE (732 activités, `src/lib/naf.ts`), et tout métier tapé à la main (« métier libre », sans code NAF, cherché par mots-clés).
+- Une recherche enregistrée par métier choisi, avec son auteur ; historique partagé (métier, zone, date, auteur, trouvés, nouveaux, déjà connus, coût, statut).
+- Migration `20261208220000_recherches_plusieurs_codes_naf.sql` : plusieurs codes NAF par recherche, famille, département, taille, auteur rempli d'office.
+
+À tester :
+1. Choisir 2 métiers et une ville : 2 lignes apparaissent dans l'historique, avec ton nom.
+2. Chercher un métier hors catalogue (ex. « vêtements », « banque ») dans la nomenclature.
+3. L'associé voit les mêmes recherches (quand il aura accès).
+
+Les compteurs restent à 0 : la recherche réelle des entreprises arrive à l'étape 4.
