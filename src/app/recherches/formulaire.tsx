@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { NICHES, RAYONS_KM, TAILLES, trouverMetier } from "@/lib/metiers";
+import { NICHES, RAYONS_KM, TAILLES, nettoyerMetierLibre, trouverMetier } from "@/lib/metiers";
 import { NAF } from "@/lib/naf";
 import { creerRecherches, type EtatRecherche } from "./actions";
 
@@ -54,6 +54,16 @@ export function FormulaireRecherche() {
   // Tous les métiers choisis, visibles même quand le filtre les cache.
   const selection = [...choisis];
 
+  // Le texte tapé peut toujours être ajouté tel quel comme métier libre.
+  const libre = nettoyerMetierLibre(filtre);
+  const idLibre = libre.length >= 2 ? `libre:${libre}` : null;
+
+  function ajouterLibre() {
+    if (!idLibre) return;
+    setChoisis((s) => new Set(s).add(idLibre));
+    setFiltre("");
+  }
+
   function basculer(id: string) {
     setChoisis((s) => {
       const n = new Set(s);
@@ -99,6 +109,13 @@ export function FormulaireRecherche() {
           type="search"
           value={filtre}
           onChange={(e) => setFiltre(e.target.value)}
+          onKeyDown={(e) => {
+            // Entrée ajoute le texte comme métier, au lieu d'envoyer le formulaire.
+            if (e.key === "Enter") {
+              e.preventDefault();
+              ajouterLibre();
+            }
+          }}
           placeholder="Chercher un métier : plombier, avocat, retouche, banque…"
           className="mt-3 w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
         />
@@ -167,11 +184,17 @@ export function FormulaireRecherche() {
               </div>
             </div>
           )}
-          {niches.length === 0 && nafTrouves.length === 0 && (
-            <p className="text-sm text-neutral-500">
-              Aucun métier ne correspond. Essaie un autre mot (3 lettres minimum pour chercher dans
-              toute la nomenclature).
-            </p>
+          {idLibre && !choisis.has(idLibre) && (
+            <div>
+              <h3 className="text-sm font-semibold">Pas dans la liste ?</h3>
+              <button
+                type="button"
+                onClick={ajouterLibre}
+                className="mt-2 rounded-full border border-dashed border-neutral-500 px-3 py-1 text-sm hover:border-neutral-900"
+              >
+                + Ajouter « {libre} » comme métier
+              </button>
+            </div>
           )}
 
         </div>
@@ -239,6 +262,15 @@ export function FormulaireRecherche() {
               ? `Lancer ${choisis.size} recherches`
               : "Lancer la recherche"}
         </button>
+        {!enCours && (choisis.size === 0 || !commune) && (
+          <p className="text-sm text-neutral-500">
+            {choisis.size === 0 && !commune
+              ? "Choisis au moins un métier et une ville."
+              : choisis.size === 0
+                ? "Choisis au moins un métier."
+                : "Choisis une ville dans la liste proposée."}
+          </p>
+        )}
         {etat.statut === "ok" && (
           <p className="text-sm text-green-700">
             {etat.nombre > 1 ? `${etat.nombre} recherches enregistrées.` : "Recherche enregistrée."}

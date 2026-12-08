@@ -77,7 +77,7 @@ Décision (Jerem) : pas de métier prioritaire, on veut pouvoir tout prospecter,
 
 Livré :
 - Page `/recherches` : choix d'un ou plusieurs métiers, ville ou code postal (autocomplétion API Géo, gratuite), rayon, taille d'entreprise (TPE, PME, grandes).
-- Métiers : un catalogue par familles (`src/lib/metiers.ts`, à compléter librement) et la recherche dans toute la nomenclature NAF de l'INSEE (732 activités, `src/lib/naf.ts`).
+- Métiers : un catalogue par familles (`src/lib/metiers.ts`, à compléter librement), la recherche dans toute la nomenclature NAF de l'INSEE (732 activités, `src/lib/naf.ts`), et tout métier tapé à la main (« métier libre », sans code NAF, cherché par mots-clés).
 - Une recherche enregistrée par métier choisi, avec son auteur ; historique partagé (métier, zone, date, auteur, trouvés, nouveaux, déjà connus, coût, statut).
 - Migration `20261208220000_recherches_plusieurs_codes_naf.sql` : plusieurs codes NAF par recherche, famille, département, taille, auteur rempli d'office.
 

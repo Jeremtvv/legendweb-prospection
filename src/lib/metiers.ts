@@ -92,8 +92,14 @@ const PAR_ID = new Map(
 );
 const NAF_PAR_CODE = new Map(NAF);
 
-// Un métier du catalogue (« plombier ») ou n'importe quel code de la nomenclature (« naf:95.29Z »).
+// Un métier du catalogue (« plombier »), n'importe quel code de la nomenclature (« naf:95.29Z »)
+// ou un métier libre tapé à la main (« libre:retoucheuse »), sans code NAF : il sera cherché
+// par mots-clés (étape 4, puis Google Maps avec DataForSEO à l'étape 14).
 export function trouverMetier(id: string): (Metier & { niche: string }) | undefined {
+  if (id.startsWith("libre:")) {
+    const nom = nettoyerMetierLibre(id.slice(6));
+    return nom ? { id, nom, naf: [], niche: "Métier libre" } : undefined;
+  }
   if (id.startsWith("naf:")) {
     const code = id.slice(4);
     const libelle = NAF_PAR_CODE.get(code);
@@ -110,3 +116,7 @@ export const TAILLES = [
   { id: "pme", nom: "PME (10 à 249 salariés)" },
   { id: "grande", nom: "Grandes (250 salariés et plus)" },
 ] as const;
+
+export function nettoyerMetierLibre(texte: string): string {
+  return texte.replace(/\s+/g, " ").trim().slice(0, 80);
+}
