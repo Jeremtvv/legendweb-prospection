@@ -10,7 +10,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 1 | Squelette et connexion | Validée le 08/12/2026 |
 | 2 | Base et file de tâches | Validée le 08/12/2026 |
 | 3 | Page « Nouvelle recherche » | Validée le 08/12/2026 |
-| 4 | Première recherche, gratuite | Codée, en attente de validation |
+| 4 | Première recherche, gratuite | Validée le 08/12/2026 |
 | 5 | Mémoire des zones | À faire |
 | 6 | Liste des prospects | À faire |
 | 7 | Fiche : entreprise | À faire |
@@ -104,6 +104,7 @@ Livré :
 - Données gardées pour chaque entreprise : nom (enseigne d'abord), adresse de l'établissement, code NAF, SIREN, SIRET, et dans `donnees.registre` : raison sociale, effectif, date de création, dirigeants, chiffre d'affaires s'il est publié, etc.
 - Page `/recherches/[id]` : résumé, avancement en direct, erreur éventuelle, liste des entreprises (100 par page) avec lien vers l'Annuaire des entreprises. L'historique mène à cette page et se met à jour tout seul.
 - Migrations `20261208210621_recherche_entreprises.sql` et `20261208210937_enregistrer_entreprises_rejeu_opposition.sql`.
+- Windows : `lancer.bat` demande la clé secrète au premier lancement et crée le fichier `.env` tout seul.
 
 Limites connues :
 - Pas de téléphone ni de site web : le registre ne les donne pas (étapes 7, 8 et 14).
