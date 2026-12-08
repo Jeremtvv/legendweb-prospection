@@ -1,0 +1,113 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { Entete } from "@/components/entete";
+import { TAILLES } from "@/lib/metiers";
+import { createClient } from "@/lib/supabase/server";
+import { FormulaireRecherche } from "./formulaire";
+
+const STATUTS: Record<string, string> = {
+  en_attente: "Enregistrée",
+  en_cours: "En cours",
+  terminee: "Terminée",
+  echouee: "Échouée",
+};
+
+export default function RecherchesPage() {
+  return (
+    <div className="flex flex-1 flex-col">
+      <Entete />
+      <main className="mx-auto w-full max-w-4xl flex-1 p-8">
+        <h1 className="text-2xl font-semibold">Nouvelle recherche</h1>
+        <p className="mt-1 text-neutral-600">
+          Un ou plusieurs métiers dans une zone. Les recherches sont partagées entre vous deux.
+        </p>
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <FormulaireRecherche />
+        </section>
+
+        <h2 className="mt-10 text-lg font-semibold">Historique</h2>
+        <Suspense fallback={<p className="mt-3 text-neutral-500">Chargement…</p>}>
+          <Historique />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+function date(iso: string) {
+  return new Intl.DateTimeFormat("fr-FR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "Europe/Paris",
+  }).format(new Date(iso));
+}
+
+async function Historique() {
+  await connection();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("recherches")
+    .select(
+      "id, metier, niche, ville, code_postal, rayon_km, taille, statut, nb_trouves, nb_nouveaux, nb_connus, cout, auteur_email, cree_le",
+    )
+    .order("cree_le", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    return (
+      <p className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+        Lecture impossible : {error.message}
+      </p>
+    );
+  }
+  if (!data?.length) {
+    return <p className="mt-3 text-sm text-neutral-500">Aucune recherche pour l&apos;instant.</p>;
+  }
+
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-neutral-500">
+          <tr>
+            <th className="py-2 pr-4 font-medium">Métier</th>
+            <th className="py-2 pr-4 font-medium">Zone</th>
+            <th className="py-2 pr-4 font-medium">Date</th>
+            <th className="py-2 pr-4 font-medium">Par</th>
+            <th className="py-2 pr-4 text-right font-medium">Trouvés</th>
+            <th className="py-2 pr-4 text-right font-medium">Nouveaux</th>
+            <th className="py-2 pr-4 text-right font-medium">Déjà connus</th>
+            <th className="py-2 pr-4 text-right font-medium">Coût</th>
+            <th className="py-2 font-medium">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((r) => (
+            <tr key={r.id} className="border-t border-neutral-200">
+              <td className="py-2 pr-4">
+                {r.metier}
+                {r.niche && <span className="block text-xs text-neutral-500">{r.niche}</span>}
+              </td>
+              <td className="py-2 pr-4">
+                {r.ville}
+                {r.code_postal && <span className="text-neutral-500"> ({r.code_postal})</span>}
+                <span className="block text-xs text-neutral-500">
+                  {r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule"}
+                  {r.taille !== "toutes" && ` · ${TAILLES.find((t) => t.id === r.taille)?.nom ?? r.taille}`}
+                </span>
+              </td>
+              <td className="py-2 pr-4 whitespace-nowrap">{date(r.cree_le)}</td>
+              <td className="py-2 pr-4">{r.auteur_email?.split("@")[0] ?? "—"}</td>
+              <td className="py-2 pr-4 text-right">{r.nb_trouves}</td>
+              <td className="py-2 pr-4 text-right">{r.nb_nouveaux}</td>
+              <td className="py-2 pr-4 text-right">{r.nb_connus}</td>
+              <td className="py-2 pr-4 text-right">
+                {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
+              </td>
+              <td className="py-2">{STATUTS[r.statut] ?? r.statut}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
