@@ -62,6 +62,32 @@ export function nomPropre(texte: string | null | undefined) {
     .replace(/(^|[\s'-])(\p{L})/gu, (_, sep: string, l: string) => sep + l.toLocaleUpperCase("fr-FR"));
 }
 
+// Bilan d'une recherche (vue bilan_recherches) : où en sont les appels de ses entreprises.
+export type Bilan = {
+  recherche_id: string;
+  total: number;
+  appelees: number;
+  a_rappeler: number;
+  terminees: number;
+};
+
+// Zone épuisée : toutes les entreprises trouvées ont un statut final (client, refus, hors cible,
+// ne plus contacter).
+export function zoneEpuisee(b: Bilan | undefined) {
+  return !!b && b.total > 0 && b.terminees === b.total;
+}
+
+// Paris, Lyon et Marseille : les entreprises portent le code de leur arrondissement.
+const ARRONDISSEMENTS: Record<string, string[]> = {
+  "75056": Array.from({ length: 20 }, (_, i) => `751${String(i + 1).padStart(2, "0")}`),
+  "69123": Array.from({ length: 9 }, (_, i) => `6938${i + 1}`),
+  "13055": Array.from({ length: 16 }, (_, i) => `132${String(i + 1).padStart(2, "0")}`),
+};
+
+export function codesCommune(code: string) {
+  return ARRONDISSEMENTS[code] ?? [code];
+}
+
 // Au-delà de ce délai sans signal, le worker est considéré comme arrêté.
 const VIVANT_MS = 90_000;
 

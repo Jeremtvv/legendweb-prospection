@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { Rafraichir } from "@/components/rafraichir";
 import {
+  type Bilan,
   STATUTS_RECHERCHE,
   dateCourte,
   libelleNaf,
@@ -13,6 +14,7 @@ import {
   nomPropre,
   rechercheActive,
   workerEnMarche,
+  zoneEpuisee,
 } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 
@@ -55,7 +57,7 @@ async function Detail({
   const page = Math.max(1, Number.parseInt(String(sp.page ?? "1"), 10) || 1);
 
   const supabase = await createClient();
-  const [{ data: r, error }, { data: tache }, { data: worker }] = await Promise.all([
+  const [{ data: r, error }, { data: tache }, { data: worker }, { data: bilan }] = await Promise.all([
     supabase.from("recherches").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("taches")
@@ -65,6 +67,7 @@ async function Detail({
       .limit(1)
       .maybeSingle(),
     supabase.from("workers").select("vu_le").order("vu_le", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("bilan_recherches").select("*").eq("recherche_id", id).maybeSingle<Bilan>(),
   ]);
 
   if (error) {
@@ -97,6 +100,12 @@ async function Detail({
         <Chiffre libelle="Trouvées" valeur={r.nb_trouves} />
         <Chiffre libelle="Nouvelles" valeur={r.nb_nouveaux} />
         <Chiffre libelle="Déjà connues" valeur={r.nb_connus} />
+        {bilan && (
+          <>
+            <Chiffre libelle="Appelées" valeur={bilan.appelees} />
+            <Chiffre libelle="À rappeler" valeur={bilan.a_rappeler} />
+          </>
+        )}
         <div className="text-sm">
           <span className={r.statut === "echouee" ? "font-medium text-red-700" : "font-medium"}>
             {STATUTS_RECHERCHE[r.statut] ?? r.statut}
@@ -106,6 +115,11 @@ async function Detail({
           )}
           {r.statut === "terminee" && r.terminee_le && (
             <span className="block text-neutral-500">le {dateCourte(r.terminee_le)}</span>
+          )}
+          {zoneEpuisee(bilan ?? undefined) && (
+            <span className="mt-1 block w-fit rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">
+              Zone épuisée : toutes les entreprises ont un statut final
+            </span>
           )}
         </div>
       </div>
