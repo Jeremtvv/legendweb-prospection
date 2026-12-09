@@ -8,6 +8,7 @@ import { COLONNES_DU_JOUR, type LigneDuJour, lienModeAppel, lirePasses, motif } 
 import { type AnalyseSite, type Registre, dateJour, libelleForme, urlSite } from "@/lib/fiche";
 import { STATUTS_PROSPECT, dateCourte, libelleTranche, nomPropre } from "@/lib/recherches";
 import type { Pitch } from "@/lib/pitch";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 export default function ModeAppelPage(props: PageProps<"/appels/mode">) {
@@ -32,6 +33,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
   const passes = lirePasses(sp.passe);
   const dernierId = lirePasses(sp.dernier)[0];
   const supabase = await createClient();
+  const admin = (await monProfil())?.role === "admin";
 
   let requete = supabase
     .from("liste_du_jour")
@@ -207,8 +209,17 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
         <h2 className="text-lg font-semibold">Résultat de l&apos;appel</h2>
         <p className="mt-1 text-sm text-neutral-600">Un clic note le résultat et ouvre le prospect suivant.</p>
         <div className="mt-4">
-          <FormulaireAppel key={ligne.id} prospectId={ligne.id} suivant={apres} />
+          <FormulaireAppel key={ligne.id} prospectId={ligne.id} suivant={apres} admin={admin} />
         </div>
+        {!admin && (
+          <p className="mt-4 text-sm text-neutral-600">
+            Prospect chaud ?{" "}
+            <Link href={`/prospects/${ligne.id}#transmettre`} className="font-medium underline">
+              Transmets-le aux admins depuis sa fiche
+            </Link>
+            , ce sont eux qui concluent. Il reste à ton nom pour ta commission.
+          </p>
+        )}
       </section>
     </>
   );

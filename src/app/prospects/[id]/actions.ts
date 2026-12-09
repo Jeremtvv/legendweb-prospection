@@ -51,6 +51,34 @@ const RESULTATS = [
   "client", "refus", "hors_cible", "ne_plus_contacter",
 ];
 
+export type EtatRelais = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
+
+// L'appelant transmet un prospect chaud aux admins, avec sa note en trois parties.
+export async function transmettreProspect(prospectId: string, _e: EtatRelais, formData: FormData): Promise<EtatRelais> {
+  const champ = (n: string) => String(formData.get(n) ?? "").trim().slice(0, 2000);
+  const [pourquoi, resume, convenu] = [champ("pourquoi"), champ("resume"), champ("convenu")];
+  if (pourquoi.length < 3 || resume.length < 3 || convenu.length < 3) {
+    return { statut: "erreur", message: "Remplis les trois parties : pourquoi il est chaud, le résumé et ce qui est convenu." };
+  }
+  const creneauSaisi = champ("creneau");
+  const creneau = creneauSaisi ? heureDeParis(creneauSaisi) : null;
+  if (creneauSaisi && !creneau) return { statut: "erreur", message: "Créneau invalide." };
+  const chaleur = champ("chaleur") === "a_negocier" ? "a_negocier" : "chaud";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("transmettre", {
+    prospect_: prospectId,
+    chaleur_: chaleur,
+    pourquoi_: pourquoi,
+    resume_: resume,
+    convenu_: convenu,
+    creneau_: creneau,
+  });
+  if (error) return { statut: "erreur", message: error.message };
+  revalidatePath(`/prospects/${prospectId}`);
+  revalidatePath("/a-conclure");
+  return { statut: "ok" };
+}
+
 // « 2026-12-10T14:30 » saisi à l'heure de Paris → instant UTC.
 function heureDeParis(valeur: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valeur);

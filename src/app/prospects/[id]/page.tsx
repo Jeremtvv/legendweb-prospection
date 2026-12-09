@@ -24,6 +24,10 @@ import {
 import type { Pitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonAppeler, FormulaireAppel } from "./appels";
+import { FormulaireRelais } from "./relais";
+import { NoteRelais } from "@/components/fiche-relais";
+import { Parcours } from "@/components/parcours";
+import type { Relais } from "@/lib/relais";
 import { FormulaireContact } from "./contact";
 import { ExportClient } from "./export";
 import { monProfil } from "@/lib/profil";
@@ -63,7 +67,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: p, error }, { data: liens }, { data: tacheSite }, { data: appels }] = await Promise.all([
+  const [{ data: p, error }, { data: liens }, { data: tacheSite }, { data: appels }, { data: relais }, profil] = await Promise.all([
     supabase.from("prospects").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("recherches_prospects")
@@ -83,7 +87,11 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       .eq("prospect_id", id)
       .order("cree_le", { ascending: false })
       .limit(50),
+    supabase.from("relais").select("*").eq("prospect_id", id).maybeSingle(),
+    monProfil(),
   ]);
+  const admin = profil?.role === "admin";
+  const r = relais as Relais | null;
 
   if (error) {
     return (
@@ -173,7 +181,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         )}
         {!bloque && (
           <div className="mt-4">
-            <FormulaireAppel prospectId={p.id} />
+            <FormulaireAppel prospectId={p.id} admin={admin} />
           </div>
         )}
         {appels && appels.length > 0 ? (
@@ -196,7 +204,39 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         )}
       </section>
 
-      {p.statut === "client" && (await monProfil())?.role === "admin" && <ExportClient prospectId={p.id} />}
+      {r && (
+        <section className="mt-6 rounded-2xl border border-emerald-300 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Transmis par {r.appelant_email.split("@")[0]}</h2>
+            <Parcours etape={r.etape} />
+          </div>
+          <div className="mt-4">
+            <NoteRelais r={r} />
+          </div>
+          {admin && (r.etape === "a_conclure" || r.etape === "conclu") && (
+            <p className="mt-4 text-sm">
+              <Link href="/a-conclure" className="underline">
+                Faire avancer depuis « À conclure »
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
+
+      {!admin && !bloque && p.statut !== "client" && (!r || r.etape === "perdu") && (
+        <section id="transmettre" className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <h2 className="text-lg font-semibold">Transmettre aux admins</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Prospect chaud ? Ce sont les admins qui concluent, mais il reste à ton nom pour ta commission. Ta note
+            leur évite de devoir t&apos;appeler.
+          </p>
+          <div className="mt-4">
+            <FormulaireRelais prospectId={p.id} />
+          </div>
+        </section>
+      )}
+
+      {p.statut === "client" && admin && <ExportClient prospectId={p.id} />}
 
       {!bloque && (
         <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
