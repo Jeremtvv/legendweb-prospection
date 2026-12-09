@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
   if (error || !data.user) {
     return NextResponse.redirect(`${origin}/login?erreur=lien`);
   }
-  if (!estAutorise(data.user.email)) {
+  const membre = estAutorise(data.user.email) || (await supabase.rpc("est_membre")).data === true;
+  if (!membre) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/login?erreur=refuse`);
   }

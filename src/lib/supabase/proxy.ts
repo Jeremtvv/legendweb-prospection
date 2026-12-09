@@ -4,6 +4,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { estAutorise, supabaseEnv } from "@/lib/env";
+import { PAGES_ADMIN } from "@/lib/pages-admin";
 
 const PAGES_PUBLIQUES = ["/login", "/auth/"];
 
@@ -41,7 +42,21 @@ export async function updateSession(request: NextRequest) {
 
   if (publique) return response;
   if (!email) return redirection(request);
-  if (!estAutorise(email)) return redirection(request, "refuse");
+  // Les admins sont dans EMAILS_AUTORISES ; les appelants dans la table « equipe ».
+  const admin = estAutorise(email);
+  if (!admin) {
+    const { data: membre } = await supabase.rpc("est_membre");
+    if (!membre) return redirection(request, "refuse");
+    if (PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+      const { data: estAdmin } = await supabase.rpc("est_admin");
+      if (!estAdmin) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/";
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+    }
+  }
   return response;
 }
 

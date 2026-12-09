@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const GROUPES = [
+type Lien = { href: string; label: string; admin?: boolean };
+
+const GROUPES: { titre: string; liens: Lien[] }[] = [
   {
     titre: "Appeler",
     liens: [
       { href: "/", label: "Tableau de bord" },
       { href: "/appels", label: "Appels du jour" },
-      { href: "/clients", label: "Clients" },
+      { href: "/clients", label: "Clients", admin: true },
     ],
   },
   {
@@ -26,19 +28,19 @@ function actif(chemin: string, href: string) {
 }
 
 // Le menu de gauche, rangé par groupes, avec la page ouverte mise en avant.
-export function LiensLateraux() {
-  return <MenuLateral chemin={usePathname()} />;
+export function LiensLateraux({ admin }: { admin: boolean }) {
+  return <MenuLateral chemin={usePathname()} admin={admin} />;
 }
 
 // Sans page active : affiché le temps que l'adresse soit connue.
-export function MenuLateral({ chemin }: { chemin: string }) {
+export function MenuLateral({ chemin, admin }: { chemin: string; admin: boolean }) {
   return (
     <nav className="flex flex-col gap-6">
       {GROUPES.map((g) => (
         <div key={g.titre}>
           <p className="px-3 text-xs font-medium tracking-wide text-neutral-500 uppercase">{g.titre}</p>
           <ul className="mt-2 flex flex-col gap-0.5">
-            {g.liens.map((l) => (
+            {g.liens.filter((l) => admin || !l.admin).map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
@@ -60,14 +62,14 @@ export function MenuLateral({ chemin }: { chemin: string }) {
 }
 
 // Sur téléphone : les mêmes liens, en une ligne qui défile.
-export function LiensMobiles() {
-  return <MenuMobile chemin={usePathname()} />;
+export function LiensMobiles({ admin }: { admin: boolean }) {
+  return <MenuMobile chemin={usePathname()} admin={admin} />;
 }
 
-export function MenuMobile({ chemin }: { chemin: string }) {
+export function MenuMobile({ chemin, admin }: { chemin: string; admin: boolean }) {
   return (
     <nav className="flex gap-1 overflow-x-auto">
-      {GROUPES.flatMap((g) => g.liens).map((l) => (
+      {GROUPES.flatMap((g) => g.liens).filter((l) => admin || !l.admin).map((l) => (
         <Link
           key={l.href}
           href={l.href}

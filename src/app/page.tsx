@@ -32,7 +32,7 @@ async function Contenu() {
   const email = (auth?.claims?.email as string | undefined) ?? "";
 
   const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels] = await Promise.all([
-    supabase.from("equipe").select("nom").eq("email", email).maybeSingle(),
+    supabase.from("equipe").select("nom, role, zone").eq("email", email.toLowerCase()).maybeSingle(),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }).eq("rang", 1),
     supabase.from("appels").select("id", { count: "exact", head: true }).gte("cree_le", debutDeSemaine()),
@@ -51,6 +51,8 @@ async function Contenu() {
 
   const prenom = (moi.data?.nom as string | undefined)?.split(" ")[0] || email.split("@")[0];
   const aAppeler = duJour.count ?? 0;
+  const admin = moi.data?.role === "admin";
+  const zone = moi.data?.zone as string | null | undefined;
 
   return (
     <>
@@ -60,6 +62,11 @@ async function Contenu() {
             {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })}
           </p>
           <h1 className="mt-1 text-2xl font-semibold">Bonjour {prenom}</h1>
+          {!admin && zone && (
+            <p className="mt-2 inline-block rounded-full border border-emerald-300 px-3 py-1 text-sm text-emerald-800">
+              Ta zone : {zone}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -83,7 +90,7 @@ async function Contenu() {
         <Chiffre valeur={aAppeler} label="à appeler aujourd'hui" href="/appels" accent="text-emerald-700" />
         <Chiffre valeur={rappels.count ?? 0} label="rappels promis" href="/appels" accent="text-amber-700" />
         <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" />
-        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} href="/clients" />
+        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} href={admin ? "/clients" : undefined} />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
