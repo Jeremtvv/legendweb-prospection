@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatContact = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
@@ -82,4 +83,28 @@ export async function noterAppel(prospectId: string, _etat: EtatAppel, formData:
   if (error) return { statut: "erreur", message: error.message };
   revalidatePath(`/prospects/${prospectId}`);
   return { statut: "ok", resultat };
+}
+
+export type EtatPitch = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
+
+// Bouton « Préparer le pitch » : Claude écrit le pitch à partir des faits de la fiche.
+export async function preparerPitch(prospectId: string, _etat: EtatPitch): Promise<EtatPitch> {
+  const supabase = await createClient();
+  const { data: p, error } = await supabase
+    .from("prospects")
+    .select("nom, metier, ville, domaine, donnees")
+    .eq("id", prospectId)
+    .maybeSingle();
+  if (error || !p) return { statut: "erreur", message: "Fiche introuvable." };
+  try {
+    const pitch = await ecrirePitch(p);
+    const { error: e } = await supabase.rpc("enregistrer_pitch", { prospect_: prospectId, pitch_: pitch });
+    if (e) return { statut: "erreur", message: `Enregistrement impossible : ${e.message}` };
+  } catch (e) {
+    if (e instanceof PitchImpossible) return { statut: "erreur", message: e.message };
+    throw e;
+  }
+  revalidatePath(`/prospects/${prospectId}`);
+  revalidatePath("/appels/mode");
+  return { statut: "ok" };
 }
