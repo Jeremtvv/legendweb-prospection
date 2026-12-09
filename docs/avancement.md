@@ -236,3 +236,4 @@ Testé par Claude : adresse hors équipe refusée ; mot de passe changé sur le 
   - Zone : un appelant ne lance des recherches que dans sa zone (villes ou départements).
   - Suivi par appelant (`/equipe/<email>`) : activité jour par jour (recherches, appels, décrochés, pitchs, clients), derniers appels.
   - Commissions : plans réglables (1er mois + mensuel), clients validés par un admin, versements notés ; l'appelant voit « Mes gains » sur son accueil. Le 1er mois est dû 14 jours après la signature.
+  - Cagnotte : solde sur l'accueil et la page « Ma cagnotte », demande de versement (montant libre jusqu'au solde) qui prépare la facture d'auto-entrepreneur à imprimer en PDF ; côté admins, « Versements à faire » sur la page Équipe et bouton « Virement fait ». Aucun argent n'est détenu par le site.

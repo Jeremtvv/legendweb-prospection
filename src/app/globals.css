@@ -86,3 +86,9 @@ body {
     padding-left: 15rem;
   }
 }
+
+/* Les factures s'impriment sur fond blanc. */
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff !important; padding-left: 0 !important; }
+}

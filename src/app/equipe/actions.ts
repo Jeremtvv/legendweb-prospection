@@ -96,3 +96,22 @@ export async function ajouterVersement(formData: FormData) {
   });
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
 }
+
+// Le virement d'une demande est fait : on l'enregistre comme versement.
+export async function virementFait(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const supabase = await createClient();
+  const { data: d } = await supabase.from("demandes_versement").select("*").eq("id", id).eq("statut", "en_attente").single();
+  if (!d) return;
+  const { data: v } = await supabase
+    .from("versements")
+    .insert({ appelant_email: d.appelant_email, montant: d.montant, note: `Facture ${d.numero}` })
+    .select("id")
+    .single();
+  await supabase
+    .from("demandes_versement")
+    .update({ statut: "payee", versement_id: v?.id ?? null, traitee_le: new Date().toISOString() })
+    .eq("id", id);
+  revalidatePath("/equipe");
+  revalidatePath(`/equipe/${encodeURIComponent(d.appelant_email)}`);
+}

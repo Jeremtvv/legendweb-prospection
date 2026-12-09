@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { createClient } from "@/lib/supabase/server";
-import { type Plan } from "@/lib/commissions";
+import { DemandesEnAttente } from "@/components/demandes";
+import { type Demande, type Plan } from "@/lib/commissions";
 import { enregistrerPlan, modifierMembre } from "./actions";
 import { FormulaireAjout } from "./formulaire";
 
@@ -18,6 +19,9 @@ export default function EquipePage() {
         <p className="mt-1 text-neutral-600">
           Les admins voient tout. Un appelant ne voit que ses recherches, ses prospects et ses appels.
         </p>
+        <Suspense>
+          <Demandes />
+        </Suspense>
         <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
           <h2 className="font-semibold">Ajouter quelqu&apos;un</h2>
           <FormulaireAjout />
@@ -155,6 +159,25 @@ async function Plans() {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+async function Demandes() {
+  await connection();
+  const supabase = await createClient();
+  const [{ data }, { data: equipe }] = await Promise.all([
+    supabase.from("demandes_versement").select("*").eq("statut", "en_attente").order("cree_le"),
+    supabase.from("equipe").select("email, nom"),
+  ]);
+  const demandes = (data ?? []) as Demande[];
+  if (demandes.length === 0) return null;
+  const noms = new Map((equipe ?? []).map((m) => [m.email.toLowerCase(), m.nom as string]));
+  return (
+    <section className="mt-8 rounded-2xl border border-amber-300 p-5">
+      <h2 className="font-semibold">Versements à faire ({demandes.length})</h2>
+      <p className="mt-1 text-sm text-neutral-500">Fais le virement depuis ta banque, puis clique « Virement fait ».</p>
+      <DemandesEnAttente demandes={demandes} avecNom={noms} />
     </section>
   );
 }
