@@ -91,3 +91,36 @@ export function dateFr(d: Date | string) {
   const x = typeof d === "string" ? jour(d) : d;
   return x.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
 }
+
+export type Demande = {
+  id: string;
+  appelant_email: string;
+  montant: number;
+  numero: string;
+  statut: "en_attente" | "payee" | "annulee";
+  cree_le: string;
+  traitee_le: string | null;
+  facture: Facture;
+};
+
+export type Facture = {
+  numero: string;
+  date: string;
+  emetteur: { nom: string; siret: string; adresse: string; email: string; iban: string };
+  client: string;
+  libelle: string;
+  montant: number;
+};
+
+// La cagnotte : commissions acquises, moins ce qui est déjà versé ou déjà demandé.
+export function cagnotte(contrats: Contrat[], versements: Versement[], demandes: Pick<Demande, "montant" | "statut">[]) {
+  const b = bilan(contrats, versements);
+  const demande = demandes.filter((d) => d.statut === "en_attente").reduce((s, d) => s + Number(d.montant), 0);
+  return { ...b, demande, disponible: Math.max(0, Math.round((b.reste - demande) * 100) / 100) };
+}
+
+export const STATUTS_DEMANDE: Record<Demande["statut"], string> = {
+  en_attente: "En attente du virement",
+  payee: "Virement fait",
+  annulee: "Annulée",
+};

@@ -2,8 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
-import { Gains } from "@/components/gains";
-import { type Contrat, type Versement } from "@/lib/commissions";
+import { type Contrat, type Versement, cagnotte, eur } from "@/lib/commissions";
 import { STATUTS_PROSPECT, STATUTS_RECHERCHE, dateCourte, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,7 +32,7 @@ async function Contenu() {
   const { data: auth } = await supabase.auth.getClaims();
   const email = (auth?.claims?.email as string | undefined) ?? "";
 
-  const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels, mesContrats, mesVersements] = await Promise.all([
+  const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels, mesContrats, mesVersements, mesDemandes] = await Promise.all([
     supabase.from("equipe").select("nom, role, zone").eq("email", email.toLowerCase()).maybeSingle(),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }).eq("rang", 1),
@@ -52,7 +51,13 @@ async function Contenu() {
     // RLS : un appelant ne lit que ses contrats et versements (vides pour un admin ici).
     supabase.from("contrats").select("*, prospects(nom)").ilike("appelant_email", email).order("signe_le", { ascending: false }),
     supabase.from("versements").select("*").ilike("appelant_email", email),
+    supabase.from("demandes_versement").select("montant, statut").ilike("appelant_email", email),
   ]);
+  const maCagnotte = cagnotte(
+    (mesContrats.data ?? []) as Contrat[],
+    (mesVersements.data ?? []) as Versement[],
+    (mesDemandes.data ?? []) as { montant: number; statut: "en_attente" | "payee" | "annulee" }[],
+  );
 
   const prenom = (moi.data?.nom as string | undefined)?.split(" ")[0] || email.split("@")[0];
   const aAppeler = duJour.count ?? 0;
@@ -99,16 +104,20 @@ async function Contenu() {
       </div>
 
       {!admin && (
-        <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
-          <h2 className="font-semibold">Mes gains</h2>
-          <p className="mt-1 text-sm text-neutral-500">
-            Pour chaque client signé : la commission du 1er mois 14 jours après la signature, puis une commission chaque
-            mois tant qu&apos;il reste abonné.
-          </p>
-          <div className="mt-4">
-            <Gains contrats={(mesContrats.data ?? []) as Contrat[]} versements={(mesVersements.data ?? []) as Versement[]} />
-          </div>
-        </section>
+        <Link
+          href="/gains"
+          className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-300 p-5 hover:bg-neutral-50"
+        >
+          <span>
+            <span className="block text-sm text-neutral-600">Ma cagnotte, disponible maintenant</span>
+            <span className="block text-3xl font-semibold text-emerald-700">{eur(maCagnotte.disponible)}</span>
+            <span className="block text-sm text-neutral-500">
+              {maCagnotte.actifs} client{maCagnotte.actifs > 1 ? "s" : ""} abonné{maCagnotte.actifs > 1 ? "s" : ""} ·{" "}
+              {eur(maCagnotte.acquis)} gagnés au total
+            </span>
+          </span>
+          <span className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white">Retirer</span>
+        </Link>
       )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Lien = { href: string; label: string; admin?: boolean };
+type Lien = { href: string; label: string; admin?: boolean; appelant?: boolean };
 
 const GROUPES: { titre: string; liens: Lien[] }[] = [
   {
@@ -11,6 +11,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
     liens: [
       { href: "/", label: "Tableau de bord" },
       { href: "/appels", label: "Appels du jour" },
+      { href: "/gains", label: "Ma cagnotte", appelant: true },
       { href: "/clients", label: "Clients", admin: true },
     ],
   },
@@ -44,11 +45,11 @@ export function LiensLateraux({ admin }: { admin: boolean }) {
 export function MenuLateral({ chemin, admin }: { chemin: string; admin: boolean }) {
   return (
     <nav className="flex flex-col gap-6">
-      {GROUPES.filter((g) => admin || g.liens.some((l) => !l.admin)).map((g) => (
+      {GROUPES.filter((g) => admin || g.liens.some((l) => (admin ? !l.appelant : !l.admin))).map((g) => (
         <div key={g.titre}>
           <p className="px-3 text-xs font-medium tracking-wide text-neutral-500 uppercase">{g.titre}</p>
           <ul className="mt-2 flex flex-col gap-0.5">
-            {g.liens.filter((l) => admin || !l.admin).map((l) => (
+            {g.liens.filter((l) => (admin ? !l.appelant : !l.admin)).map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
@@ -77,7 +78,7 @@ export function LiensMobiles({ admin }: { admin: boolean }) {
 export function MenuMobile({ chemin, admin }: { chemin: string; admin: boolean }) {
   return (
     <nav className="flex gap-1 overflow-x-auto">
-      {GROUPES.flatMap((g) => g.liens).filter((l) => admin || !l.admin).map((l) => (
+      {GROUPES.flatMap((g) => g.liens).filter((l) => (admin ? !l.appelant : !l.admin)).map((l) => (
         <Link
           key={l.href}
           href={l.href}

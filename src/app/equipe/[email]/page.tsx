@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { Gains } from "@/components/gains";
-import { type Contrat, type Plan, type Versement, dateFr, eur } from "@/lib/commissions";
+import { DemandesEnAttente } from "@/components/demandes";
+import { type Contrat, type Demande, type Plan, type Versement, dateFr, eur } from "@/lib/commissions";
 import { STATUTS_PROSPECT, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { ajouterContrat, ajouterVersement, resilierContrat } from "../actions";
@@ -37,7 +38,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
   const supabase = await createClient();
   const depuis = new Date(Date.now() - JOURS * 86_400_000).toISOString();
 
-  const [membre, recherches, appels, pitchs, contrats, versements, plans, clientsAppeles] = await Promise.all([
+  const [membre, recherches, appels, pitchs, contrats, versements, plans, clientsAppeles, demandes] = await Promise.all([
     supabase.from("equipe").select("email, nom, role, zone, actif").eq("email", email).maybeSingle(),
     supabase.from("recherches").select("id, metier, ville, nb_nouveaux, cree_le").ilike("auteur_email", email).gte("cree_le", depuis).order("cree_le", { ascending: false }),
     supabase.from("appels").select("id, resultat, cree_le, prospect_id, prospects(nom)").ilike("auteur_email", email).gte("cree_le", depuis).order("cree_le", { ascending: false }),
@@ -46,6 +47,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
     supabase.from("versements").select("*").ilike("appelant_email", email).order("verse_le", { ascending: false }),
     supabase.from("plans").select("*").eq("actif", true).order("ordre"),
     supabase.from("appels").select("prospect_id, prospects(nom)").ilike("auteur_email", email).eq("resultat", "client"),
+    supabase.from("demandes_versement").select("*").ilike("appelant_email", email).eq("statut", "en_attente").order("cree_le"),
   ]);
   if (!membre.data) notFound();
   const m = membre.data;
@@ -182,6 +184,11 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
             Valider le client
           </button>
         </form>
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
+        <h2 className="font-semibold">Demandes de versement en attente</h2>
+        <DemandesEnAttente demandes={(demandes.data ?? []) as Demande[]} />
       </section>
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
