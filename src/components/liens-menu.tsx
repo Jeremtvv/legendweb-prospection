@@ -13,6 +13,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
       { href: "/appels", label: "Appels du jour" },
       { href: "/a-conclure", label: "À conclure", admin: true },
       { href: "/a-conclure", label: "Mes transmis", appelant: true },
+      { href: "/messages", label: "Messages" },
       { href: "/gains", label: "Ma cagnotte", appelant: true },
       { href: "/clients", label: "Clients", admin: true },
     ],
@@ -34,17 +35,27 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
   },
 ];
 
+// Pastille « non lus » à côté de Messages.
+function Badge({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return (
+    <span className="ml-2 inline-block rounded-full bg-emerald-700 px-2 py-0.5 text-xs font-medium text-white" title="Messages non lus">
+      {n}
+    </span>
+  );
+}
+
 function actif(chemin: string, href: string) {
   return href === "/" ? chemin === "/" : chemin === href || chemin.startsWith(`${href}/`);
 }
 
 // Le menu de gauche, rangé par groupes, avec la page ouverte mise en avant.
-export function LiensLateraux({ admin }: { admin: boolean }) {
-  return <MenuLateral chemin={usePathname()} admin={admin} />;
+export function LiensLateraux({ admin, nonLus = 0 }: { admin: boolean; nonLus?: number }) {
+  return <MenuLateral chemin={usePathname()} admin={admin} nonLus={nonLus} />;
 }
 
 // Sans page active : affiché le temps que l'adresse soit connue.
-export function MenuLateral({ chemin, admin }: { chemin: string; admin: boolean }) {
+export function MenuLateral({ chemin, admin, nonLus = 0 }: { chemin: string; admin: boolean; nonLus?: number }) {
   return (
     <nav className="flex flex-col gap-6">
       {GROUPES.filter((g) => admin || g.liens.some((l) => (admin ? !l.appelant : !l.admin))).map((g) => (
@@ -55,13 +66,14 @@ export function MenuLateral({ chemin, admin }: { chemin: string; admin: boolean 
               <li key={l.href}>
                 <Link
                   href={l.href}
-                  className={`block rounded-lg px-3 py-2 text-sm ${
+                  className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm ${
                     actif(chemin, l.href)
                       ? "bg-neutral-100 font-medium text-neutral-900"
                       : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
                   }`}
                 >
                   {l.label}
+                  {l.href === "/messages" && <Badge n={nonLus} />}
                 </Link>
               </li>
             ))}
@@ -73,11 +85,11 @@ export function MenuLateral({ chemin, admin }: { chemin: string; admin: boolean 
 }
 
 // Sur téléphone : les mêmes liens, en une ligne qui défile.
-export function LiensMobiles({ admin }: { admin: boolean }) {
-  return <MenuMobile chemin={usePathname()} admin={admin} />;
+export function LiensMobiles({ admin, nonLus = 0 }: { admin: boolean; nonLus?: number }) {
+  return <MenuMobile chemin={usePathname()} admin={admin} nonLus={nonLus} />;
 }
 
-export function MenuMobile({ chemin, admin }: { chemin: string; admin: boolean }) {
+export function MenuMobile({ chemin, admin, nonLus = 0 }: { chemin: string; admin: boolean; nonLus?: number }) {
   return (
     <nav className="flex gap-1 overflow-x-auto">
       {GROUPES.flatMap((g) => g.liens).filter((l) => (admin ? !l.appelant : !l.admin)).map((l) => (
@@ -89,6 +101,7 @@ export function MenuMobile({ chemin, admin }: { chemin: string; admin: boolean }
           }`}
         >
           {l.label}
+          {l.href === "/messages" && <Badge n={nonLus} />}
         </Link>
       ))}
     </nav>
