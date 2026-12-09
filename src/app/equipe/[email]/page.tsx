@@ -85,6 +85,9 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{m.nom}</h1>
+          <Link href={`/equipe/apercu?qui=${encodeURIComponent(m.email)}`} className="text-sm underline">
+            Voir ce qu&apos;il voit
+          </Link>
           <p className="mt-1 text-sm text-neutral-500">
             {m.email} · {m.role === "admin" ? "Admin" : "Appelant"}
             {m.zone ? ` · Zone : ${m.zone}` : ""}

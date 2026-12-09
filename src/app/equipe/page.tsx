@@ -15,7 +15,12 @@ export default function EquipePage() {
     <div className="flex flex-1 flex-col">
       <Entete />
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
-        <h1 className="text-2xl font-semibold">Équipe</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">Équipe</h1>
+          <Link href="/equipe/apercu" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-50">
+            Voir comme un appelant
+          </Link>
+        </div>
         <p className="mt-1 text-neutral-600">
           Les admins voient tout. Un appelant ne voit que ses recherches, ses prospects et ses appels.
         </p>

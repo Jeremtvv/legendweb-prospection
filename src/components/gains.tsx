@@ -42,9 +42,13 @@ export function Gains({
                 return (
                   <tr key={c.id} className="border-t border-neutral-200">
                     <td className="py-2 pr-4">
-                      <Link href={`/prospects/${c.prospect_id}`} className="font-medium hover:underline">
-                        {nomPropre(c.prospects?.nom) || "Client"}
-                      </Link>
+                      {c.prospect_id ? (
+                        <Link href={`/prospects/${c.prospect_id}`} className="font-medium hover:underline">
+                          {nomPropre(c.prospects?.nom) || "Client"}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{c.prospects?.nom}</span>
+                      )}
                     </td>
                     <td className="py-2 pr-4">
                       {c.plan_nom}
