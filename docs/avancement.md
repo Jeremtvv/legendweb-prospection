@@ -2,7 +2,7 @@
 
 Plan complet : https://claude.ai/artifact/HkveSeD1u1uFCYhoycZ4JY
 
-Une étape = un petit morceau visible. On ne passe à la suivante que quand Jerem a dit « validé ».
+Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7), Claude teste lui-même chaque étape, la merge et enchaîne sur la suivante ; Jerem remonte les bugs quand il en voit.
 
 | # | Étape | État |
 |---|-------|------|
@@ -13,7 +13,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 4 | Première recherche, gratuite | Validée le 08/12/2026 |
 | 5 | Mémoire des zones | Validée le 08/12/2026 |
 | 6 | Liste des prospects | Validée le 09/12/2026 |
-| 7 | Fiche : entreprise | En test |
+| 7 | Fiche : entreprise | Validée le 09/12/2026 |
 | 8 | Fiche : le site | À faire |
 | 9 | Pitch d'appel | À faire |
 | 10 | Suivi des appels | À faire |
