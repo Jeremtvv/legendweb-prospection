@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { type Coordonnees, VueCagnotte } from "@/components/vue-cagnotte";
 import { type Contrat, type Demande, type Versement, cagnotte, eur } from "@/lib/commissions";
+import { chargerBonus } from "@/lib/bonus";
 import { createClient } from "@/lib/supabase/server";
 
 // Aperçu, pour les admins, de ce que voit un appelant (ou un appelant de démonstration).
@@ -79,7 +80,9 @@ async function Apercu({ searchParams }: Pick<PageProps<"/equipe/apercu">, "searc
       f: fact.data as Coordonnees,
     };
   }
-  const k = cagnotte(vue.c, vue.v, vue.d);
+  // Démo : les vrais paliers, sans bonus encore obtenu (2 clients validés sur 3).
+  const { bonus, paliers } = qui === "demo" ? { bonus: [], paliers: (await chargerBonus("")).paliers } : await chargerBonus(qui);
+  const k = cagnotte(vue.c, vue.v, vue.d, bonus);
 
   return (
     <>
@@ -120,7 +123,7 @@ async function Apercu({ searchParams }: Pick<PageProps<"/equipe/apercu">, "searc
 
       <h2 className="mt-10 text-sm font-medium text-neutral-500">Sa page « Ma cagnotte »</h2>
       <h1 className="mt-2 text-2xl font-semibold">Ma cagnotte</h1>
-      <VueCagnotte c={vue.c} v={vue.v} d={vue.d} f={vue.f} lectureSeule />
+      <VueCagnotte c={vue.c} v={vue.v} d={vue.d} f={vue.f} bonus={bonus} paliers={paliers} lectureSeule />
     </>
   );
 }

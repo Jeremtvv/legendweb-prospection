@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { Gains } from "@/components/gains";
+import { chargerBonus } from "@/lib/bonus";
 import { DemandesEnAttente } from "@/components/demandes";
 import { type Contrat, type Demande, type Plan, type Versement, dateFr, eur } from "@/lib/commissions";
 import { STATUTS_PROSPECT, nomPropre } from "@/lib/recherches";
@@ -52,6 +53,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
   ]);
   if (!membre.data) notFound();
   const m = membre.data;
+  const { bonus } = await chargerBonus(email);
 
   // Activité jour par jour (heure de Paris).
   const jours = Array.from({ length: JOURS }, (_, i) => jourParis(ilYaJours(i)));
@@ -143,6 +145,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
           <Gains
             contrats={listeContrats}
             versements={(versements.data ?? []) as Versement[]}
+            bonus={bonus}
             actionsContrat={(c) =>
               !c.resilie_le && (
                 <form action={resilierContrat}>

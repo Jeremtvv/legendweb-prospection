@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { type Contrat, type Demande, type Facture, type Versement, cagnotte } from "@/lib/commissions";
+import { chargerBonus } from "@/lib/bonus";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatDemande = { statut: "vide" } | { statut: "ok"; numero: string } | { statut: "erreur"; message: string };
@@ -43,10 +44,12 @@ export async function demanderVersement(_e: EtatDemande, formData: FormData): Pr
     return { statut: "erreur", message: "Remplis d'abord tes coordonnées de facturation (nom, SIRET, adresse, IBAN)." };
   }
   if (!/^\d{14}$/.test(f.siret)) return { statut: "erreur", message: "Ton SIRET doit faire 14 chiffres." };
+  const { bonus } = await chargerBonus(email);
   const { disponible } = cagnotte(
     (contrats.data ?? []) as Contrat[],
     (versements.data ?? []) as Versement[],
     (demandes.data ?? []) as Pick<Demande, "montant" | "statut">[],
+    bonus,
   );
   if (montant > disponible) {
     return { statut: "erreur", message: `Tu peux demander au plus ${disponible.toLocaleString("fr-FR")} €.` };
@@ -59,7 +62,7 @@ export async function demanderVersement(_e: EtatDemande, formData: FormData): Pr
     date: maintenant.toISOString().slice(0, 10),
     emetteur: { nom: f.nom_legal, siret: f.siret, adresse: f.adresse, email, iban: f.iban },
     client: "Legend Web",
-    libelle: "Commissions d'apport d'affaires (clients rapportés à Legend Web)",
+    libelle: "Commissions d'apport d'affaires et bonus (clients rapportés à Legend Web)",
     montant,
   };
   const { error } = await supabase.from("demandes_versement").insert({ appelant_email: email, montant, numero, facture });
