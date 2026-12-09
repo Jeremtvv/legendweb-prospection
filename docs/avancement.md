@@ -2,7 +2,7 @@
 
 Plan complet : https://claude.ai/artifact/HkveSeD1u1uFCYhoycZ4JY
 
-Une étape = un petit morceau visible. On ne passe à la suivante que quand Jerem a dit « validé ».
+Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7), Claude teste lui-même chaque étape, la merge et enchaîne sur la suivante ; Jerem remonte les bugs quand il en voit.
 
 | # | Étape | État |
 |---|-------|------|
@@ -13,7 +13,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 4 | Première recherche, gratuite | Validée le 08/12/2026 |
 | 5 | Mémoire des zones | Validée le 08/12/2026 |
 | 6 | Liste des prospects | Validée le 09/12/2026 |
-| 7 | Fiche : entreprise | À faire |
+| 7 | Fiche : entreprise | Validée le 09/12/2026 |
 | 8 | Fiche : le site | À faire |
 | 9 | Pitch d'appel | À faire |
 | 10 | Suivi des appels | À faire |
@@ -148,3 +148,18 @@ Livré :
 3. Cliquer sur le titre « Ville » ou « Trouvé le » : la liste se trie.
 
 La fiche détaillée d'un prospect arrive à l'étape 7.
+
+## Étape 7 — Fiche : entreprise
+
+Livré :
+- Page `/prospects/[id]` : on y arrive en cliquant sur le nom d'une entreprise (liste des prospects ou page d'une recherche).
+- Bloc « Entreprise » (registre de l'État) : SIREN (lien vers l'Annuaire des entreprises), SIRET, adresse (lien vers la carte), activité, forme juridique, date de création, effectif et son année, catégorie, établissements ouverts, chiffre d'affaires et résultat s'ils sont publiés, label RGE, tous les dirigeants. Source et date de mise à jour en bas.
+- Bloc « Contact » : téléphone et site saisis à la main en attendant Google (étape 14). Chaque saisie garde son auteur et sa date. Le numéro est cliquable pour appeler depuis un téléphone.
+- Garde-fous : alerte si le même téléphone ou le même site existe sur une autre fiche ; alerte rouge si l'entreprise est dans la liste « ne plus contacter ».
+- Bloc « Trouvée par » : les recherches qui ont trouvé l'entreprise.
+- Migration `20261209180000_fiche_contact.sql` (appliquée) : fonction `saisir_contact`.
+
+À tester :
+1. Ouvrir 5 fiches et les comparer à l'Annuaire des entreprises (lien sur le SIREN) : SIREN, effectif, dirigeants.
+2. Saisir un téléphone et un site sur une fiche, enregistrer, recharger : ils restent, avec ton nom et la date.
+3. Mettre le même téléphone sur une 2e fiche : l'alerte « même téléphone » apparaît.
