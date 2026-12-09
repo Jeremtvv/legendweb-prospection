@@ -19,7 +19,7 @@ Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7),
 | 10 | Suivi des appels | Faite le 09/12/2026 |
 | 11 | Liste du jour et mode appel | Faite le 09/12/2026 |
 | 12 | Brouillons d'email | À faire |
-| 13 | Export client | À faire |
+| 13 | Export client | Faite le 09/12/2026 |
 | 14 | Branchement DataForSEO | À faire |
 | 15 | Visibilité ChatGPT | À faire |
 
@@ -210,3 +210,11 @@ Reste ouvert (plan) : durée de conservation des prospects sans réponse (12 moi
 - La clé `ANTHROPIC_API_KEY` est dans Vercel (production seulement), jamais dans le dépôt.
 
 Testé par Claude : affichage et message d'erreur sans clé, en local. L'appel réel à Claude ne peut se tester qu'en ligne (la clé n'existe qu'en production) : à essayer par Jerem sur 2 ou 3 fiches.
+
+## Étape 13 — Export client
+
+- Un prospect passé en « Client » montre sur sa fiche un bloc « Saisir dans Legend Web » : nom de l'organisation, adresse du site, marque, ville, activité, langue, outil du site, dirigeant, téléphone, email trouvé sur le site, adresse, SIREN, forme juridique, et sa source (recherche d'origine, appel qui l'a fait client, note). Boutons « Copier la fiche » et « Télécharger (CSV) ».
+- Page « Clients » (menu) : tous les clients, avec un CSV de l'ensemble (`/clients/export`, point-virgule et accents lisibles par Excel).
+- Les champs suivent ce que Legend Web demande à la création d'une organisation et d'un site (nom, type, adresse du site, marque, ville, langue).
+
+Testé par Claude : entreprise fictive passée en « Client » avec une note, bloc d'export, page Clients et CSV (en-tête, accents, nom de fichier). Données de test effacées.

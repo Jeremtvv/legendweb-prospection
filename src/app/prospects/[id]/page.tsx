@@ -25,6 +25,7 @@ import type { Pitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonAppeler, FormulaireAppel } from "./appels";
 import { FormulaireContact } from "./contact";
+import { ExportClient } from "./export";
 import { BlocPitch } from "./pitch";
 import { BlocSite } from "./site";
 
@@ -193,6 +194,8 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <p className="mt-4 text-sm text-neutral-500">Aucun appel noté pour l&apos;instant.</p>
         )}
       </section>
+
+      {p.statut === "client" && <ExportClient prospectId={p.id} />}
 
       {!bloque && (
         <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
