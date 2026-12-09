@@ -42,7 +42,11 @@ async function Utilisateur() {
   const email = data?.claims?.email as string | undefined;
   return (
     <div className="flex items-center gap-4 text-sm">
-      {email && <span className="text-neutral-600">{email}</span>}
+      {email && (
+        <Link href="/mot-de-passe" title="Changer mon mot de passe" className="text-neutral-600 hover:underline">
+          {email}
+        </Link>
+      )}
       <form action={seDeconnecter}>
         <button
           type="submit"
