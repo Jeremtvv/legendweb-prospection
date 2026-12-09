@@ -24,7 +24,9 @@ import {
 import type { Pitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonAppeler, FormulaireAppel } from "./appels";
-import { FormulaireRelais } from "./relais";
+import { FormulaireAlerte, FormulaireRelais } from "./relais";
+import { alerteFaite } from "./actions";
+import { Fil } from "@/components/fil";
 import { NoteRelais } from "@/components/fiche-relais";
 import { Parcours } from "@/components/parcours";
 import type { Relais } from "@/lib/relais";
@@ -92,6 +94,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   ]);
   const admin = profil?.role === "admin";
   const r = relais as Relais | null;
+  // La conversation d'un prospect se tient avec l'appelant qui le suit.
+  const [{ data: dernierMessage }, { data: alertes }] = await Promise.all([
+    supabase.from("messages").select("appelant_email").eq("prospect_id", id).order("cree_le", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("alertes").select("id, le, note").eq("prospect_id", id).is("faite_le", null).order("le"),
+  ]);
+  const appelantDuProspect = r?.appelant_email ?? dernierMessage?.appelant_email ?? null;
 
   if (error) {
     return (
@@ -223,19 +231,41 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </section>
       )}
 
-      <p className="mt-4 text-sm">
-        {admin ? (
-          r && (
-            <Link href={`/messages/${encodeURIComponent(r.appelant_email)}?prospect=${p.id}`} className="underline">
-              Poser une question à {r.appelant_email.split("@")[0]} sur ce prospect
-            </Link>
-          )
-        ) : (
-          <Link href={`/messages?prospect=${p.id}`} className="underline">
-            Poser une question aux admins sur ce prospect
-          </Link>
+      <section id="conversation" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-6">
+        <h2 className="text-lg font-semibold">Conversation</h2>
+        <div className="mt-4">
+          {admin && !appelantDuProspect ? (
+            <p className="text-sm text-neutral-500">Aucun appelant ne suit ce prospect : pas de conversation.</p>
+          ) : (
+            <Fil appelant={admin ? appelantDuProspect! : profil!.email} admin={admin} prospect={p.id} />
+          )}
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+        <h2 className="text-lg font-semibold">Mes alertes</h2>
+        {(alertes ?? []).length > 0 && (
+          <ul className="mt-3 flex flex-col gap-2 text-sm">
+            {(alertes ?? []).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  <span className="font-medium">{dateCourte(a.le)}</span>
+                  {a.note && <span className="text-neutral-600"> · {a.note}</span>}
+                </span>
+                <form action={alerteFaite}>
+                  <input type="hidden" name="id" value={a.id} />
+                  <button type="submit" className="text-neutral-500 hover:underline">
+                    Fait
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
         )}
-      </p>
+        <div className="mt-4">
+          <FormulaireAlerte prospectId={p.id} />
+        </div>
+      </section>
 
       {!admin && !bloque && p.statut !== "client" && (!r || r.etape === "perdu") && (
         <section id="transmettre" className="mt-6 rounded-2xl border border-neutral-200 p-6">

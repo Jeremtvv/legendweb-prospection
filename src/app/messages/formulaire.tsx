@@ -5,31 +5,17 @@ import { type EtatMessage, envoyerMessage } from "./actions";
 
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-neutral-900";
 
-export function NouveauMessage({
-  appelant,
-  prospects,
-  prospect,
-}: {
-  appelant: string;
-  prospects: { id: string; nom: string }[];
-  prospect?: string;
-}) {
+// prospect : la conversation de ce prospect ; sans prospect : le fil général de l'appelant.
+export function NouveauMessage({ appelant, prospect, indication }: { appelant: string; prospect?: string; indication?: string }) {
   const [etat, action, enCours] = useActionState<EtatMessage, FormData>(
     (e, f) => envoyerMessage(appelant, e, f),
     { statut: "vide" },
   );
   return (
     <form key={etat.statut === "ok" ? etat.n : 0} action={action} className="flex flex-col gap-3">
-      <textarea name="texte" rows={3} placeholder="Ton message, ta question…" className={CHAMP} />
+      {prospect && <input type="hidden" name="prospect" value={prospect} />}
+      <textarea name="texte" rows={2} placeholder={indication ?? "Ton message…"} className={CHAMP} />
       <div className="flex flex-wrap items-center gap-3">
-        <select name="prospect" defaultValue={prospect ?? ""} className={`${CHAMP} max-w-xs`}>
-          <option value="">Message général</option>
-          {prospects.map((p) => (
-            <option key={p.id} value={p.id}>
-              À propos de : {p.nom}
-            </option>
-          ))}
-        </select>
         <button
           type="submit"
           disabled={enCours}

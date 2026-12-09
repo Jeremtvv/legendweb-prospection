@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { Bulle } from "@/components/bulle";
 import { Entete } from "@/components/entete";
+import { bullesParProspect } from "@/lib/messages";
 import { NoteRelais } from "@/components/fiche-relais";
 import { Parcours } from "@/components/parcours";
 import type { Plan } from "@/lib/commissions";
@@ -39,6 +41,7 @@ async function Contenu() {
   const noms = new Map((equipe ?? []).map((m) => [m.email.toLowerCase(), m.nom as string]));
   const enCours = relais.filter((r) => r.etape === "a_conclure" || r.etape === "conclu");
   const termines = relais.filter((r) => r.etape === "signe" || r.etape === "perdu");
+  const bulles = await bullesParProspect(relais.map((r) => r.prospect_id));
 
   return (
     <>
@@ -53,7 +56,7 @@ async function Contenu() {
       {enCours.length === 0 && <p className="mt-2 text-sm text-neutral-500">Rien en cours.</p>}
       <div className="mt-3 flex flex-col gap-4">
         {enCours.map((r) => (
-          <Carte key={r.id} r={r} admin={admin} nom={noms.get(r.appelant_email.toLowerCase())} plans={(plans ?? []) as Plan[]} />
+          <Carte key={r.id} r={r} bulle={bulles.get(r.prospect_id)} admin={admin} nom={noms.get(r.appelant_email.toLowerCase())} plans={(plans ?? []) as Plan[]} />
         ))}
       </div>
 
@@ -69,6 +72,7 @@ async function Contenu() {
                 <span className="flex items-center gap-3 text-neutral-500">
                   {admin && <span>par {noms.get(r.appelant_email.toLowerCase()) ?? r.appelant_email}</span>}
                   <span>{dateCourte(r.maj_le)}</span>
+                  <Bulle prospectId={r.prospect_id} total={bulles.get(r.prospect_id)?.total ?? 0} nonLus={bulles.get(r.prospect_id)?.nonLus ?? 0} />
                   <Parcours etape={r.etape} />
                 </span>
               </li>
@@ -80,7 +84,19 @@ async function Contenu() {
   );
 }
 
-function Carte({ r, admin, nom, plans }: { r: Relais; admin: boolean; nom?: string; plans: Plan[] }) {
+function Carte({
+  r,
+  bulle,
+  admin,
+  nom,
+  plans,
+}: {
+  r: Relais;
+  bulle?: { total: number; nonLus: number };
+  admin: boolean;
+  nom?: string;
+  plans: Plan[];
+}) {
   return (
     <article className="rounded-2xl border border-neutral-200 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -94,7 +110,10 @@ function Carte({ r, admin, nom, plans }: { r: Relais; admin: boolean; nom?: stri
             {admin && ` · transmis par ${nom ?? r.appelant_email} le ${dateCourte(r.cree_le)}`}
           </p>
         </div>
-        <Parcours etape={r.etape} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Bulle prospectId={r.prospect_id} total={bulle?.total ?? 0} nonLus={bulle?.nonLus ?? 0} />
+          <Parcours etape={r.etape} />
+        </div>
       </div>
       <div className="mt-4">
         <NoteRelais r={r} />

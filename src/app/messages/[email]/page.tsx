@@ -17,24 +17,26 @@ export default function ConversationPage(props: PageProps<"/messages/[email]">) 
           ← Toutes les conversations
         </Link>
         <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
-          <Contenu params={props.params} searchParams={props.searchParams} />
+          <Contenu params={props.params} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-async function Contenu({ params, searchParams }: Pick<PageProps<"/messages/[email]">, "params" | "searchParams">) {
+async function Contenu({ params }: Pick<PageProps<"/messages/[email]">, "params">) {
   await connection();
   if ((await monProfil())?.role !== "admin") redirect("/messages");
   const email = decodeURIComponent((await params).email).toLowerCase();
-  const prospect = String((await searchParams).prospect ?? "") || undefined;
   const supabase = await createClient();
   const { data: m } = await supabase.from("equipe").select("nom").eq("email", email).maybeSingle();
   return (
     <>
       <h1 className="mt-4 text-2xl font-semibold">{m?.nom ?? email}</h1>
-      <Fil appelant={email} admin prospect={prospect} />
+      <p className="mt-1 text-sm text-neutral-600">Messages hors prospect. Ceux sur un prospect sont sur sa fiche.</p>
+      <div className="mt-6">
+        <Fil appelant={email} admin />
+      </div>
     </>
   );
 }

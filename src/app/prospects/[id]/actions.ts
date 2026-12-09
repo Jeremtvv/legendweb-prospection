@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
+import { heureDeParis } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatContact = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
@@ -79,17 +80,6 @@ export async function transmettreProspect(prospectId: string, _e: EtatRelais, fo
   return { statut: "ok" };
 }
 
-// « 2026-12-10T14:30 » saisi à l'heure de Paris → instant UTC.
-function heureDeParis(valeur: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valeur);
-  if (!m) return null;
-  const [a, mo, j, h, mi] = m.slice(1).map(Number);
-  const supposeUtc = Date.UTC(a, mo - 1, j, h, mi);
-  const vuAParis = new Date(new Date(supposeUtc).toLocaleString("en-US", { timeZone: "Europe/Paris" }));
-  const vuEnUtc = new Date(new Date(supposeUtc).toLocaleString("en-US", { timeZone: "UTC" }));
-  return new Date(supposeUtc - (vuAParis.getTime() - vuEnUtc.getTime())).toISOString();
-}
-
 export type EtatAppel = { statut: "vide" } | { statut: "ok"; resultat: string } | { statut: "erreur"; message: string };
 
 // Un clic sur un résultat : l'appel entre dans le journal et devient le statut du prospect.
@@ -135,4 +125,31 @@ export async function preparerPitch(prospectId: string, _etat: EtatPitch): Promi
   revalidatePath(`/prospects/${prospectId}`);
   revalidatePath("/appels/mode");
   return { statut: "ok" };
+}
+
+// Alerte personnelle « rappeler le … à … » sur ce prospect.
+export async function ajouterAlerte(prospectId: string, _e: EtatRelais, formData: FormData): Promise<EtatRelais> {
+  const le = heureDeParis(String(formData.get("le") ?? ""));
+  if (!le) return { statut: "erreur", message: "Choisis le jour et l'heure." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("alertes")
+    .insert({ prospect_id: prospectId, le, note: String(formData.get("note") ?? "").trim().slice(0, 500) || null });
+  if (error) return { statut: "erreur", message: error.message };
+  revalidatePath(`/prospects/${prospectId}`);
+  revalidatePath("/appels");
+  return { statut: "ok" };
+}
+
+export async function alerteFaite(formData: FormData) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("alertes")
+    .update({ faite_le: new Date().toISOString() })
+    .eq("id", String(formData.get("id") ?? ""))
+    .select("prospect_id")
+    .maybeSingle();
+  if (data) revalidatePath(`/prospects/${data.prospect_id}`);
+  revalidatePath("/appels");
+  revalidatePath("/");
 }

@@ -208,6 +208,10 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
       <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
         <h2 className="text-lg font-semibold">Résultat de l&apos;appel</h2>
         <p className="mt-1 text-sm text-neutral-600">Un clic note le résultat et ouvre le prospect suivant.</p>
+        <p className="mt-2 text-xs text-neutral-500">
+          Pas de réponse ? Il reviendra dans deux jours ouvrés : l&apos;entreprise était peut-être fermée, ça vaut le coup
+          de réessayer. À rappeler ? Choisis le moment qui te va, sans trop attendre pour ne pas le perdre.
+        </p>
         <div className="mt-4">
           <FormulaireAppel key={ligne.id} prospectId={ligne.id} suivant={apres} admin={admin} />
         </div>
