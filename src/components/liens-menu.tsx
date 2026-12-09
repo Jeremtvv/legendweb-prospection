@@ -21,6 +21,10 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
       { href: "/prospects", label: "Prospects" },
     ],
   },
+  {
+    titre: "Gérer",
+    liens: [{ href: "/equipe", label: "Équipe", admin: true }],
+  },
 ];
 
 function actif(chemin: string, href: string) {
@@ -36,7 +40,7 @@ export function LiensLateraux({ admin }: { admin: boolean }) {
 export function MenuLateral({ chemin, admin }: { chemin: string; admin: boolean }) {
   return (
     <nav className="flex flex-col gap-6">
-      {GROUPES.map((g) => (
+      {GROUPES.filter((g) => admin || g.liens.some((l) => !l.admin)).map((g) => (
         <div key={g.titre}>
           <p className="px-3 text-xs font-medium tracking-wide text-neutral-500 uppercase">{g.titre}</p>
           <ul className="mt-2 flex flex-col gap-0.5">
