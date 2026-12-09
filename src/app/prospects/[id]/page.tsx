@@ -21,9 +21,11 @@ import {
   libelleTranche,
   nomPropre,
 } from "@/lib/recherches";
+import type { Pitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonAppeler, FormulaireAppel } from "./appels";
 import { FormulaireContact } from "./contact";
+import { BlocPitch } from "./pitch";
 import { BlocSite } from "./site";
 
 type RechercheLiee = {
@@ -111,6 +113,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     saisie?: { telephone?: Saisie; site?: Saisie };
     sources?: { telephone?: Saisie & { url?: string } };
     site?: AnalyseSite;
+    pitch?: Pitch;
   };
   const reg = donnees.registre ?? {};
   const saisie = donnees.saisie ?? {};
@@ -190,6 +193,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <p className="mt-4 text-sm text-neutral-500">Aucun appel noté pour l&apos;instant.</p>
         )}
       </section>
+
+      {!bloque && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <BlocPitch prospectId={p.id} pitch={donnees.pitch} />
+        </section>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
         <section className="rounded-2xl border border-neutral-200 p-6">

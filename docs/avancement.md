@@ -15,7 +15,7 @@ Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7),
 | 6 | Liste des prospects | Validée le 09/12/2026 |
 | 7 | Fiche : entreprise | Validée le 09/12/2026 |
 | 8 | Fiche : le site | Faite le 09/12/2026 |
-| 9 | Pitch d'appel | En attente de la clé API Claude (faite après la 10) |
+| 9 | Pitch d'appel | Faite le 09/12/2026 (à essayer en ligne par Jerem) |
 | 10 | Suivi des appels | Faite le 09/12/2026 |
 | 11 | Liste du jour et mode appel | Faite le 09/12/2026 |
 | 12 | Brouillons d'email | À faire |
@@ -199,3 +199,14 @@ Reste ouvert (plan) : durée de conservation des prospects sans réponse (12 moi
 Testé par Claude : calcul des jours ouvrés (week-end sauté), 3 « pas de réponse » puis passage à l'email, retour au téléphone après un rappel ; liste du jour et mode appel dans le navigateur avec deux entreprises fictives (résultat noté, prospect suivant, fin de liste). Données de test effacées.
 
 Reste ouvert (plan) : durée de conservation des prospects sans réponse (12 mois proposé).
+
+## Étape 9 — Pitch d'appel
+
+- Claude écrit le pitch à partir des faits de la fiche (`src/lib/pitch.ts`) : accroche avec le prénom du dirigeant, jusqu'à 3 constats avec leur source, question d'ouverture, proposition d'audit gratuit, objections et réponses, message de répondeur.
+- Modèle : Claude Haiku (`claude-haiku-5-5`), le moins cher. La variable `PITCH_MODELE` permet d'en changer sans toucher au code (elle n'est pas définie : Haiku est utilisé).
+- Seuls les faits de la fiche sont envoyés (registre, analyse du site, PageSpeed). Un constat dont la source ne correspond à aucun fait est écarté.
+- Fiche : bloc « Pitch » avec « Préparer le pitch » / « Refaire le pitch ». Mode appel : le pitch se prépare tout seul quand il manque.
+- Rangé dans `prospects.donnees.pitch` (migration `20261209220000_pitch.sql`), avec le modèle, la date et qui l'a demandé.
+- La clé `ANTHROPIC_API_KEY` est dans Vercel (production seulement), jamais dans le dépôt.
+
+Testé par Claude : affichage et message d'erreur sans clé, en local. L'appel réel à Claude ne peut se tester qu'en ligne (la clé n'existe qu'en production) : à essayer par Jerem sur 2 ou 3 fiches.

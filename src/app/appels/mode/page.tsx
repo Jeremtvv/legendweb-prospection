@@ -3,9 +3,11 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { BoutonAppeler, FormulaireAppel } from "@/app/prospects/[id]/appels";
+import { BlocPitch } from "@/app/prospects/[id]/pitch";
 import { COLONNES_DU_JOUR, type LigneDuJour, lienModeAppel, lirePasses, motif } from "@/lib/appels";
 import { type AnalyseSite, type Registre, dateJour, libelleForme, urlSite } from "@/lib/fiche";
 import { STATUTS_PROSPECT, dateCourte, libelleTranche, nomPropre } from "@/lib/recherches";
+import type { Pitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
 
 export default function ModeAppelPage(props: PageProps<"/appels/mode">) {
@@ -91,7 +93,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
       .order("cree_le", { ascending: false })
       .limit(3),
   ]);
-  const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite };
+  const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; pitch?: Pitch };
   const reg = donnees.registre ?? {};
   const site = donnees.site;
   const dirigeants = (reg.dirigeants ?? [])
@@ -177,12 +179,8 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
           </dd>
         </dl>
 
-        <div className="mt-6 rounded-lg bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
-          <p className="font-medium text-neutral-800">Pitch</p>
-          <p className="mt-1">
-            Le pitch personnalisé, préparé par l&apos;IA à partir de cette fiche, arrivera ici à
-            l&apos;étape 9.
-          </p>
+        <div className="mt-6 rounded-lg bg-neutral-50 p-4">
+          <BlocPitch key={ligne.id} prospectId={ligne.id} pitch={donnees.pitch} auto />
         </div>
 
         {appels && appels.length > 0 && (
