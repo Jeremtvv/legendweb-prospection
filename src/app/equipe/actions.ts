@@ -115,3 +115,18 @@ export async function virementFait(formData: FormData) {
   revalidatePath("/equipe");
   revalidatePath(`/equipe/${encodeURIComponent(d.appelant_email)}`);
 }
+
+// Paliers de bonus : à N clients validés, X € de bonus (une seule fois par appelant).
+export async function enregistrerPalier(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const clients = Math.round(nombre(formData.get("clients")));
+  const bonus = nombre(formData.get("bonus"));
+  const supabase = await createClient();
+  if (formData.get("supprimer")) {
+    if (id) await supabase.from("paliers").delete().eq("id", id);
+  } else if (clients > 0 && bonus > 0) {
+    if (id) await supabase.from("paliers").update({ clients, bonus }).eq("id", id);
+    else await supabase.from("paliers").insert({ clients, bonus });
+  }
+  revalidatePath("/equipe");
+}

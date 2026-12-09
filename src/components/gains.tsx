@@ -1,22 +1,24 @@
 import Link from "next/link";
-import { type Contrat, type Versement, bilan, dateFr, eur, lignesContrat } from "@/lib/commissions";
+import { type Bonus, type Contrat, type Versement, bilan, dateFr, eur, lignesContrat } from "@/lib/commissions";
 import { nomPropre } from "@/lib/recherches";
 
 // Clients rapportés, commissions acquises et versées : vu par l'appelant et par les admins.
 export function Gains({
   contrats,
   versements,
+  bonus = [],
   actionsContrat,
 }: {
   contrats: Contrat[];
   versements: Versement[];
+  bonus?: Bonus[];
   actionsContrat?: (c: Contrat) => React.ReactNode;
 }) {
-  const b = bilan(contrats, versements);
+  const b = bilan(contrats, versements, new Date(), bonus);
   return (
     <>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Case valeur={eur(b.acquis)} label="commissions gagnées" />
+        <Case valeur={eur(b.acquis)} label={b.totalBonus > 0 ? `gagnés, dont ${eur(b.totalBonus)} de bonus` : "commissions gagnées"} />
         <Case valeur={eur(b.verse)} label="déjà versé" />
         <Case valeur={eur(b.reste)} label="reste à verser" accent="text-emerald-700" />
         <Case valeur={eur(b.enAttente)} label="en attente (14 jours)" accent="text-amber-700" />
@@ -76,6 +78,15 @@ export function Gains({
           </table>
         )}
       </div>
+      {bonus.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-1 text-sm">
+          {bonus.map((x) => (
+            <li key={x.clients} className="text-emerald-700">
+              Bonus {x.clients} clients : {eur(Number(x.montant))} (obtenu le {dateFr(x.obtenu_le)})
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

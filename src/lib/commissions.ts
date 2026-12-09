@@ -70,7 +70,24 @@ export function lignesContrat(c: Contrat, aujourdhui = new Date()) {
   return { acquises, prochaine, retracte: false };
 }
 
-export function bilan(contrats: Contrat[], versements: Versement[], aujourdhui = new Date()) {
+export type Bonus = { id?: string; clients: number; montant: number; obtenu_le: string };
+export type Palier = { id: string; clients: number; bonus: number };
+
+// Clients « validés » : signés, et passés les 14 jours de rétractation sans résiliation.
+export function clientsValides(contrats: Contrat[], aujourdhui = new Date()) {
+  return contrats.filter((c) => {
+    const fin = new Date(jour(c.signe_le).getTime() + RETRACTATION_JOURS * 86_400_000);
+    return fin <= aujourdhui && !(c.resilie_le && jour(c.resilie_le) < fin);
+  }).length;
+}
+
+// Le prochain palier à atteindre, et combien de clients il manque.
+export function prochainPalier(valides: number, paliers: Pick<Palier, "clients" | "bonus">[]) {
+  const p = [...paliers].sort((a, b) => a.clients - b.clients).find((x) => x.clients > valides);
+  return p ? { ...p, manque: p.clients - valides } : null;
+}
+
+export function bilan(contrats: Contrat[], versements: Versement[], aujourdhui = new Date(), bonus: Bonus[] = []) {
   let acquis = 0;
   let enAttente = 0;
   for (const c of contrats) {
@@ -78,9 +95,11 @@ export function bilan(contrats: Contrat[], versements: Versement[], aujourdhui =
     acquis += acquises.reduce((s, l) => s + l.montant, 0);
     if (prochaine && prochaine.libelle === "1er mois") enAttente += prochaine.montant;
   }
+  const totalBonus = bonus.reduce((s, x) => s + Number(x.montant), 0);
+  acquis += totalBonus;
   const verse = versements.reduce((s, v) => s + Number(v.montant), 0);
   const actifs = contrats.filter((c) => !c.resilie_le).length;
-  return { acquis, verse, reste: acquis - verse, enAttente, actifs };
+  return { acquis, verse, reste: acquis - verse, enAttente, actifs, totalBonus };
 }
 
 export function eur(n: number) {
@@ -113,8 +132,13 @@ export type Facture = {
 };
 
 // La cagnotte : commissions acquises, moins ce qui est déjà versé ou déjà demandé.
-export function cagnotte(contrats: Contrat[], versements: Versement[], demandes: Pick<Demande, "montant" | "statut">[]) {
-  const b = bilan(contrats, versements);
+export function cagnotte(
+  contrats: Contrat[],
+  versements: Versement[],
+  demandes: Pick<Demande, "montant" | "statut">[],
+  bonus: Bonus[] = [],
+) {
+  const b = bilan(contrats, versements, new Date(), bonus);
   const demande = demandes.filter((d) => d.statut === "en_attente").reduce((s, d) => s + Number(d.montant), 0);
   return { ...b, demande, disponible: Math.max(0, Math.round((b.reste - demande) * 100) / 100) };
 }

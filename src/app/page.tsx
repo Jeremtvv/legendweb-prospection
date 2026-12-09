@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { MesAlertes } from "@/components/alertes";
 import { Entete } from "@/components/entete";
-import { type Contrat, type Versement, cagnotte, eur } from "@/lib/commissions";
+import { type Contrat, type Versement, cagnotte, clientsValides, eur } from "@/lib/commissions";
+import { chargerBonus } from "@/lib/bonus";
+import { ProgressionBonus } from "@/components/progression-bonus";
 import { STATUTS_PROSPECT, STATUTS_RECHERCHE, dateCourte, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 
@@ -54,11 +56,15 @@ async function Contenu() {
     supabase.from("versements").select("*").ilike("appelant_email", email),
     supabase.from("demandes_versement").select("montant, statut").ilike("appelant_email", email),
   ]);
+  const appelant = moi.data?.role !== "admin";
+  const { bonus, paliers } = appelant ? await chargerBonus(email) : { bonus: [], paliers: [] };
   const maCagnotte = cagnotte(
     (mesContrats.data ?? []) as Contrat[],
     (mesVersements.data ?? []) as Versement[],
     (mesDemandes.data ?? []) as { montant: number; statut: "en_attente" | "payee" | "annulee" }[],
+    bonus,
   );
+  const valides = clientsValides((mesContrats.data ?? []) as Contrat[]);
 
   const prenom = (moi.data?.nom as string | undefined)?.split(" ")[0] || email.split("@")[0];
   const aAppeler = duJour.count ?? 0;
@@ -119,6 +125,11 @@ async function Contenu() {
           </span>
           <span className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white">Retirer</span>
         </Link>
+      )}
+      {!admin && paliers.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-neutral-200 p-5">
+          <ProgressionBonus valides={valides} paliers={paliers} />
+        </div>
       )}
 
       <MesAlertes />

@@ -2,7 +2,19 @@ import Link from "next/link";
 import { annulerDemande, enregistrerFacturation } from "@/app/gains/actions";
 import { DemandeVersement } from "@/app/gains/formulaire";
 import { Gains } from "@/components/gains";
-import { type Contrat, type Demande, type Versement, STATUTS_DEMANDE, cagnotte, dateFr, eur } from "@/lib/commissions";
+import { ProgressionBonus } from "@/components/progression-bonus";
+import {
+  type Bonus,
+  type Contrat,
+  type Demande,
+  type Palier,
+  type Versement,
+  STATUTS_DEMANDE,
+  cagnotte,
+  clientsValides,
+  dateFr,
+  eur,
+} from "@/lib/commissions";
 
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm";
 
@@ -14,21 +26,28 @@ export function VueCagnotte({
   v,
   d,
   f,
+  bonus = [],
+  paliers = [],
   lectureSeule = false,
 }: {
   c: Contrat[];
   v: Versement[];
   d: Demande[];
   f: Coordonnees;
+  bonus?: Bonus[];
+  paliers?: Pick<Palier, "clients" | "bonus">[];
   lectureSeule?: boolean;
 }) {
-  const k = cagnotte(c, v, d);
+  const k = cagnotte(c, v, d, bonus);
   return (
     <>
       <section className="mt-8 rounded-2xl border border-emerald-300 p-6">
         <p className="text-sm text-neutral-600">Disponible maintenant</p>
         <p className="mt-1 text-4xl font-semibold text-emerald-700">{eur(k.disponible)}</p>
         {k.demande > 0 && <p className="mt-1 text-sm text-neutral-500">{eur(k.demande)} déjà demandés, virement en cours.</p>}
+        <div className="mt-5">
+          <ProgressionBonus valides={clientsValides(c)} paliers={paliers} />
+        </div>
         <div className="mt-5">
           <fieldset disabled={lectureSeule}>
             <DemandeVersement disponible={k.disponible} />
@@ -75,7 +94,7 @@ export function VueCagnotte({
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Mes commissions</h2>
         <div className="mt-4">
-          <Gains contrats={c} versements={v} />
+          <Gains contrats={c} versements={v} bonus={bonus} />
         </div>
       </section>
 

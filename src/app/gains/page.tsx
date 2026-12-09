@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import { type Coordonnees, VueCagnotte } from "@/components/vue-cagnotte";
 import { type Contrat, type Demande, type Versement } from "@/lib/commissions";
+import { chargerBonus } from "@/lib/bonus";
 import { createClient } from "@/lib/supabase/server";
 
 export default function GainsPage() {
@@ -34,8 +35,11 @@ async function Contenu() {
     supabase.from("demandes_versement").select("*").ilike("appelant_email", email).order("cree_le", { ascending: false }),
     supabase.from("facturation").select("*").eq("email", email).maybeSingle(),
   ]);
+  const { bonus, paliers } = await chargerBonus(email);
   return (
     <VueCagnotte
+      bonus={bonus}
+      paliers={paliers}
       c={(contrats.data ?? []) as Contrat[]}
       v={(versements.data ?? []) as Versement[]}
       d={(demandes.data ?? []) as Demande[]}

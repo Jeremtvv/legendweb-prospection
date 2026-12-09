@@ -5,7 +5,7 @@ import { Entete } from "@/components/entete";
 import { createClient } from "@/lib/supabase/server";
 import { DemandesEnAttente } from "@/components/demandes";
 import { type Demande, type Plan } from "@/lib/commissions";
-import { enregistrerPlan, modifierMembre } from "./actions";
+import { enregistrerPalier, enregistrerPlan, modifierMembre } from "./actions";
 import { FormulaireAjout } from "./formulaire";
 
 type Membre = { email: string; nom: string; role: string; zone: string | null; actif: boolean; cree_le: string };
@@ -34,6 +34,7 @@ export default function EquipePage() {
         <Suspense fallback={<p className="mt-8 text-neutral-500">Chargement…</p>}>
           <Liste />
           <Plans />
+          <Paliers />
         </Suspense>
       </main>
     </div>
@@ -183,6 +184,51 @@ async function Demandes() {
       <h2 className="font-semibold">Versements à faire ({demandes.length})</h2>
       <p className="mt-1 text-sm text-neutral-500">Fais le virement depuis ta banque, puis clique « Virement fait ».</p>
       <DemandesEnAttente demandes={demandes} avecNom={noms} />
+    </section>
+  );
+}
+
+const GRILLE_PALIERS = "grid grid-cols-[8rem_8rem_auto_auto] items-center gap-3";
+
+// Bonus par paliers : réglables à tout moment ; un bonus déjà obtenu ne change pas.
+async function Paliers() {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("paliers").select("id, clients, bonus").order("clients");
+  const paliers = data ?? [];
+  return (
+    <section className="mt-10 rounded-2xl border border-neutral-200 p-5">
+      <h2 className="font-semibold">Bonus par paliers</h2>
+      <p className="mt-1 text-sm text-neutral-500">
+        Quand un appelant atteint le nombre de clients validés (signés, passés les 14 jours), le bonus tombe une seule
+        fois dans sa cagnotte. Vous pouvez les augmenter quand l&apos;entreprise grandit : les bonus déjà obtenus ne
+        changent pas.
+      </p>
+      <div className="mt-4 overflow-x-auto text-sm">
+        <div className={`${GRILLE_PALIERS} pb-2 text-neutral-500`}>
+          <span>Clients validés</span>
+          <span>Bonus</span>
+          <span />
+          <span />
+        </div>
+        {[...paliers, null].map((p) => (
+          <form key={p?.id ?? "nouveau"} action={enregistrerPalier} className={`${GRILLE_PALIERS} border-t border-neutral-200 py-2`}>
+            {p && <input type="hidden" name="id" value={p.id} />}
+            <input name="clients" defaultValue={p?.clients ?? ""} inputMode="numeric" placeholder="Ex. 10" className={CASE} />
+            <Euros name="bonus" valeur={p?.bonus} />
+            <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
+              {p ? "Enregistrer" : "Ajouter"}
+            </button>
+            {p ? (
+              <button type="submit" name="supprimer" value="1" className="text-neutral-500 hover:underline">
+                Supprimer
+              </button>
+            ) : (
+              <span />
+            )}
+          </form>
+        ))}
+      </div>
     </section>
   );
 }
