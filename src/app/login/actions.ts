@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,20 +10,40 @@ export type EtatConnexion =
   | { statut: "envoye"; email: string }
   | { statut: "erreur"; message: string };
 
-export async function envoyerLien(
-  _etat: EtatConnexion,
-  formData: FormData,
-): Promise<EtatConnexion> {
+// Connexion habituelle : email et mot de passe. La session dure ensuite des semaines.
+export async function seConnecter(_etat: EtatConnexion, formData: FormData): Promise<EtatConnexion> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const motDePasse = String(formData.get("mot_de_passe") ?? "");
+  if (!email.includes("@") || !motDePasse) {
+    return { statut: "erreur", message: "Saisis ton email et ton mot de passe." };
+  }
+  if (!estAutorise(email)) {
+    return { statut: "erreur", message: "Cette adresse n'a pas accès à l'outil de prospection." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: motDePasse });
+  if (error) {
+    return {
+      statut: "erreur",
+      message:
+        error.code === "invalid_credentials"
+          ? "Email ou mot de passe incorrect. Pas encore de mot de passe ? Utilise « Première connexion » ci-dessous."
+          : `Connexion impossible : ${error.message}`,
+    };
+  }
+  redirect("/");
+}
+
+// Première connexion ou mot de passe oublié : un seul email, qui mène à la page
+// où l'on choisit son mot de passe.
+export async function envoyerLien(_etat: EtatConnexion, formData: FormData): Promise<EtatConnexion> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
 
   if (!email.includes("@")) {
     return { statut: "erreur", message: "Saisis une adresse email valide." };
   }
   if (!estAutorise(email)) {
-    return {
-      statut: "erreur",
-      message: "Cette adresse n'a pas accès à l'outil de prospection.",
-    };
+    return { statut: "erreur", message: "Cette adresse n'a pas accès à l'outil de prospection." };
   }
 
   const h = await headers();
@@ -33,7 +54,7 @@ export async function envoyerLien(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${origine}/auth/callback` },
+    options: { emailRedirectTo: `${origine}/auth/callback?suite=mot-de-passe` },
   });
 
   if (error) {

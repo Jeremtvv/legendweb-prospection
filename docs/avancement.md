@@ -218,3 +218,11 @@ Testé par Claude : affichage et message d'erreur sans clé, en local. L'appel r
 - Les champs suivent ce que Legend Web demande à la création d'une organisation et d'un site (nom, type, adresse du site, marque, ville, langue).
 
 Testé par Claude : entreprise fictive passée en « Client » avec une note, bloc d'export, page Clients et CSV (en-tête, accents, nom de fichier). Données de test effacées.
+
+## Connexion par mot de passe (09/12/2026, demande de Jerem)
+
+- La connexion se fait avec l'email et un mot de passe (`/login`) ; la session reste ouverte des semaines sur le navigateur. La liste `EMAILS_AUTORISES` s'applique toujours.
+- Première connexion ou mot de passe oublié : un seul email, dont le lien mène à `/mot-de-passe` pour choisir son mot de passe. Déjà connecté : un clic sur son email, en haut à droite, mène à la même page.
+- Aucun mot de passe dans le dépôt : chacun choisit le sien.
+
+Testé par Claude : messages d'erreur (mauvais mot de passe, mots de passe différents), passage au formulaire « Première connexion ». La connexion par mot de passe elle-même est celle qu'utilise déjà le compte de test.

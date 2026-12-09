@@ -14,8 +14,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <p className="text-sm font-medium text-neutral-500">Legend Web</p>
         <h1 className="mt-1 text-2xl font-semibold">Prospection</h1>
         <p className="mt-4 text-neutral-600">
-          Connexion par lien magique : saisis ton email, tu reçois un lien,
-          pas de mot de passe.
+          Connecte-toi avec ton email et ton mot de passe. Tu restes connecté
+          des semaines sur ce navigateur.
         </p>
         <Suspense>
           <MessageErreur searchParams={searchParams} />

@@ -21,5 +21,7 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
     return NextResponse.redirect(`${origin}/login?erreur=refuse`);
   }
-  return NextResponse.redirect(`${origin}/`);
+  // Première connexion ou mot de passe oublié : on va choisir le mot de passe.
+  const suite = searchParams.get("suite") === "mot-de-passe" ? "/mot-de-passe" : "/";
+  return NextResponse.redirect(`${origin}${suite}`);
 }
