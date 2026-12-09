@@ -94,3 +94,17 @@ const VIVANT_MS = 90_000;
 export function workerEnMarche(vuLe: string | null | undefined) {
   return !!vuLe && Date.now() - new Date(vuLe).getTime() < VIVANT_MS;
 }
+
+// Statuts d'un prospect, dans l'ordre du parcours d'appel.
+export const STATUTS_PROSPECT: Record<string, string> = {
+  a_appeler: "À appeler",
+  pas_de_reponse: "Pas de réponse",
+  a_rappeler: "À rappeler",
+  interesse: "Intéressé",
+  audit_envoye: "Audit envoyé",
+  rendez_vous: "Rendez-vous",
+  client: "Client",
+  refus: "Refus",
+  hors_cible: "Hors cible",
+  ne_plus_contacter: "Ne plus contacter",
+};
