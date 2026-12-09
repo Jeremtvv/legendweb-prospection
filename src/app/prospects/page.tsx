@@ -206,7 +206,9 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                   return (
                     <tr key={p.id} className="border-t border-neutral-200 align-top">
                       <td className="py-2 pr-4">
-                        <span className="font-medium">{p.nom}</span>
+                        <Link href={`/prospects/${p.id}`} className="font-medium underline-offset-2 hover:underline">
+                          {p.nom}
+                        </Link>
                         {registre.nom_complet && registre.nom_complet !== p.nom && (
                           <span className="block text-xs text-neutral-500">{registre.nom_complet}</span>
                         )}

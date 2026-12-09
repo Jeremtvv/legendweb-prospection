@@ -208,7 +208,9 @@ async function Entreprises({ rechercheId, page }: { rechercheId: string; page: n
               return (
                 <tr key={p.id} className="border-t border-neutral-200 align-top">
                   <td className="py-2 pr-4">
-                    <span className="font-medium">{p.nom}</span>
+                    <Link href={`/prospects/${p.id}`} className="font-medium underline-offset-2 hover:underline">
+                      {p.nom}
+                    </Link>
                     {lien && (
                       <span
                         className={`ml-2 rounded-full px-2 py-0.5 text-xs ${

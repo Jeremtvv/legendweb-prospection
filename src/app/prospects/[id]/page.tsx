@@ -1,0 +1,291 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { Entete } from "@/components/entete";
+import {
+  type Registre,
+  type Saisie,
+  dateJour,
+  euros,
+  libelleCategorie,
+  libelleForme,
+  telephoneLisible,
+  urlSite,
+} from "@/lib/fiche";
+import {
+  STATUTS_PROSPECT,
+  dateCourte,
+  libelleNaf,
+  libelleTranche,
+  nomPropre,
+} from "@/lib/recherches";
+import { createClient } from "@/lib/supabase/server";
+import { FormulaireContact } from "./contact";
+
+type RechercheLiee = {
+  id: string;
+  metier: string;
+  ville: string;
+  rayon_km: number;
+  cree_le: string;
+  auteur_email: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default function FichePage(props: PageProps<"/prospects/[id]">) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <Entete />
+      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+        <Link href="/prospects" className="text-sm text-neutral-600 hover:text-neutral-900">
+          ← Tous les prospects
+        </Link>
+        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+          <Fiche params={props.params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
+  await connection();
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+
+  const supabase = await createClient();
+  const [{ data: p, error }, { data: liens }] = await Promise.all([
+    supabase.from("prospects").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("recherches_prospects")
+      .select("nouveau, recherches(id, metier, ville, rayon_km, cree_le, auteur_email)")
+      .eq("prospect_id", id),
+  ]);
+
+  if (error) {
+    return (
+      <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+        Lecture impossible : {error.message}
+      </p>
+    );
+  }
+  if (!p) notFound();
+
+  // Même téléphone ou même site qu'une autre fiche, ou présent dans la liste « ne plus contacter ».
+  const criteres = [
+    p.telephone && `telephone.eq.${p.telephone}`,
+    p.domaine && `domaine.eq."${p.domaine}"`,
+  ].filter(Boolean) as string[];
+  const [{ data: jumeaux }, { data: oppositions }] = await Promise.all([
+    criteres.length
+      ? supabase.from("prospects").select("id, nom").or(criteres.join(",")).neq("id", id).limit(5)
+      : Promise.resolve({ data: [] as { id: string; nom: string }[] }),
+    supabase
+      .from("opposition")
+      .select("id")
+      .or([`siren.eq.${p.siren ?? "-"}`, ...criteres].join(","))
+      .limit(1),
+  ]);
+
+  const donnees = (p.donnees ?? {}) as { registre?: Registre; saisie?: { telephone?: Saisie; site?: Saisie } };
+  const reg = donnees.registre ?? {};
+  const saisie = donnees.saisie ?? {};
+  const recherches = (liens ?? [])
+    .map((l) => ({ nouveau: l.nouveau, r: l.recherches as unknown as RechercheLiee | null }))
+    .filter((l): l is { nouveau: boolean; r: RechercheLiee } => l.r !== null)
+    .sort((a, b) => b.r.cree_le.localeCompare(a.r.cree_le));
+
+  const site = saisie.site?.valeur ?? (p.domaine as string | null) ?? "";
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [p.nom, p.adresse].filter(Boolean).join(" "),
+  )}`;
+
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">{p.nom}</h1>
+          {reg.nom_complet && reg.nom_complet !== p.nom && (
+            <p className="text-neutral-600">{reg.nom_complet}</p>
+          )}
+          <p className="mt-1 text-sm text-neutral-600">
+            {p.metier ?? libelleNaf(p.code_naf) ?? "—"} · {nomPropre(p.ville) || "—"}
+            {p.code_postal && ` (${p.code_postal})`}
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm">
+          {STATUTS_PROSPECT[p.statut] ?? p.statut}
+        </span>
+      </div>
+
+      {oppositions && oppositions.length > 0 && (
+        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+          Cette entreprise est dans la liste « ne plus contacter ». Ne pas l&apos;appeler.
+        </p>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <section className="rounded-2xl border border-neutral-200 p-6">
+          <h2 className="text-lg font-semibold">Entreprise</h2>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+            <Ligne terme="SIREN">
+              {p.siren ? (
+                <a
+                  href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${p.siren}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  {p.siren}
+                </a>
+              ) : undefined}
+            </Ligne>
+            <Ligne terme="SIRET">{p.siret}</Ligne>
+            <Ligne terme="Adresse">
+              {p.adresse && (
+                <>
+                  {p.adresse}
+                  {reg.est_siege === false && <span className="text-neutral-500"> (établissement secondaire)</span>}
+                  <a href={mapsUrl} target="_blank" rel="noreferrer" className="ml-2 text-neutral-500 underline">
+                    Voir sur la carte
+                  </a>
+                </>
+              )}
+            </Ligne>
+            <Ligne terme="Activité">
+              {p.code_naf && `${libelleNaf(p.code_naf) ?? ""} (${p.code_naf})`}
+            </Ligne>
+            <Ligne terme="Forme juridique">{libelleForme(reg.nature_juridique)}</Ligne>
+            <Ligne terme="Création">{dateJour(reg.date_creation)}</Ligne>
+            <Ligne terme="Effectif">
+              {reg.tranche_effectif_salarie !== undefined &&
+                `${libelleTranche(reg.tranche_effectif_salarie)}${
+                  reg.annee_tranche_effectif_salarie ? ` (en ${reg.annee_tranche_effectif_salarie})` : ""
+                }`}
+            </Ligne>
+            <Ligne terme="Catégorie">{libelleCategorie(reg.categorie_entreprise)}</Ligne>
+            <Ligne terme="Établissements">
+              {reg.nombre_etablissements_ouverts ? `${reg.nombre_etablissements_ouverts} ouvert(s)` : undefined}
+            </Ligne>
+            <Ligne terme="Chiffre d'affaires">
+              {reg.finances?.ca != null &&
+                `${euros(reg.finances.ca)}${reg.finances.annee ? ` (${reg.finances.annee})` : ""}`}
+            </Ligne>
+            <Ligne terme="Résultat net">
+              {reg.finances?.resultat_net != null &&
+                `${euros(reg.finances.resultat_net)}${reg.finances.annee ? ` (${reg.finances.annee})` : ""}`}
+            </Ligne>
+            <Ligne terme="Label RGE">{reg.est_rge ? "Oui" : undefined}</Ligne>
+          </dl>
+
+          <h3 className="mt-6 font-semibold">Dirigeants</h3>
+          {reg.dirigeants?.length ? (
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {reg.dirigeants.map((d, i) => (
+                <li key={i}>
+                  {d.denomination ?? `${nomPropre(d.prenoms)} ${nomPropre(d.nom)}`}
+                  {d.qualite && <span className="text-neutral-500"> · {d.qualite}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-neutral-500">
+              {reg.est_entrepreneur_individuel
+                ? "Entrepreneur individuel : le dirigeant est la personne elle-même (nom du registre ci-dessus)."
+                : "Aucun dirigeant publié."}
+            </p>
+          )}
+
+          <p className="mt-6 text-xs text-neutral-500">
+            Source : {reg.source ?? "API Recherche d'entreprises"}
+            {reg.date && `, mise à jour le ${dateJour(reg.date)}`}.
+          </p>
+        </section>
+
+        <div className="flex flex-col gap-6">
+          <section className="rounded-2xl border border-neutral-200 p-6">
+            <h2 className="text-lg font-semibold">Contact</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              Le registre ne donne ni téléphone ni site. Saisis-les à la main en attendant Google Maps.
+            </p>
+            {(p.telephone || site) && (
+              <div className="mt-4 flex flex-col gap-1 text-sm">
+                {p.telephone && (
+                  <a href={`tel:${p.telephone}`} className="font-medium underline underline-offset-2">
+                    {telephoneLisible(p.telephone)}
+                  </a>
+                )}
+                {site && (
+                  <a href={urlSite(site)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                    {site}
+                  </a>
+                )}
+              </div>
+            )}
+            <FormulaireContact prospectId={p.id} telephone={telephoneLisible(p.telephone)} site={site} />
+            {(saisie.telephone || saisie.site) && (
+              <ul className="mt-3 text-xs text-neutral-500">
+                {saisie.telephone && <li>Téléphone : {origine(saisie.telephone)}</li>}
+                {saisie.site && <li>Site : {origine(saisie.site)}</li>}
+              </ul>
+            )}
+            {jumeaux && jumeaux.length > 0 && (
+              <div className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                Même téléphone ou même site que :
+                <ul className="mt-1">
+                  {jumeaux.map((j) => (
+                    <li key={j.id}>
+                      <Link href={`/prospects/${j.id}`} className="font-medium underline">
+                        {j.nom}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-neutral-200 p-6">
+            <h2 className="text-lg font-semibold">Trouvée par</h2>
+            {recherches.length ? (
+              <ul className="mt-3 flex flex-col gap-2 text-sm">
+                {recherches.map(({ r, nouveau }) => (
+                  <li key={r.id}>
+                    <Link href={`/recherches/${r.id}`} className="font-medium underline-offset-2 hover:underline">
+                      {r.metier} à {r.ville}
+                    </Link>
+                    <span className="block text-xs text-neutral-500">
+                      {r.rayon_km ? `${r.rayon_km} km autour · ` : ""}
+                      {dateCourte(r.cree_le)}
+                      {r.auteur_email && ` · ${r.auteur_email.split("@")[0]}`}
+                      {nouveau && " · première découverte"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-neutral-500">Aucune recherche.</p>
+            )}
+            <p className="mt-4 text-xs text-neutral-500">Fiche créée le {dateCourte(p.cree_le)}.</p>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function origine(s: Saisie) {
+  return `${s.source}${s.par ? ` par ${s.par.split("@")[0]}` : ""}, le ${dateCourte(s.date)}`;
+}
+
+function Ligne({ terme, children }: { terme: string; children: React.ReactNode }) {
+  const vide = children === undefined || children === null || children === false || children === "";
+  return (
+    <>
+      <dt className="text-neutral-500">{terme}</dt>
+      <dd>{vide ? <span className="text-neutral-400">—</span> : children}</dd>
+    </>
+  );
+}
