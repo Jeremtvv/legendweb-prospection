@@ -1,69 +1,182 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Entete } from "@/components/entete";
-import { checkSupabase } from "@/lib/supabase-check";
+import { STATUTS_PROSPECT, STATUTS_RECHERCHE, dateCourte, nomPropre } from "@/lib/recherches";
+import { createClient } from "@/lib/supabase/server";
 
-export default function Home() {
+export default function TableauDeBord() {
   return (
     <div className="flex flex-1 flex-col">
       <Entete />
-      <main className="flex flex-1 items-center justify-center p-8">
-        <div className="w-full max-w-md rounded-2xl border border-neutral-200 p-8 shadow-sm">
-          <h1 className="text-2xl font-semibold">Accueil</h1>
-          <p className="mt-4 text-neutral-600">
-            Tu es connecté. Lance une recherche, puis retrouve toutes les entreprises trouvées dans
-            la liste des prospects.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/recherches"
-              className="inline-block rounded-lg bg-neutral-900 px-4 py-2 font-medium text-white"
-            >
-              Nouvelle recherche
-            </Link>
-            <Link
-              href="/appels"
-              className="inline-block rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800"
-            >
-              Appels du jour
-            </Link>
-            <Link
-              href="/prospects"
-              className="inline-block rounded-lg border border-neutral-300 px-4 py-2 font-medium hover:bg-neutral-50"
-            >
-              Prospects
-            </Link>
-          </div>
-          <Suspense fallback={<SupabaseStatus label="Vérification de la base…" />}>
-            <SupabaseCheck />
-          </Suspense>
-        </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+        <Suspense fallback={<p className="text-neutral-500">Chargement…</p>}>
+          <Contenu />
+        </Suspense>
       </main>
     </div>
   );
 }
 
-async function SupabaseCheck() {
-  const supabase = await checkSupabase();
+function debutDeSemaine() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString();
+}
+
+async function Contenu() {
+  await connection();
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const email = (auth?.claims?.email as string | undefined) ?? "";
+
+  const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels] = await Promise.all([
+    supabase.from("equipe").select("nom").eq("email", email).maybeSingle(),
+    supabase.from("liste_du_jour").select("id", { count: "exact", head: true }),
+    supabase.from("liste_du_jour").select("id", { count: "exact", head: true }).eq("rang", 1),
+    supabase.from("appels").select("id", { count: "exact", head: true }).gte("cree_le", debutDeSemaine()),
+    supabase.from("prospects").select("id", { count: "exact", head: true }).eq("statut", "client"),
+    supabase
+      .from("recherches")
+      .select("id, metier, ville, statut, nb_nouveaux, cree_le")
+      .order("cree_le", { ascending: false })
+      .limit(5),
+    supabase
+      .from("appels")
+      .select("id, resultat, cree_le, auteur_email, prospect_id, prospects(nom)")
+      .order("cree_le", { ascending: false })
+      .limit(5),
+  ]);
+
+  const prenom = (moi.data?.nom as string | undefined)?.split(" ")[0] || email.split("@")[0];
+  const aAppeler = duJour.count ?? 0;
+
   return (
-    <SupabaseStatus
-      ok={supabase.ok}
-      label={
-        supabase.ok
-          ? "Base de données Supabase : connectée"
-          : `Base de données Supabase : non connectée. ${supabase.reason}`
-      }
-    />
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-neutral-500">
+            {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold">Bonjour {prenom}</h1>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/recherches"
+            className="rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-medium hover:bg-neutral-50"
+          >
+            Nouvelle recherche
+          </Link>
+          {aAppeler > 0 && (
+            <Link
+              href="/appels/mode"
+              className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-800"
+            >
+              Lancer le mode appel
+            </Link>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Chiffre valeur={aAppeler} label="à appeler aujourd'hui" href="/appels" accent="text-emerald-700" />
+        <Chiffre valeur={rappels.count ?? 0} label="rappels promis" href="/appels" accent="text-amber-700" />
+        <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" />
+        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} href="/clients" />
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <Panneau titre="Dernières recherches" lien={{ href: "/recherches", label: "Tout voir" }}>
+          {recherches.data?.length ? (
+            <ul className="divide-y divide-neutral-200">
+              {recherches.data.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/recherches/${r.id}`} className="flex items-center justify-between gap-4 py-3 hover:opacity-80">
+                    <span>
+                      <span className="block text-sm font-medium">{r.metier}</span>
+                      <span className="block text-xs text-neutral-500">
+                        {r.ville} · {dateCourte(r.cree_le)}
+                      </span>
+                    </span>
+                    <span className="text-right text-xs text-neutral-500">
+                      {r.nb_nouveaux} nouveaux
+                      <span className="block">{STATUTS_RECHERCHE[r.statut] ?? r.statut}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Vide texte="Aucune recherche pour l'instant." />
+          )}
+        </Panneau>
+
+        <Panneau titre="Derniers appels" lien={{ href: "/appels", label: "Liste du jour" }}>
+          {derniersAppels.data?.length ? (
+            <ul className="divide-y divide-neutral-200">
+              {derniersAppels.data.map((a) => {
+                const p = a.prospects as unknown as { nom: string } | null;
+                return (
+                  <li key={a.id}>
+                    <Link
+                      href={`/prospects/${a.prospect_id}`}
+                      className="flex items-center justify-between gap-4 py-3 hover:opacity-80"
+                    >
+                      <span>
+                        <span className="block text-sm font-medium">{nomPropre(p?.nom) || "Prospect"}</span>
+                        <span className="block text-xs text-neutral-500">
+                          {dateCourte(a.cree_le)} · {a.auteur_email?.split("@")[0] ?? "—"}
+                        </span>
+                      </span>
+                      <span className="rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs">
+                        {STATUTS_PROSPECT[a.resultat] ?? a.resultat}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Vide texte="Aucun appel noté pour l'instant. Lance le mode appel pour commencer." />
+          )}
+        </Panneau>
+      </div>
+    </>
   );
 }
 
-function SupabaseStatus({ ok, label }: { ok?: boolean; label: string }) {
-  const color =
-    ok === undefined ? "bg-neutral-300" : ok ? "bg-green-500" : "bg-red-500";
-  return (
-    <div className="mt-6 flex items-center gap-3 rounded-lg bg-neutral-50 px-4 py-3">
-      <span className={`h-3 w-3 shrink-0 rounded-full ${color}`} />
-      <span className="text-sm">{label}</span>
-    </div>
+function Chiffre({ valeur, label, href, accent }: { valeur: number; label: string; href?: string; accent?: string }) {
+  const contenu = (
+    <>
+      <p className={`text-3xl font-semibold ${accent ?? ""}`}>{valeur}</p>
+      <p className="mt-1 text-sm text-neutral-600">{label}</p>
+    </>
   );
+  const classe = "block rounded-2xl border border-neutral-200 p-5";
+  return href ? (
+    <Link href={href} className={`${classe} hover:bg-neutral-50`}>
+      {contenu}
+    </Link>
+  ) : (
+    <div className={classe}>{contenu}</div>
+  );
+}
+
+function Panneau({ titre, lien, children }: { titre: string; lien: { href: string; label: string }; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-neutral-200 p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">{titre}</h2>
+        <Link href={lien.href} className="text-sm text-neutral-500 hover:text-neutral-900">
+          {lien.label}
+        </Link>
+      </div>
+      <div className="mt-2">{children}</div>
+    </section>
+  );
+}
+
+function Vide({ texte }: { texte: string }) {
+  return <p className="py-6 text-sm text-neutral-500">{texte}</p>;
 }

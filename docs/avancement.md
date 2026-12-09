@@ -229,3 +229,4 @@ Testé par Claude : messages d'erreur (mauvais mot de passe, mots de passe diff�
 - Sans email (09/12/2026) : la limite d'envoi de Supabase bloquait Kylian. `worker/mot-de-passe.bat` (dans le dossier du worker sur le PC) demande un email de l'équipe et un mot de passe tapé au clavier, puis le règle directement avec la clé secrète du `.env`. Il crée le compte s'il n'existe pas encore. Le mot de passe n'est écrit nulle part.
 
 Testé par Claude : adresse hors équipe refusée ; mot de passe changé sur le compte de test puis connexion réussie avec le nouveau.
+- Refonte (09/12/2026) : thème sombre, icône du site, menu à gauche rangé en deux groupes (Appeler / Trouver) et tableau de bord à l'accueil (chiffres du jour, dernières recherches, derniers appels). Sur téléphone, le menu passe en haut.
