@@ -18,3 +18,20 @@ export const monProfil = cache(async (): Promise<Profil | null> => {
   return (data as Profil | null) ?? null;
 });
 
+
+const simple = (t: string) =>
+  t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+// La zone d'un appelant : villes, départements (nom ou numéro), séparés par des virgules.
+// Exemple : « Bordeaux, Mérignac » ou « 33 » ou « Gironde ».
+export function dansLaZone(
+  zone: string | null | undefined,
+  commune: { nom: string; departement?: string; departementNom?: string },
+) {
+  if (!zone?.trim()) return true;
+  const voulus = zone.split(/[,;]/).map(simple).filter(Boolean);
+  const candidats = [commune.nom, commune.departement, commune.departementNom]
+    .filter((x): x is string => !!x)
+    .map(simple);
+  return voulus.some((v) => candidats.includes(v));
+}

@@ -256,6 +256,7 @@ export function FormulaireRecherche() {
                   code: commune.code,
                   codePostal: commune.codesPostaux?.[0],
                   departement: commune.departement?.code,
+                  departementNom: commune.departement?.nom,
                 })
               : ""
           }
