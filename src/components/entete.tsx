@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { seDeconnecter } from "@/app/actions";
 import { LiensLateraux, LiensMobiles, MenuLateral, MenuMobile } from "@/components/liens-menu";
+import { monProfil } from "@/lib/profil";
 
 function Marque() {
   return (
@@ -28,14 +29,11 @@ export function Entete() {
           <Marque />
         </div>
         <div className="mt-8 flex-1 overflow-y-auto">
-          <Suspense fallback={<MenuLateral chemin="" />}>
-            <LiensLateraux />
+          <Suspense fallback={<MenuLateral chemin="" admin={false} />}>
+            <MenuGauche />
           </Suspense>
         </div>
         <div className="border-t border-neutral-200 pt-4">
-          <Link href="/etat" className="block rounded-lg px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900">
-            État du système
-          </Link>
           <Suspense>
             <Utilisateur />
           </Suspense>
@@ -50,22 +48,46 @@ export function Entete() {
             </button>
           </form>
         </div>
-        <Suspense fallback={<MenuMobile chemin="" />}>
-          <LiensMobiles />
+        <Suspense fallback={<MenuMobile chemin="" admin={false} />}>
+          <MenuHaut />
         </Suspense>
       </header>
     </>
   );
 }
 
+// Le rôle (admin ou appelant) décide des liens affichés ; lu à chaque requête.
+async function estAdmin() {
+  await connection();
+  return (await monProfil())?.role === "admin";
+}
+
+async function MenuGauche() {
+  return <LiensLateraux admin={await estAdmin()} />;
+}
+
+async function MenuHaut() {
+  return <LiensMobiles admin={await estAdmin()} />;
+}
+
 async function Utilisateur() {
-  // Lu à chaque requête (la session dépend des cookies), jamais au moment du prérendu.
   await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email as string | undefined;
+  const profil = await monProfil();
   return (
     <div className="mt-2 px-3">
+      {profil?.role === "admin" && (
+        <Link href="/etat" className="-mx-3 mb-2 block rounded-lg px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900">
+          État du système
+        </Link>
+      )}
+      {profil?.role === "appelant" && (
+        <p className="mb-2 text-xs text-neutral-500">
+          Appelant{profil.zone ? ` · ${profil.zone}` : ""}
+        </p>
+      )}
       {email && (
         <Link
           href="/mot-de-passe"

@@ -5,6 +5,14 @@ import { redirect } from "next/navigation";
 import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
+// Admins (EMAILS_AUTORISES) ou membres actifs de l'équipe (appelants).
+async function aAcces(email: string) {
+  if (estAutorise(email)) return true;
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("peut_se_connecter", { email_: email });
+  return data === true;
+}
+
 export type EtatConnexion =
   | { statut: "vide" }
   | { statut: "envoye"; email: string }
@@ -17,7 +25,7 @@ export async function seConnecter(_etat: EtatConnexion, formData: FormData): Pro
   if (!email.includes("@") || !motDePasse) {
     return { statut: "erreur", message: "Saisis ton email et ton mot de passe." };
   }
-  if (!estAutorise(email)) {
+  if (!(await aAcces(email))) {
     return { statut: "erreur", message: "Cette adresse n'a pas accès à l'outil de prospection." };
   }
   const supabase = await createClient();
@@ -42,7 +50,7 @@ export async function envoyerLien(_etat: EtatConnexion, formData: FormData): Pro
   if (!email.includes("@")) {
     return { statut: "erreur", message: "Saisis une adresse email valide." };
   }
-  if (!estAutorise(email)) {
+  if (!(await aAcces(email))) {
     return { statut: "erreur", message: "Cette adresse n'a pas accès à l'outil de prospection." };
   }
 
