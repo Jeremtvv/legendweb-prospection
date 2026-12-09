@@ -27,7 +27,11 @@ function actif(chemin: string, href: string) {
 
 // Le menu de gauche, rangé par groupes, avec la page ouverte mise en avant.
 export function LiensLateraux() {
-  const chemin = usePathname();
+  return <MenuLateral chemin={usePathname()} />;
+}
+
+// Sans page active : affiché le temps que l'adresse soit connue.
+export function MenuLateral({ chemin }: { chemin: string }) {
   return (
     <nav className="flex flex-col gap-6">
       {GROUPES.map((g) => (
@@ -57,7 +61,10 @@ export function LiensLateraux() {
 
 // Sur téléphone : les mêmes liens, en une ligne qui défile.
 export function LiensMobiles() {
-  const chemin = usePathname();
+  return <MenuMobile chemin={usePathname()} />;
+}
+
+export function MenuMobile({ chemin }: { chemin: string }) {
   return (
     <nav className="flex gap-1 overflow-x-auto">
       {GROUPES.flatMap((g) => g.liens).map((l) => (
