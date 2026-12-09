@@ -69,6 +69,6 @@ insert into public.plans (nom, prix_mensuel, commission_premier_mois, commission
 select * from (values
   ('Essentiel', 79, 50, 10, 1),
   ('Pro', 199, 120, 25, 2),
-  ('Premium', 490, 250, 100, 3)
+  ('Agence', 490, 250, 100, 3)
 ) v(nom, prix, premier, mensuel, ordre)
 where not exists (select 1 from public.plans);
