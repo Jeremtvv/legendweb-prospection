@@ -35,3 +35,12 @@ export async function enregistrerContact(
   revalidatePath(`/prospects/${prospectId}`);
   return { statut: "ok" };
 }
+
+// Bouton « Analyser le site » : met une tâche « site » dans la file du worker.
+export async function lancerAnalyseSite(prospectId: string, _etat: string | null): Promise<string | null> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("analyser_site", { prospect_: prospectId });
+  if (error) return `Impossible : ${error.message}`;
+  revalidatePath(`/prospects/${prospectId}`);
+  return null;
+}

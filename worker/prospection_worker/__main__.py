@@ -13,11 +13,11 @@ import sys
 import time
 import traceback
 
-from . import config, entreprises
+from . import config, entreprises, site
 from .base import Base
 
 log = logging.getLogger("prospection")
-VERSION = "etape-4"
+VERSION = "etape-8"
 BATTEMENT = 30  # secondes entre deux signaux « en vie »
 
 
@@ -68,7 +68,24 @@ def recherche(base: Base, tache: dict, avancer) -> dict:
     return {"message": f"{total['trouves']} entreprises trouvées, dont {total['nouveaux']} nouvelles", **total}
 
 
-ACTIONS = {"test": test, "recherche": recherche}
+def analyse_site(base: Base, tache: dict, avancer) -> dict:
+    """Analyse le site d'un prospect (CMS, HTTPS, mobile, vitesse, email, agence…) et range le résultat."""
+    lignes = base.select("prospects", id=f"eq.{tache['prospect_id']}", select="id,domaine,donnees")
+    if not lignes or not lignes[0].get("domaine"):
+        raise Definitif("Plus de site sur cette fiche")
+    p = lignes[0]
+    saisi = (((p.get("donnees") or {}).get("saisie") or {}).get("site") or {}).get("valeur")
+    # L'adresse saisie (avec son chemin) si elle correspond encore au domaine, sinon le domaine seul.
+    adresse = saisi if saisi and p["domaine"] in saisi.lower() else p["domaine"]
+    resultat = site.analyser(adresse, avancer)
+    base.rpc("enregistrer_site", prospect_=p["id"], site_=resultat)
+    if resultat.get("erreur"):
+        return {"message": resultat["erreur"]}
+    return {"message": f"Site analysé : {resultat.get('cms') or 'CMS inconnu'}",
+            "cms": resultat.get("cms"), "emails": len(resultat.get("emails") or [])}
+
+
+ACTIONS = {"test": test, "recherche": recherche, "site": analyse_site}
 TYPES = list(ACTIONS)
 
 

@@ -14,7 +14,7 @@ Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7),
 | 5 | Mémoire des zones | Validée le 08/12/2026 |
 | 6 | Liste des prospects | Validée le 09/12/2026 |
 | 7 | Fiche : entreprise | Validée le 09/12/2026 |
-| 8 | Fiche : le site | À faire |
+| 8 | Fiche : le site | Faite le 09/12/2026 |
 | 9 | Pitch d'appel | À faire |
 | 10 | Suivi des appels | À faire |
 | 11 | Liste du jour et mode appel | À faire |
@@ -163,3 +163,14 @@ Livré :
 1. Ouvrir 5 fiches et les comparer à l'Annuaire des entreprises (lien sur le SIREN) : SIREN, effectif, dirigeants.
 2. Saisir un téléphone et un site sur une fiche, enregistrer, recharger : ils restent, avec ton nom et la date.
 3. Mettre le même téléphone sur une 2e fiche : l'alerte « même téléphone » apparaît.
+
+## Étape 8 — Fiche : le site
+
+Livré :
+- Dès qu'une fiche a un site (saisi à la main, puis Google à l'étape 14), une tâche « site » part toute seule dans la file ; bouton « Analyser à nouveau » sur la fiche.
+- Worker (`worker/prospection_worker/site.py`, repris de `crawler.py` de Legend Web, sans navigateur) : lit l'accueil, les mentions légales et la page contact, robots.txt et le plan du site. Garde : CMS, HTTPS et redirection, adapté au mobile, titre, description, données structurées, robots des IA bloqués, date du dernier contenu, emails, téléphones, agence « réalisé par » du pied de page, réseaux sociaux.
+- Vitesse mobile par Google PageSpeed Insights. Sans clé, Google refuse souvent la mesure : la fiche l'indique. Une clé gratuite (variable `PAGESPEED_KEY` dans le `.env` du worker) lève la limite.
+- Un téléphone trouvé sur le site remplit la fiche s'il n'y en a pas, avec sa source.
+- Bloc « Site » sur la fiche ; migration `20261209190000_analyse_site.sql` (appliquée).
+
+Testé par Claude : 8 sites réels (WordPress, Shopify, Wix, Jimdo, site sur mesure…), puis de bout en bout en local avec le compte de test (saisie du site sur une fiche, tâche traitée par le worker du PC, bloc affiché). Données de test effacées ensuite.
