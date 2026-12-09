@@ -11,6 +11,7 @@ import {
   rechercheActive,
   zoneEpuisee,
 } from "@/lib/recherches";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaireRecherche } from "./formulaire";
 
@@ -20,9 +21,10 @@ export default function RecherchesPage() {
       <Entete />
       <main className="mx-auto w-full max-w-4xl flex-1 p-8">
         <h1 className="text-2xl font-semibold">Nouvelle recherche</h1>
-        <p className="mt-1 text-neutral-600">
-          Un ou plusieurs métiers dans une zone. Les recherches sont partagées entre vous deux.
-        </p>
+        <p className="mt-1 text-neutral-600">Un ou plusieurs métiers dans une zone.</p>
+        <Suspense>
+          <MaZone />
+        </Suspense>
         <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
           <FormulaireRecherche />
         </section>
@@ -33,6 +35,17 @@ export default function RecherchesPage() {
         </Suspense>
       </main>
     </div>
+  );
+}
+
+async function MaZone() {
+  await connection();
+  const profil = await monProfil();
+  if (profil?.role !== "appelant" || !profil.zone) return null;
+  return (
+    <p className="mt-3 inline-block rounded-full border border-emerald-300 px-3 py-1 text-sm text-emerald-800">
+      Ta zone : {profil.zone}
+    </p>
   );
 }
 

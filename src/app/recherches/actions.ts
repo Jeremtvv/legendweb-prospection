@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { RAYONS_KM, TAILLES, trouverMetier } from "@/lib/metiers";
 import { type Bilan, codesCommune } from "@/lib/recherches";
+import { dansLaZone, monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 // Recherches déjà faites pour un métier dans la commune choisie.
@@ -44,7 +45,7 @@ export async function creerRecherches(
   if (metiers.length === 0) {
     return { statut: "erreur", message: "Choisis au moins un métier." };
   }
-  let zone: { nom: string; code: string; codePostal?: string; departement?: string };
+  let zone: { nom: string; code: string; codePostal?: string; departement?: string; departementNom?: string };
   try {
     zone = JSON.parse(commune);
     if (!zone?.nom || !/^[0-9AB]{5}$/.test(zone.code)) throw new Error();
@@ -56,6 +57,12 @@ export async function creerRecherches(
   }
   if (!TAILLES.some((t) => t.id === taille)) {
     return { statut: "erreur", message: "Taille invalide." };
+  }
+
+  // Un appelant ne cherche que dans la zone que les admins lui ont attribuée.
+  const profil = await monProfil();
+  if (profil?.role === "appelant" && !dansLaZone(profil.zone, zone)) {
+    return { statut: "erreur", message: `Ta zone est « ${profil.zone} » : choisis une ville de cette zone.` };
   }
 
   const supabase = await createClient();
