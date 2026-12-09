@@ -11,6 +11,8 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
     liens: [
       { href: "/", label: "Tableau de bord" },
       { href: "/appels", label: "Appels du jour" },
+      { href: "/a-conclure", label: "À conclure", admin: true },
+      { href: "/a-conclure", label: "Mes transmis", appelant: true },
       { href: "/gains", label: "Ma cagnotte", appelant: true },
       { href: "/clients", label: "Clients", admin: true },
     ],

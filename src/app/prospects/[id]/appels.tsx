@@ -10,13 +10,13 @@ import { type EtatAppel, noterAppel } from "./actions";
 const ETAT_INITIAL: EtatAppel = { statut: "vide" };
 
 // Résultats proposés après un appel, dans l'ordre où on les utilise le plus.
-const BOUTONS: { valeur: string; style: string }[] = [
+const BOUTONS: { valeur: string; style: string; admin?: boolean }[] = [
   { valeur: "pas_de_reponse", style: "border-neutral-300" },
   { valeur: "a_rappeler", style: "border-neutral-300" },
   { valeur: "interesse", style: "border-emerald-400 text-emerald-800" },
   { valeur: "audit_envoye", style: "border-emerald-400 text-emerald-800" },
   { valeur: "rendez_vous", style: "border-emerald-400 text-emerald-800" },
-  { valeur: "client", style: "border-emerald-600 bg-emerald-50 text-emerald-900" },
+  { valeur: "client", style: "border-emerald-600 bg-emerald-50 text-emerald-900", admin: true },
   { valeur: "refus", style: "border-neutral-300" },
   { valeur: "hors_cible", style: "border-neutral-300" },
   { valeur: "ne_plus_contacter", style: "border-red-300 text-red-700" },
@@ -62,7 +62,8 @@ export function BoutonAppeler({ telephone, bloque }: { telephone: string | null;
 }
 
 // suivant : en mode appel, l'adresse du prospect suivant, ouverte dès que le résultat est noté.
-export function FormulaireAppel({ prospectId, suivant }: { prospectId: string; suivant?: string }) {
+// admin : seuls les admins concluent (bouton « Client ») ; l'appelant transmet le prospect.
+export function FormulaireAppel({ prospectId, suivant, admin = false }: { prospectId: string; suivant?: string; admin?: boolean }) {
   const router = useRouter();
   const [cle, setCle] = useState(0);
   const [etat, action, enCours] = useActionState(async (precedent: EtatAppel, formData: FormData) => {
@@ -98,7 +99,7 @@ export function FormulaireAppel({ prospectId, suivant }: { prospectId: string; s
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
-        {BOUTONS.map((b) => (
+        {BOUTONS.filter((b) => admin || !b.admin).map((b) => (
           <button
             key={b.valeur}
             type="submit"
