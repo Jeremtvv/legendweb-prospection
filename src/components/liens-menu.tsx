@@ -22,6 +22,10 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
     ],
   },
   {
+    titre: "Apprendre",
+    liens: [{ href: "/guides", label: "Guides" }],
+  },
+  {
     titre: "Gérer",
     liens: [{ href: "/equipe", label: "Équipe", admin: true }],
   },

@@ -107,7 +107,17 @@ async function Liste() {
   );
 }
 
-const PETIT = "w-24 rounded-lg border border-neutral-300 bg-transparent px-2 py-1";
+const GRILLE = "grid grid-cols-[minmax(8rem,1fr)_7rem_7rem_7rem_6.5rem] items-center gap-3";
+const CASE = "w-full rounded-lg border border-neutral-300 bg-transparent px-2 py-1";
+
+function Euros({ name, valeur }: { name: string; valeur?: number }) {
+  return (
+    <span className="relative">
+      <input name={name} defaultValue={valeur ?? ""} inputMode="decimal" className={`${CASE} pr-6 text-right`} />
+      <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-neutral-500">€</span>
+    </span>
+  );
+}
 
 // Les plans d'abonnement et la commission de l'appelant sur chacun.
 async function Plans() {
@@ -123,35 +133,27 @@ async function Plans() {
         tant que le client reste abonné. Un changement ici ne touche pas les clients déjà signés.
       </p>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-neutral-500">
-            <tr>
-              <th className="py-2 pr-3 font-medium">Plan</th>
-              <th className="py-2 pr-3 font-medium">Prix / mois (€)</th>
-              <th className="py-2 pr-3 font-medium">1er mois (€)</th>
-              <th className="py-2 pr-3 font-medium">Ensuite / mois (€)</th>
-              <th className="py-2 font-medium" />
-            </tr>
-          </thead>
-          <tbody>
-            {[...plans, null].map((p) => (
-              <tr key={p?.id ?? "nouveau"} className="border-t border-neutral-200">
-                <td colSpan={5} className="py-2">
-                  <form action={enregistrerPlan} className="flex flex-wrap items-center gap-3">
-                    {p && <input type="hidden" name="id" value={p.id} />}
-                    <input name="nom" defaultValue={p?.nom ?? ""} placeholder="Nouveau plan" className="w-36 rounded-lg border border-neutral-300 bg-transparent px-2 py-1" />
-                    <input name="prix_mensuel" defaultValue={p?.prix_mensuel ?? ""} inputMode="decimal" className={PETIT} />
-                    <input name="commission_premier_mois" defaultValue={p?.commission_premier_mois ?? ""} inputMode="decimal" className={PETIT} />
-                    <input name="commission_mensuelle" defaultValue={p?.commission_mensuelle ?? ""} inputMode="decimal" className={PETIT} />
-                    <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
-                      {p ? "Enregistrer" : "Ajouter"}
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="min-w-[40rem] text-sm">
+          <div className={`${GRILLE} pb-2 text-neutral-500`}>
+            <span>Plan</span>
+            <span>Prix par mois</span>
+            <span>1er mois</span>
+            <span>Ensuite, par mois</span>
+            <span />
+          </div>
+          {[...plans, null].map((p) => (
+            <form key={p?.id ?? "nouveau"} action={enregistrerPlan} className={`${GRILLE} border-t border-neutral-200 py-2`}>
+              {p && <input type="hidden" name="id" value={p.id} />}
+              <input name="nom" defaultValue={p?.nom ?? ""} placeholder="Nouveau plan" className={CASE} />
+              <Euros name="prix_mensuel" valeur={p?.prix_mensuel} />
+              <Euros name="commission_premier_mois" valeur={p?.commission_premier_mois} />
+              <Euros name="commission_mensuelle" valeur={p?.commission_mensuelle} />
+              <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
+                {p ? "Enregistrer" : "Ajouter"}
+              </button>
+            </form>
+          ))}
+        </div>
       </div>
     </section>
   );
