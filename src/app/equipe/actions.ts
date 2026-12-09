@@ -35,3 +35,64 @@ export async function modifierMembre(formData: FormData) {
   await supabase.from("equipe").update(valeurs).eq("email", email);
   revalidatePath("/equipe");
 }
+
+const nombre = (v: FormDataEntryValue | null) => Number(String(v ?? "").replace(",", ".")) || 0;
+const dateOuAujourdhui = (v: FormDataEntryValue | null) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : new Date().toISOString().slice(0, 10);
+
+// Plans d'abonnement et leurs commissions.
+export async function enregistrerPlan(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const valeurs = {
+    nom: String(formData.get("nom") ?? "").trim() || "Plan",
+    prix_mensuel: nombre(formData.get("prix_mensuel")),
+    commission_premier_mois: nombre(formData.get("commission_premier_mois")),
+    commission_mensuelle: nombre(formData.get("commission_mensuelle")),
+  };
+  const supabase = await createClient();
+  if (id) await supabase.from("plans").update(valeurs).eq("id", id);
+  else await supabase.from("plans").insert({ ...valeurs, ordre: 99 });
+  revalidatePath("/equipe");
+}
+
+// Un client signé, rapporté par un appelant : les commissions du plan sont recopiées.
+export async function ajouterContrat(formData: FormData) {
+  const appelant = String(formData.get("appelant") ?? "");
+  const prospect = String(formData.get("prospect") ?? "");
+  const planId = String(formData.get("plan") ?? "");
+  const supabase = await createClient();
+  const { data: plan } = await supabase.from("plans").select("*").eq("id", planId).single();
+  if (!plan || !prospect) return;
+  await supabase.from("contrats").insert({
+    prospect_id: prospect,
+    appelant_email: appelant,
+    plan_id: plan.id,
+    plan_nom: plan.nom,
+    commission_premier_mois: plan.commission_premier_mois,
+    commission_mensuelle: plan.commission_mensuelle,
+    signe_le: dateOuAujourdhui(formData.get("signe_le")),
+  });
+  revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
+}
+
+export async function resilierContrat(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const appelant = String(formData.get("appelant") ?? "");
+  const supabase = await createClient();
+  await supabase.from("contrats").update({ resilie_le: dateOuAujourdhui(formData.get("le")) }).eq("id", id);
+  revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
+}
+
+export async function ajouterVersement(formData: FormData) {
+  const appelant = String(formData.get("appelant") ?? "");
+  const montant = nombre(formData.get("montant"));
+  if (montant <= 0) return;
+  const supabase = await createClient();
+  await supabase.from("versements").insert({
+    appelant_email: appelant,
+    montant,
+    verse_le: dateOuAujourdhui(formData.get("verse_le")),
+    note: String(formData.get("note") ?? "").trim() || null,
+  });
+  revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
+}
