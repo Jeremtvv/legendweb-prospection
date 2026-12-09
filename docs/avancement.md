@@ -17,7 +17,7 @@ Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7),
 | 8 | Fiche : le site | Faite le 09/12/2026 |
 | 9 | Pitch d'appel | En attente de la clé API Claude (faite après la 10) |
 | 10 | Suivi des appels | Faite le 09/12/2026 |
-| 11 | Liste du jour et mode appel | À faire |
+| 11 | Liste du jour et mode appel | Faite le 09/12/2026 |
 | 12 | Brouillons d'email | À faire |
 | 13 | Export client | À faire |
 | 14 | Branchement DataForSEO | À faire |
@@ -188,3 +188,14 @@ Livré :
 Testé par Claude : créneaux (10 cas, dont fériés et pause de midi) ; 3 appels notés sur une fiche avec note et rappel ; « ne plus contacter » sur une entreprise fictive, puis une recherche simulée l'écarte. Données de test effacées.
 
 Reste ouvert (plan) : durée de conservation des prospects sans réponse (12 mois proposé), à brancher avec les relances de l'étape 11.
+
+## Étape 11 — Liste du jour et mode appel
+
+- Page `/appels` (« Appels du jour » dans le menu) : les rappels promis d'abord, puis les nouveaux essais après un « pas de réponse », puis les prospects jamais appelés. Seulement ceux qui ont un téléphone et qui ne sont pas dans la liste « ne plus contacter ». Elle compte aussi les prospects sans téléphone et ceux passés à l'email.
+- Mode appel (`/appels/mode`) : un prospect à la fois avec l'essentiel (dirigeant, entreprise, état du site), le bouton « Appeler » (créneaux légaux), la place du pitch de l'étape 9 et les derniers appels. Un clic sur le résultat le note et ouvre le prospect suivant. « Passer ce prospect » le garde pour plus tard.
+- Relances automatiques (migrations `20261209210000_liste_du_jour.sql` et `20261209210100_liste_du_jour_canal.sql`) : « pas de réponse » revient 2 jours ouvrés plus tard à 10 h ; après 3 « pas de réponse », le prospect sort de la liste et passe à l'email (étape 12). « À rappeler » revient à la date promise, ou le jour ouvré suivant sans date. Un appel décroché le remet au téléphone.
+- La fiche affiche le prochain appel prévu et le nombre d'essais.
+
+Testé par Claude : calcul des jours ouvrés (week-end sauté), 3 « pas de réponse » puis passage à l'email, retour au téléphone après un rappel ; liste du jour et mode appel dans le navigateur avec deux entreprises fictives (résultat noté, prospect suivant, fin de liste). Données de test effacées.
+
+Reste ouvert (plan) : durée de conservation des prospects sans réponse (12 mois proposé).

@@ -17,6 +17,9 @@ export function Entete() {
         <Link href="/prospects" className="text-sm text-neutral-600 hover:text-neutral-900">
           Prospects
         </Link>
+        <Link href="/appels" className="text-sm text-neutral-600 hover:text-neutral-900">
+          Appels du jour
+        </Link>
         <Link href="/etat" className="text-sm text-neutral-600 hover:text-neutral-900">
           État
         </Link>

@@ -157,6 +157,15 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <h2 className="text-lg font-semibold">Appels</h2>
           <BoutonAppeler telephone={p.telephone} bloque={bloque} />
         </div>
+        {!bloque && (p.prochain_appel || p.canal === "email") && (
+          <p className="mt-3 text-sm text-neutral-600">
+            {p.canal === "email"
+              ? "3 appels sans réponse : on ne l'appelle plus, on le relancera par email (étape 12)."
+              : `Prochain appel prévu : ${dateCourte(p.prochain_appel)}${
+                  p.essais_sans_reponse ? ` (${p.essais_sans_reponse} essai${p.essais_sans_reponse > 1 ? "s" : ""} sans réponse sur 3)` : ""
+                }. Il apparaîtra ce jour-là dans les appels du jour.`}
+          </p>
+        )}
         {!bloque && (
           <div className="mt-4">
             <FormulaireAppel prospectId={p.id} />
