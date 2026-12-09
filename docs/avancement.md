@@ -226,3 +226,6 @@ Testé par Claude : entreprise fictive passée en « Client » avec une note, bl
 - Aucun mot de passe dans le dépôt : chacun choisit le sien.
 
 Testé par Claude : messages d'erreur (mauvais mot de passe, mots de passe différents), passage au formulaire « Première connexion ». La connexion par mot de passe elle-même est celle qu'utilise déjà le compte de test.
+- Sans email (09/12/2026) : la limite d'envoi de Supabase bloquait Kylian. `worker/mot-de-passe.bat` (dans le dossier du worker sur le PC) demande un email de l'équipe et un mot de passe tapé au clavier, puis le règle directement avec la clé secrète du `.env`. Il crée le compte s'il n'existe pas encore. Le mot de passe n'est écrit nulle part.
+
+Testé par Claude : adresse hors équipe refusée ; mot de passe changé sur le compte de test puis connexion réussie avec le nouveau.
