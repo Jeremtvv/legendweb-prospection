@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { creneauOuvert, libelleMoment, prochainCreneau } from "@/lib/creneaux";
 import { telephoneLisible } from "@/lib/fiche";
@@ -60,10 +61,16 @@ export function BoutonAppeler({ telephone, bloque }: { telephone: string | null;
   );
 }
 
-export function FormulaireAppel({ prospectId }: { prospectId: string }) {
+// suivant : en mode appel, l'adresse du prospect suivant, ouverte dès que le résultat est noté.
+export function FormulaireAppel({ prospectId, suivant }: { prospectId: string; suivant?: string }) {
+  const router = useRouter();
   const [cle, setCle] = useState(0);
   const [etat, action, enCours] = useActionState(async (precedent: EtatAppel, formData: FormData) => {
     const r = await noterAppel(prospectId, precedent, formData);
+    if (r.statut === "ok" && suivant) {
+      router.push(suivant);
+      return r;
+    }
     // Après un enregistrement réussi, on vide la note et la date de rappel.
     if (r.statut === "ok") setCle((c) => c + 1);
     return r;
