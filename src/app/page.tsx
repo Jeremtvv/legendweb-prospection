@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
+import { Gains } from "@/components/gains";
+import { type Contrat, type Versement } from "@/lib/commissions";
 import { STATUTS_PROSPECT, STATUTS_RECHERCHE, dateCourte, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,7 +33,7 @@ async function Contenu() {
   const { data: auth } = await supabase.auth.getClaims();
   const email = (auth?.claims?.email as string | undefined) ?? "";
 
-  const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels] = await Promise.all([
+  const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels, mesContrats, mesVersements] = await Promise.all([
     supabase.from("equipe").select("nom, role, zone").eq("email", email.toLowerCase()).maybeSingle(),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }).eq("rang", 1),
@@ -47,6 +49,9 @@ async function Contenu() {
       .select("id, resultat, cree_le, auteur_email, prospect_id, prospects(nom)")
       .order("cree_le", { ascending: false })
       .limit(5),
+    // RLS : un appelant ne lit que ses contrats et versements (vides pour un admin ici).
+    supabase.from("contrats").select("*, prospects(nom)").ilike("appelant_email", email).order("signe_le", { ascending: false }),
+    supabase.from("versements").select("*").ilike("appelant_email", email),
   ]);
 
   const prenom = (moi.data?.nom as string | undefined)?.split(" ")[0] || email.split("@")[0];
@@ -92,6 +97,19 @@ async function Contenu() {
         <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" />
         <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} href={admin ? "/clients" : undefined} />
       </div>
+
+      {!admin && (
+        <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
+          <h2 className="font-semibold">Mes gains</h2>
+          <p className="mt-1 text-sm text-neutral-500">
+            Pour chaque client signé : la commission du 1er mois 14 jours après la signature, puis une commission chaque
+            mois tant qu&apos;il reste abonné.
+          </p>
+          <div className="mt-4">
+            <Gains contrats={(mesContrats.data ?? []) as Contrat[]} versements={(mesVersements.data ?? []) as Versement[]} />
+          </div>
+        </section>
+      )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Panneau titre="Dernières recherches" lien={{ href: "/recherches", label: "Tout voir" }}>

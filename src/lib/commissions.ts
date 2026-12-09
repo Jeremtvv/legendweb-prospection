@@ -1,0 +1,93 @@
+// Calcul des commissions des appelants (apporteurs d'affaires).
+// 1er mois : acquis 14 jours après la signature (délai de rétractation).
+// Ensuite : la commission mensuelle à chaque date anniversaire, tant que le client est abonné.
+
+export type Plan = {
+  id: string;
+  nom: string;
+  prix_mensuel: number;
+  commission_premier_mois: number;
+  commission_mensuelle: number;
+  actif: boolean;
+  ordre: number;
+};
+
+export type Contrat = {
+  id: string;
+  prospect_id: string;
+  appelant_email: string;
+  plan_nom: string;
+  commission_premier_mois: number;
+  commission_mensuelle: number;
+  signe_le: string; // AAAA-MM-JJ
+  resilie_le: string | null;
+  prospects?: { nom: string } | null;
+};
+
+export type Versement = { id: string; appelant_email: string; montant: number; verse_le: string; note: string | null };
+
+export const RETRACTATION_JOURS = 14;
+
+function jour(iso: string) {
+  const [a, m, j] = iso.slice(0, 10).split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, j));
+}
+
+function plusMois(d: Date, n: number) {
+  const r = new Date(d);
+  const j = r.getUTCDate();
+  r.setUTCDate(1);
+  r.setUTCMonth(r.getUTCMonth() + n);
+  const fin = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + 1, 0)).getUTCDate();
+  r.setUTCDate(Math.min(j, fin));
+  return r;
+}
+
+export type Ligne = { date: Date; libelle: string; montant: number };
+
+// Les commissions déjà acquises d'un contrat, et celle qui vient ensuite (s'il y en a une).
+export function lignesContrat(c: Contrat, aujourdhui = new Date()) {
+  const signe = jour(c.signe_le);
+  const fin = c.resilie_le ? jour(c.resilie_le) : null;
+  const acquises: Ligne[] = [];
+  let prochaine: Ligne | null = null;
+
+  const finRetractation = new Date(signe.getTime() + RETRACTATION_JOURS * 86_400_000);
+  // Résilié pendant le délai de rétractation : rien n'est dû.
+  if (fin && fin < finRetractation) return { acquises, prochaine, retracte: true };
+
+  const premier = { date: finRetractation, libelle: "1er mois", montant: Number(c.commission_premier_mois) };
+  if (finRetractation <= aujourdhui) acquises.push(premier);
+  else prochaine = premier;
+
+  for (let k = 1; k < 600 && !prochaine; k++) {
+    const d = plusMois(signe, k);
+    if (fin && d >= fin) break;
+    const l = { date: d, libelle: `Mois ${k + 1}`, montant: Number(c.commission_mensuelle) };
+    if (d <= aujourdhui) acquises.push(l);
+    else prochaine = l;
+  }
+  return { acquises, prochaine, retracte: false };
+}
+
+export function bilan(contrats: Contrat[], versements: Versement[], aujourdhui = new Date()) {
+  let acquis = 0;
+  let enAttente = 0;
+  for (const c of contrats) {
+    const { acquises, prochaine } = lignesContrat(c, aujourdhui);
+    acquis += acquises.reduce((s, l) => s + l.montant, 0);
+    if (prochaine && prochaine.libelle === "1er mois") enAttente += prochaine.montant;
+  }
+  const verse = versements.reduce((s, v) => s + Number(v.montant), 0);
+  const actifs = contrats.filter((c) => !c.resilie_le).length;
+  return { acquis, verse, reste: acquis - verse, enAttente, actifs };
+}
+
+export function eur(n: number) {
+  return n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
+}
+
+export function dateFr(d: Date | string) {
+  const x = typeof d === "string" ? jour(d) : d;
+  return x.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+}

@@ -230,3 +230,9 @@ Testé par Claude : messages d'erreur (mauvais mot de passe, mots de passe diff�
 
 Testé par Claude : adresse hors équipe refusée ; mot de passe changé sur le compte de test puis connexion réussie avec le nouveau.
 - Refonte (09/12/2026) : thème sombre, icône du site, menu à gauche rangé en deux groupes (Appeler / Trouver) et tableau de bord à l'accueil (chiffres du jour, dernières recherches, derniers appels). Sur téléphone, le menu passe en haut.
+- Espace des appelants (09/12/2026) :
+  - Rôles : admins (Jerem, Kylian) voient tout ; un appelant ne voit que ses recherches, leurs prospects et ses appels.
+  - Page Équipe (admins) : ajouter un appelant (prénom, email, zone), changer sa zone, le désactiver. Il choisit son mot de passe avec « Première connexion ».
+  - Zone : un appelant ne lance des recherches que dans sa zone (villes ou départements).
+  - Suivi par appelant (`/equipe/<email>`) : activité jour par jour (recherches, appels, décrochés, pitchs, clients), derniers appels.
+  - Commissions : plans réglables (1er mois + mensuel), clients validés par un admin, versements notés ; l'appelant voit « Mes gains » sur son accueil. Le 1er mois est dû 14 jours après la signature.
