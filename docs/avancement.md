@@ -15,8 +15,8 @@ Une étape = un petit morceau visible. Depuis le 09/12/2026 (après l'étape 7),
 | 6 | Liste des prospects | Validée le 09/12/2026 |
 | 7 | Fiche : entreprise | Validée le 09/12/2026 |
 | 8 | Fiche : le site | Faite le 09/12/2026 |
-| 9 | Pitch d'appel | À faire |
-| 10 | Suivi des appels | À faire |
+| 9 | Pitch d'appel | En attente de la clé API Claude (faite après la 10) |
+| 10 | Suivi des appels | Faite le 09/12/2026 |
 | 11 | Liste du jour et mode appel | À faire |
 | 12 | Brouillons d'email | À faire |
 | 13 | Export client | À faire |
@@ -174,3 +174,17 @@ Livré :
 - Bloc « Site » sur la fiche ; migration `20261209190000_analyse_site.sql` (appliquée).
 
 Testé par Claude : 8 sites réels (WordPress, Shopify, Wix, Jimdo, site sur mesure…), puis de bout en bout en local avec le compte de test (saisie du site sur une fiche, tâche traitée par le worker du PC, bloc affiché). Données de test effacées ensuite.
+
+## Étape 10 — Suivi des appels
+
+(L'étape 9 attend la clé API Claude : elle est faite dès que la clé est dans Vercel.)
+
+Livré :
+- Bloc « Appels » en haut de la fiche : un clic sur un résultat (pas de réponse, à rappeler, intéressé, audit envoyé, rendez-vous, client, refus, hors cible, ne plus contacter), avec une note et une date de rappel facultatives. L'appel entre dans le journal (date, auteur) et devient le statut du prospect.
+- Bouton « Appeler » (lien téléphone) seulement dans les créneaux légaux : lundi au vendredi, 10 h-13 h et 14 h-20 h, heure de Paris, hors jours fériés (Pâques, Ascension et Pentecôte calculés). Hors créneau, la fiche donne le prochain créneau (`src/lib/creneaux.ts`).
+- « Ne plus contacter » (avec confirmation) : l'entreprise entre dans la liste d'opposition (SIREN, téléphone, site). Blocage définitif : plus aucun résultat ne peut être noté, et les recherches suivantes l'écartent.
+- Migration `20261209200000_suivi_appels.sql` (appliquée) : fonction `noter_appel`.
+
+Testé par Claude : créneaux (10 cas, dont fériés et pause de midi) ; 3 appels notés sur une fiche avec note et rappel ; « ne plus contacter » sur une entreprise fictive, puis une recherche simulée l'écarte. Données de test effacées.
+
+Reste ouvert (plan) : durée de conservation des prospects sans réponse (12 mois proposé), à brancher avec les relances de l'étape 11.
