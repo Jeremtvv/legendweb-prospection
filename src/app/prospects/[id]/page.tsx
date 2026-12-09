@@ -223,6 +223,20 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </section>
       )}
 
+      <p className="mt-4 text-sm">
+        {admin ? (
+          r && (
+            <Link href={`/messages/${encodeURIComponent(r.appelant_email)}?prospect=${p.id}`} className="underline">
+              Poser une question à {r.appelant_email.split("@")[0]} sur ce prospect
+            </Link>
+          )
+        ) : (
+          <Link href={`/messages?prospect=${p.id}`} className="underline">
+            Poser une question aux admins sur ce prospect
+          </Link>
+        )}
+      </p>
+
       {!admin && !bloque && p.statut !== "client" && (!r || r.etape === "perdu") && (
         <section id="transmettre" className="mt-6 rounded-2xl border border-neutral-200 p-6">
           <h2 className="text-lg font-semibold">Transmettre aux admins</h2>

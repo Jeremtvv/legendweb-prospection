@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { seDeconnecter } from "@/app/actions";
 import { LiensLateraux, LiensMobiles, MenuLateral, MenuMobile } from "@/components/liens-menu";
+import { nombreNonLus } from "@/lib/messages";
 import { monProfil } from "@/lib/profil";
 
 function Marque() {
@@ -63,11 +64,11 @@ async function estAdmin() {
 }
 
 async function MenuGauche() {
-  return <LiensLateraux admin={await estAdmin()} />;
+  return <LiensLateraux admin={await estAdmin()} nonLus={await nombreNonLus()} />;
 }
 
 async function MenuHaut() {
-  return <LiensMobiles admin={await estAdmin()} />;
+  return <LiensMobiles admin={await estAdmin()} nonLus={await nombreNonLus()} />;
 }
 
 async function Utilisateur() {

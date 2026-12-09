@@ -30,13 +30,14 @@ export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
   );
 }
 
+const ilYaJours = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const jourParis = (iso: string) => new Date(iso).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
 
 async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">) {
   await connection();
   const email = decodeURIComponent((await params).email).toLowerCase();
   const supabase = await createClient();
-  const depuis = new Date(Date.now() - JOURS * 86_400_000).toISOString();
+  const depuis = ilYaJours(JOURS);
 
   const [membre, recherches, appels, pitchs, contrats, versements, plans, clientsAppeles, demandes] = await Promise.all([
     supabase.from("equipe").select("email, nom, role, zone, actif").eq("email", email).maybeSingle(),
@@ -53,7 +54,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
   const m = membre.data;
 
   // Activité jour par jour (heure de Paris).
-  const jours = Array.from({ length: JOURS }, (_, i) => jourParis(new Date(Date.now() - i * 86_400_000).toISOString()));
+  const jours = Array.from({ length: JOURS }, (_, i) => jourParis(ilYaJours(i)));
   const parJour = new Map(jours.map((j) => [j, { recherches: 0, appels: 0, joints: 0, pitchs: 0, clients: 0 }]));
   for (const r of recherches.data ?? []) {
     const j = parJour.get(jourParis(r.cree_le));
