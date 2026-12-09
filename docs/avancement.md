@@ -12,7 +12,7 @@ Une étape = un petit morceau visible. On ne passe à la suivante que quand Jere
 | 3 | Page « Nouvelle recherche » | Validée le 08/12/2026 |
 | 4 | Première recherche, gratuite | Validée le 08/12/2026 |
 | 5 | Mémoire des zones | Validée le 08/12/2026 |
-| 6 | Liste des prospects | En test |
+| 6 | Liste des prospects | Validée le 09/12/2026 |
 | 7 | Fiche : entreprise | À faire |
 | 8 | Fiche : le site | À faire |
 | 9 | Pitch d'appel | À faire |
