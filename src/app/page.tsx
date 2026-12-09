@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { MesAlertes } from "@/components/alertes";
 import { Entete } from "@/components/entete";
 import { type Contrat, type Versement, cagnotte, eur } from "@/lib/commissions";
 import { STATUTS_PROSPECT, STATUTS_RECHERCHE, dateCourte, nomPropre } from "@/lib/recherches";
@@ -119,6 +120,8 @@ async function Contenu() {
           <span className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white">Retirer</span>
         </Link>
       )}
+
+      <MesAlertes />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Panneau titre="Dernières recherches" lien={{ href: "/recherches", label: "Tout voir" }}>

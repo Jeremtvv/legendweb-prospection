@@ -22,6 +22,14 @@ const BOUTONS: { valeur: string; style: string; admin?: boolean }[] = [
   { valeur: "ne_plus_contacter", style: "border-red-300 text-red-700" },
 ];
 
+// Petits conseils bienveillants après certains résultats : aucune obligation, juste un rappel.
+const CONSEILS: Record<string, string> = {
+  a_rappeler:
+    "Choisis le moment qui te va, mais n'attends pas trop pour le rappeler : un prospect intéressé peut vite passer à autre chose. Tu peux aussi te programmer une alerte plus bas.",
+  pas_de_reponse:
+    "Pas de souci, ça arrive souvent. Pense à réessayer un autre jour, l'entreprise était peut-être fermée : il revient tout seul dans tes appels du jour d'ici deux jours ouvrés.",
+};
+
 export function BoutonAppeler({ telephone, bloque }: { telephone: string | null; bloque: boolean }) {
   // L'heure change : on revérifie le créneau toutes les 30 secondes.
   const [maintenant, setMaintenant] = useState<Date | null>(null);
@@ -122,6 +130,9 @@ export function FormulaireAppel({ prospectId, suivant, admin = false }: { prospe
       </div>
       {etat.statut === "ok" && !enCours && (
         <p className="text-sm text-green-700">Noté : {STATUTS_PROSPECT[etat.resultat]}.</p>
+      )}
+      {etat.statut === "ok" && !enCours && CONSEILS[etat.resultat] && (
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{CONSEILS[etat.resultat]}</p>
       )}
       {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
     </form>

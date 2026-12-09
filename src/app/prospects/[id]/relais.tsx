@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { type EtatRelais, transmettreProspect } from "./actions";
+import { type EtatRelais, ajouterAlerte, transmettreProspect } from "./actions";
 
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-neutral-900";
 
@@ -50,6 +50,35 @@ export function FormulaireRelais({ prospectId }: { prospectId: string }) {
         </button>
       </div>
       {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
+    </form>
+  );
+}
+
+// « Me rappeler le … à … » : une alerte personnelle, qui revient dans les appels du jour.
+export function FormulaireAlerte({ prospectId }: { prospectId: string }) {
+  const [etat, action, enCours] = useActionState<EtatRelais, FormData>(
+    (e, f) => ajouterAlerte(prospectId, e, f),
+    { statut: "vide" },
+  );
+  return (
+    <form key={etat.statut} action={action} className="flex flex-wrap items-end gap-3">
+      <label className="flex flex-col gap-1 text-sm">
+        Me rappeler le
+        <input type="datetime-local" name="le" required className={CHAMP} />
+      </label>
+      <label className="flex flex-1 flex-col gap-1 text-sm">
+        Pour quoi (facultatif)
+        <input name="note" placeholder="Le rappeler après son rendez-vous…" className={CHAMP} />
+      </label>
+      <button
+        type="submit"
+        disabled={enCours}
+        className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-50 disabled:opacity-50"
+      >
+        Programmer l&apos;alerte
+      </button>
+      {etat.statut === "erreur" && <p className="w-full text-sm text-red-700">{etat.message}</p>}
+      {etat.statut === "ok" && <p className="w-full text-sm text-green-700">Alerte programmée.</p>}
     </form>
   );
 }

@@ -24,5 +24,6 @@ export async function envoyerMessage(appelant: string, e: EtatMessage, formData:
   });
   if (error) return { statut: "erreur", message: `Envoi impossible : ${error.message}` };
   revalidatePath("/messages", "layout");
+  if (prospect) revalidatePath(`/prospects/${prospect}`);
   return { statut: "ok", n: (e.statut === "ok" ? e.n : 0) + 1 };
 }
