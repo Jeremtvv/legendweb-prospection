@@ -22,6 +22,7 @@ import {
   nomPropre,
 } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
+import { BoutonAppeler, FormulaireAppel } from "./appels";
 import { FormulaireContact } from "./contact";
 import { BlocSite } from "./site";
 
@@ -58,7 +59,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: p, error }, { data: liens }, { data: tacheSite }] = await Promise.all([
+  const [{ data: p, error }, { data: liens }, { data: tacheSite }, { data: appels }] = await Promise.all([
     supabase.from("prospects").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("recherches_prospects")
@@ -72,6 +73,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       .order("cree_le", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("appels")
+      .select("id, resultat, note, rappel_le, auteur_email, cree_le")
+      .eq("prospect_id", id)
+      .order("cree_le", { ascending: false })
+      .limit(50),
   ]);
 
   if (error) {
@@ -114,6 +121,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     .filter((l): l is { nouveau: boolean; r: RechercheLiee } => l.r !== null)
     .sort((a, b) => b.r.cree_le.localeCompare(a.r.cree_le));
 
+  const bloque = p.statut === "ne_plus_contacter" || (oppositions?.length ?? 0) > 0;
   const site = saisie.site?.valeur ?? (p.domaine as string | null) ?? "";
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     [p.nom, p.adresse].filter(Boolean).join(" "),
@@ -137,11 +145,42 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </span>
       </div>
 
-      {oppositions && oppositions.length > 0 && (
+      {bloque && (
         <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-          Cette entreprise est dans la liste « ne plus contacter ». Ne pas l&apos;appeler.
+          Cette entreprise est dans la liste « ne plus contacter ». Ne pas l&apos;appeler : le blocage est
+          définitif, même si elle réapparaît dans une recherche.
         </p>
       )}
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h2 className="text-lg font-semibold">Appels</h2>
+          <BoutonAppeler telephone={p.telephone} bloque={bloque} />
+        </div>
+        {!bloque && (
+          <div className="mt-4">
+            <FormulaireAppel prospectId={p.id} />
+          </div>
+        )}
+        {appels && appels.length > 0 ? (
+          <ol className="mt-5 flex flex-col gap-2 border-t border-neutral-200 pt-4 text-sm">
+            {appels.map((a) => (
+              <li key={a.id}>
+                <span className="font-medium">{STATUTS_PROSPECT[a.resultat] ?? a.resultat}</span>
+                <span className="text-neutral-500">
+                  {" "}
+                  · {dateCourte(a.cree_le)}
+                  {a.auteur_email && ` · ${a.auteur_email.split("@")[0]}`}
+                  {a.rappel_le && ` · rappel prévu le ${dateCourte(a.rappel_le)}`}
+                </span>
+                {a.note && <p className="whitespace-pre-line text-neutral-700">{a.note}</p>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-4 text-sm text-neutral-500">Aucun appel noté pour l&apos;instant.</p>
+        )}
+      </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
         <section className="rounded-2xl border border-neutral-200 p-6">
