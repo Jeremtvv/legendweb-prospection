@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { seDeconnecter } from "@/app/actions";
 
@@ -28,6 +29,8 @@ export function Entete() {
 }
 
 async function Utilisateur() {
+  // Lu à chaque requête (la session dépend des cookies), jamais au moment du prérendu.
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email as string | undefined;

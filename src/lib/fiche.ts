@@ -74,3 +74,26 @@ export function telephoneLisible(t: string | null | undefined) {
 export function urlSite(site: string) {
   return /^https?:\/\//i.test(site) ? site : `https://${site}`;
 }
+
+// Résultat de l'analyse du site (donnees.site, écrit par le worker à l'étape 8).
+export type AnalyseSite = {
+  date?: string;
+  url?: string;
+  erreur?: string;
+  https?: boolean;
+  redirige_vers_https?: boolean | null;
+  mobile?: boolean;
+  cms?: string | null;
+  titre?: string | null;
+  description?: string | null;
+  donnees_structurees?: string[];
+  robots_ia_bloques?: string[];
+  dernier_contenu?: string | null;
+  annee_copyright?: string | null;
+  emails?: string[];
+  telephones?: string[];
+  agence?: { nom: string; lien: string | null; url?: string };
+  reseaux?: Record<string, string>;
+  pages_lues?: string[];
+  vitesse?: { score_mobile?: number | null; lcp?: string; cls?: string; erreur?: string };
+};

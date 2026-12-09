@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete } from "@/components/entete";
 import {
+  type AnalyseSite,
   type Registre,
   type Saisie,
   dateJour,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaireContact } from "./contact";
+import { BlocSite } from "./site";
 
 type RechercheLiee = {
   id: string;
@@ -56,12 +58,20 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ data: p, error }, { data: liens }] = await Promise.all([
+  const [{ data: p, error }, { data: liens }, { data: tacheSite }] = await Promise.all([
     supabase.from("prospects").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("recherches_prospects")
       .select("nouveau, recherches(id, metier, ville, rayon_km, cree_le, auteur_email)")
       .eq("prospect_id", id),
+    supabase
+      .from("taches")
+      .select("statut, erreur, progression")
+      .eq("prospect_id", id)
+      .eq("type", "site")
+      .order("cree_le", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   if (error) {
@@ -89,9 +99,16 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       .limit(1),
   ]);
 
-  const donnees = (p.donnees ?? {}) as { registre?: Registre; saisie?: { telephone?: Saisie; site?: Saisie } };
+  const donnees = (p.donnees ?? {}) as {
+    registre?: Registre;
+    saisie?: { telephone?: Saisie; site?: Saisie };
+    sources?: { telephone?: Saisie & { url?: string } };
+    site?: AnalyseSite;
+  };
   const reg = donnees.registre ?? {};
   const saisie = donnees.saisie ?? {};
+  // Téléphone trouvé tout seul (sur le site de l'entreprise, puis Google à l'étape 14).
+  const telTrouve = donnees.sources?.telephone;
   const recherches = (liens ?? [])
     .map((l) => ({ nouveau: l.nouveau, r: l.recherches as unknown as RechercheLiee | null }))
     .filter((l): l is { nouveau: boolean; r: RechercheLiee } => l.r !== null)
@@ -208,7 +225,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <section className="rounded-2xl border border-neutral-200 p-6">
             <h2 className="text-lg font-semibold">Contact</h2>
             <p className="mt-1 text-sm text-neutral-600">
-              Le registre ne donne ni téléphone ni site. Saisis-les à la main en attendant Google Maps.
+              Trouvés tout seuls (site de l&apos;entreprise, puis Google Maps à l&apos;étape 14). Tu peux aussi les corriger à la main.
             </p>
             {(p.telephone || site) && (
               <div className="mt-4 flex flex-col gap-1 text-sm">
@@ -224,10 +241,18 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
                 )}
               </div>
             )}
-            <FormulaireContact prospectId={p.id} telephone={telephoneLisible(p.telephone)} site={site} />
-            {(saisie.telephone || saisie.site) && (
+            <FormulaireContact
+              key={`${p.telephone ?? ""}|${site}`}
+              prospectId={p.id}
+              telephone={telephoneLisible(p.telephone)}
+              site={site}
+            />
+            {(saisie.telephone || saisie.site || telTrouve) && (
               <ul className="mt-3 text-xs text-neutral-500">
                 {saisie.telephone && <li>Téléphone : {origine(saisie.telephone)}</li>}
+                {!saisie.telephone && telTrouve && telTrouve.valeur === p.telephone && (
+                  <li>Téléphone : {origine(telTrouve)}</li>
+                )}
                 {saisie.site && <li>Site : {origine(saisie.site)}</li>}
               </ul>
             )}
@@ -246,6 +271,8 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
               </div>
             )}
           </section>
+
+          <BlocSite prospectId={p.id} domaine={p.domaine} site={donnees.site} tache={tacheSite} />
 
           <section className="rounded-2xl border border-neutral-200 p-6">
             <h2 className="text-lg font-semibold">Trouvée par</h2>
