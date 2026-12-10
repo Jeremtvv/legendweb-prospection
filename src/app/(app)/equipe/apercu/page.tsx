@@ -86,8 +86,8 @@ async function Apercu({ searchParams }: Pick<PageProps<"/equipe/apercu">, "searc
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-900">
         <p className="text-sm">
-          <span className="font-semibold">Aperçu</span> de ce que voit {vue.nom}, en lecture seule. Son menu ne montre que
-          Tableau de bord, Appels du jour, Ma cagnotte, Recherches, Prospects et Guides.
+          <span className="font-semibold">Aperçu</span> de ce que voit {vue.nom}, en lecture seule.
+          Son menu : Tableau de bord, Appeler (appels du jour, à rappeler, mes transmis, messages), Trouver, Ma cagnotte et Guides.
         </p>
         <form className="flex items-center gap-2 text-sm">
           <select name="qui" defaultValue={qui} className="rounded-lg border border-amber-300 bg-transparent px-2 py-1">
