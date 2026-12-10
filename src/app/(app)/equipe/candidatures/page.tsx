@@ -3,10 +3,27 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
-import { type Candidature, DISPONIBILITES, SITUATIONS, STATUTS_CANDIDATURE } from "@/lib/candidatures";
+import {
+  type Candidature,
+  DELAIS_REFUS,
+  DISPONIBILITES,
+  MOTIFS_REFUS,
+  SITUATIONS,
+  STATUTS_CANDIDATURE,
+  dateLongue,
+  emailRefus,
+} from "@/lib/candidatures";
+import { emailBranche } from "@/lib/email";
 import { dateCourte } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
-import { ajouterALEquipe, changerStatut, supprimerCandidature } from "./actions";
+import {
+  ajouterALEquipe,
+  changerStatut,
+  marquerEmailEnvoye,
+  refuserCandidature,
+  renvoyerEmailRefus,
+  supprimerCandidature,
+} from "./actions";
 import { BoutonConfirme } from "./bouton-confirme";
 
 export default function CandidaturesPage({ searchParams }: PageProps<"/equipe/candidatures">) {
@@ -46,9 +63,16 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
   const toutes = (data ?? []) as Candidature[];
   const origine = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 
-  const cible = toutes.find((c) => c.id === (params.ajoute ?? params.deja ?? params.echec));
+  const branche = emailBranche();
+  const cible = toutes.find((c) => c.id === (params.ajoute ?? params.deja ?? params.echec ?? params.refusee));
   const bandeau = cible
-    ? params.ajoute
+    ? params.refusee
+      ? params.email === "ok"
+        ? `Candidature de ${cible.prenom} ${cible.nom} refusée. L'email lui a été envoyé.`
+        : branche
+          ? `Candidature de ${cible.prenom} ${cible.nom} refusée, mais l'email n'a pas pu partir. Réessaie avec « Renvoyer l'email » sur sa fiche.`
+          : `Candidature de ${cible.prenom} ${cible.nom} refusée. L'envoi automatique d'emails n'est pas encore branché : clique « Envoyer depuis ma messagerie » sur sa fiche, le message est déjà écrit.`
+      : params.ajoute
       ? `${cible.prenom} ${cible.nom} fait maintenant partie de l'équipe, comme appelant. Dis-lui d'aller sur le site, de cliquer « Se connecter » puis « Première connexion » pour choisir son mot de passe.`
       : params.deja
         ? `${cible.prenom} ${cible.nom} faisait déjà partie de l'équipe. Sa candidature est marquée retenue.`
@@ -70,7 +94,13 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
         <span className="block text-neutral-500">L&apos;accueil {origine} explique aussi le rôle d&apos;appelant.</span>
       </p>
       {bandeau && (
-        <p className={`mt-4 rounded-lg px-4 py-3 text-sm ${params.echec ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>{bandeau}</p>
+        <p
+          className={`mt-4 rounded-lg px-4 py-3 text-sm ${
+            params.echec || (params.refusee && params.email !== "ok") ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
+          }`}
+        >
+          {bandeau}
+        </p>
       )}
       {toutes.length === 0 && <p className="mt-8 text-neutral-500">Aucune candidature pour l&apos;instant.</p>}
       {groupes.map((g) => {
@@ -79,7 +109,14 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
         const cartes = (
           <ul className="mt-3 flex flex-col gap-3">
             {liste.map((c) => (
-              <Carte key={c.id} c={c} />
+              <Carte
+                key={c.id}
+                c={c}
+                refuser={params.refuser === c.id}
+                manque={params.manque === "1"}
+                origine={origine}
+                branche={branche}
+              />
             ))}
           </ul>
         );
@@ -91,7 +128,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
             {cartes}
           </section>
         ) : (
-          <details key={g.statut} className="mt-8">
+          <details key={g.statut} className="mt-8" open={liste.some((c) => c.id === params.refusee || c.id === params.ajoute)}>
             <summary className="cursor-pointer font-semibold">
               {g.titre} <span className="font-normal text-neutral-500">({liste.length})</span>
             </summary>
@@ -103,8 +140,11 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
   );
 }
 
-function Carte({ c }: { c: Candidature }) {
-  const autres = Object.keys(STATUTS_CANDIDATURE).filter((s) => s !== c.statut);
+type PropsCarte = { c: Candidature; refuser: boolean; manque: boolean; origine: string; branche: boolean };
+
+function Carte({ c, refuser, manque, origine, branche }: PropsCarte) {
+  // « Refuser » passe par un petit formulaire (motif et délai), pas par un simple clic.
+  const autres = Object.keys(STATUTS_CANDIDATURE).filter((s) => s !== c.statut && s !== "refusee");
   const verbe: Record<string, string> = {
     nouvelle: "Remettre en nouvelle",
     contactee: "Marquer contactée",
@@ -112,7 +152,7 @@ function Carte({ c }: { c: Candidature }) {
     refusee: "Refuser",
   };
   return (
-    <li className="rounded-2xl border border-neutral-200 p-5">
+    <li id={`c-${c.id}`} className="scroll-mt-28 rounded-2xl border border-neutral-200 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-lg font-semibold">
@@ -133,6 +173,11 @@ function Carte({ c }: { c: Candidature }) {
                   Ajouter à l&apos;équipe (appelant)
                 </BoutonConfirme>
               </form>
+            )}
+            {c.statut !== "refusee" && (
+              <Link href={`/equipe/candidatures?refuser=${c.id}#c-${c.id}`} className={STYLE_ACTION}>
+                Refuser…
+              </Link>
             )}
             {autres.map((s) => (
               <form key={s} action={changerStatut}>
@@ -169,6 +214,8 @@ function Carte({ c }: { c: Candidature }) {
       </dl>
       {c.experience && <Texte titre="Expérience">{c.experience}</Texte>}
       <Texte titre="Pourquoi ça l'intéresse">{c.motivation}</Texte>
+      {c.statut === "refusee" && <InfosRefus c={c} origine={origine} branche={branche} />}
+      {refuser && c.statut !== "refusee" && <FormulaireRefus c={c} manque={manque} branche={branche} />}
     </li>
   );
 }
@@ -187,6 +234,98 @@ function Texte({ titre, children }: { titre: string; children: string }) {
     <div className="mt-4 text-sm">
       <p className="text-neutral-500">{titre}</p>
       <p className="mt-1 whitespace-pre-line text-neutral-800">{children}</p>
+    </div>
+  );
+}
+
+const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm font-normal";
+
+function FormulaireRefus({ c, manque, branche }: { c: Candidature; manque: boolean; branche: boolean }) {
+  return (
+    <form action={refuserCandidature} className="mt-5 flex flex-col gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+      <input type="hidden" name="id" value={c.id} />
+      <p className="font-medium">Refuser la candidature de {c.prenom}</p>
+      {manque && <p className="text-sm text-red-700">Choisis un motif, et écris-le si tu choisis « Autre ».</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Pourquoi
+          <select name="motif" required defaultValue="" className={CHAMP}>
+            <option value="" disabled>
+              Choisir…
+            </option>
+            {Object.entries(MOTIFS_REFUS).map(([cle, texte]) => (
+              <option key={cle} value={cle}>
+                {texte}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Peut repostuler
+          <select name="delai" defaultValue="3" className={CHAMP}>
+            {Object.entries(DELAIS_REFUS).map(([cle, texte]) => (
+              <option key={cle} value={cle}>
+                {texte}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        <span>
+          Précision <span className="font-normal text-neutral-500">(facultatif, ajoutée au motif dans l&apos;email)</span>
+        </span>
+        <textarea name="precision" rows={2} maxLength={600} className={CHAMP} />
+      </label>
+      <p className="text-xs text-neutral-500">
+        {branche
+          ? `Un email part à ${c.email} avec ce motif et la date à partir de laquelle il ou elle peut repostuler.`
+          : "L'envoi automatique d'emails n'est pas encore branché : après le refus, tu pourras envoyer l'email (déjà écrit) depuis ta messagerie."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="rounded-lg bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800">
+          {branche ? "Refuser et envoyer l'email" : "Refuser"}
+        </button>
+        <Link href="/equipe/candidatures" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-50">
+          Annuler
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+function InfosRefus({ c, origine, branche }: { c: Candidature; origine: string; branche: boolean }) {
+  const { sujet, texte } = emailRefus(c, origine);
+  const mailto = `mailto:${c.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(texte)}`;
+  return (
+    <div className="mt-5 rounded-xl border border-neutral-200 p-4 text-sm">
+      <p className="text-neutral-500">Motif du refus</p>
+      <p className="mt-1 text-neutral-800">{c.motif_refus ?? "Pas de motif noté."}</p>
+      <p className="mt-3 text-neutral-600">
+        {c.retenter_apres ? `Peut repostuler à partir du ${dateLongue(c.retenter_apres)}.` : "Peut repostuler dès maintenant."}{" "}
+        {c.email_refus_le ? `Email envoyé le ${dateCourte(c.email_refus_le)}.` : "Email pas encore envoyé."}
+      </p>
+      {!c.email_refus_le && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {branche && (
+            <form action={renvoyerEmailRefus}>
+              <input type="hidden" name="id" value={c.id} />
+              <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50">
+                Renvoyer l&apos;email
+              </button>
+            </form>
+          )}
+          <a href={mailto} className="rounded-lg border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50">
+            Envoyer depuis ma messagerie
+          </a>
+          <form action={marquerEmailEnvoye}>
+            <input type="hidden" name="id" value={c.id} />
+            <button type="submit" className="rounded-lg px-3 py-1.5 text-neutral-600 underline hover:text-neutral-900">
+              C&apos;est fait, je l&apos;ai envoyé
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

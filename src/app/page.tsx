@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { BoutonsAction, EnteteAccueil, PiedDePage } from "@/components/entete-public";
+import { estMembreConnecte } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Legend Web — Devenir appelant",
@@ -20,7 +23,9 @@ export default function Accueil() {
         <Avantages />
         <Conseils />
         <Questions />
-        <Final />
+        <Suspense>
+          <Final />
+        </Suspense>
       </main>
       <PiedDePage />
     </>
@@ -273,7 +278,7 @@ function Questions() {
     },
     {
       q: "Et après ma candidature ?",
-      r: "On lit chaque candidature et on revient vers toi par email ou par téléphone si ton profil nous intéresse. Si c'est bon, tu reçois ton accès à l'outil.",
+      r: "On lit chaque candidature. Si elle est retenue, on te contacte et on crée ton compte pour accéder à l'outil. Sinon, tu reçois un email qui t'explique pourquoi, et à partir de quand tu peux repostuler.",
     },
   ];
   return (
@@ -296,7 +301,10 @@ function Questions() {
   );
 }
 
-function Final() {
+// Seulement pour les visiteurs : un membre connecté est déjà lancé.
+async function Final() {
+  await connection();
+  if (await estMembreConnecte()) return null;
   return (
     <section className="border-t border-neutral-200">
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 py-20 text-center">

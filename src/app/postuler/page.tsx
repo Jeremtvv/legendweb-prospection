@@ -21,8 +21,8 @@ export default function PagePostuler() {
             Deviens appelant pour Legend Web
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-center text-lg text-neutral-600">
-            Deux minutes pour te présenter. On lit chaque candidature et on revient vers toi si ton profil nous
-            intéresse.
+            Deux minutes pour te présenter. On lit chaque candidature et on te répond, que ce soit oui ou
+            non.
           </p>
           <div className="mt-10">
             <FormulaireCandidature />
