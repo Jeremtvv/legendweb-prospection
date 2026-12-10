@@ -8,7 +8,7 @@ import { monProfil } from "@/lib/profil";
 export function Entete() {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
-      <Suspense fallback={<div className="h-14" />}>
+      <Suspense fallback={<div className="h-[4.5rem]" />}>
         <Barre />
       </Suspense>
     </header>
