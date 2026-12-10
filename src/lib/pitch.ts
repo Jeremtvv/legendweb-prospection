@@ -140,7 +140,7 @@ export class PitchImpossible extends Error {}
 
 export async function ecrirePitch(p: Prospect): Promise<Pitch> {
   if (!process.env.ANTHROPIC_API_KEY) {
-    throw new PitchImpossible("La clé API Claude n'est pas configurée sur ce serveur.");
+    throw new PitchImpossible("La préparation de pitch n'est pas encore activée sur ce serveur.");
   }
   const faits = faitsDeLaFiche(p);
   const consigne =
@@ -159,19 +159,19 @@ export async function ecrirePitch(p: Prospect): Promise<Pitch> {
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new PitchImpossible("Clé API Claude refusée.");
-    if (e instanceof Anthropic.RateLimitError) throw new PitchImpossible("Trop de demandes à Claude : réessaie dans une minute.");
-    if (e instanceof Anthropic.APIError) throw new PitchImpossible(`API Claude : erreur ${e.status ?? "inconnue"}.`);
-    throw new PitchImpossible("API Claude injoignable.");
+    if (e instanceof Anthropic.AuthenticationError) throw new PitchImpossible("La préparation de pitch est mal configurée : préviens un admin.");
+    if (e instanceof Anthropic.RateLimitError) throw new PitchImpossible("Trop de pitchs demandés d'un coup : réessaie dans une minute.");
+    if (e instanceof Anthropic.APIError) throw new PitchImpossible(`Le pitch n'a pas pu être préparé (erreur ${e.status ?? "inconnue"}) : réessaie.`);
+    throw new PitchImpossible("Service de pitch injoignable : réessaie plus tard.");
   }
-  if (r.stop_reason === "refusal") throw new PitchImpossible("Claude a refusé d'écrire ce pitch.");
-  if (r.stop_reason === "max_tokens") throw new PitchImpossible("Réponse de Claude coupée : réessaie.");
+  if (r.stop_reason === "refusal") throw new PitchImpossible("Le pitch n'a pas pu être préparé pour cette entreprise.");
+  if (r.stop_reason === "max_tokens") throw new PitchImpossible("Pitch incomplet : réessaie.");
   const texte = r.content.find((b) => b.type === "text")?.text ?? "";
   let j: Omit<Pitch, "modele" | "date" | "faits">;
   try {
     j = JSON.parse(texte);
   } catch {
-    throw new PitchImpossible("Réponse de Claude illisible : réessaie.");
+    throw new PitchImpossible("Pitch illisible : réessaie.");
   }
   // Une source qui n'est pas celle d'un fait fourni est écartée avec son constat.
   const sources = new Set(faits.map((f) => f.source));

@@ -31,7 +31,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
             disabled={enCours}
             className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50 disabled:opacity-40"
           >
-            {enCours ? "Claude écrit le pitch…" : pitch ? "Refaire le pitch" : "Préparer le pitch"}
+            {enCours ? "Préparation du pitch…" : pitch ? "Refaire le pitch" : "Préparer le pitch"}
           </button>
         </form>
       </div>
@@ -40,7 +40,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
         <p className="mt-3 text-sm text-neutral-500">
           {enCours
             ? "Quelques secondes…"
-            : "Claude écrit un pitch sur mesure à partir des faits de la fiche (registre et analyse du site)."}
+            : "Prépare ton pitch sur mesure pour cette entreprise, à partir de sa fiche (registre et analyse du site)."}
         </p>
       ) : (
         <div className={`mt-4 flex flex-col gap-4 text-sm ${enCours ? "opacity-50" : ""}`}>
@@ -73,7 +73,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
           )}
           <Partie titre="Message de répondeur">{pitch.repondeur}</Partie>
           <p className="text-xs text-neutral-500">
-            Écrit par Claude ({pitch.modele}) le {dateCourte(pitch.date)}, à partir de {pitch.faits} faits de la fiche.
+            Préparé le {dateCourte(pitch.date)}, à partir de {pitch.faits} faits de la fiche.
             À relire : seuls les constats avec une source sont gardés.
           </p>
         </div>
