@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { Fil } from "@/components/fil";
 import { monProfil } from "@/lib/profil";
@@ -14,7 +15,7 @@ export default function MessagesPage() {
         <p className="mt-1 text-neutral-600">
           Une conversation par prospect, sur sa fiche. Pas besoin de réponse immédiate : chacun répond quand il peut.
         </p>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu />
         </Suspense>
       </main>

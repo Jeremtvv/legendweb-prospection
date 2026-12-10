@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { chargerExports } from "@/lib/export";
 import { telephoneLisible } from "@/lib/fiche";
@@ -14,7 +15,7 @@ export default function ClientsPage() {
         <p className="mt-1 text-neutral-600">
           Les prospects passés en « Client » après un appel, à saisir dans Legend Web.
         </p>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <Liste />
         </Suspense>
       </main>

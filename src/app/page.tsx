@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { BoutonsAction, EnteteAccueil, PiedDePage } from "@/components/entete-public";
+import { BoutonsAction, PiedDePage } from "@/components/entete-public";
 import { estMembreConnecte } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -15,7 +15,6 @@ export const metadata: Metadata = {
 export default function Accueil() {
   return (
     <>
-      <EnteteAccueil />
       <main className="flex-1">
         <Hero />
         <LegendWeb />

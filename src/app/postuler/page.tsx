@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EnteteAccueil, PiedDePage } from "@/components/entete-public";
+import { PiedDePage } from "@/components/entete-public";
 import { FormulaireCandidature } from "./formulaire";
 
 export const metadata: Metadata = {
@@ -10,7 +10,6 @@ export const metadata: Metadata = {
 export default function PagePostuler() {
   return (
     <>
-      <EnteteAccueil postuler={false} />
       <main className="relative flex-1">
         <div
           aria-hidden

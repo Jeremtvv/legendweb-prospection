@@ -12,20 +12,31 @@ export const BOUTON_SECONDAIRE =
 
 // La barre des pages publiques : un membre connecté retrouve le menu de l'outil,
 // un visiteur voit « Se connecter » et « Postuler ».
-export function EnteteAccueil({ postuler = true }: { postuler?: boolean }) {
+export function EnteteAccueil() {
   return (
-    <Suspense fallback={<BarreVisiteur postuler={postuler} />}>
-      <Choix postuler={postuler} />
+    <Suspense fallback={<BarreAttente />}>
+      <Choix />
     </Suspense>
   );
 }
 
-async function Choix({ postuler }: { postuler: boolean }) {
+async function Choix() {
   await connection();
-  return (await estMembreConnecte()) ? <Entete /> : <BarreVisiteur postuler={postuler} />;
+  return (await estMembreConnecte()) ? <Entete /> : <BarreVisiteur />;
 }
 
-function BarreVisiteur({ postuler }: { postuler: boolean }) {
+// Pendant le tout premier chargement : la barre et le logo, sans les liens.
+function BarreAttente() {
+  return (
+    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
+      <div className="mx-auto flex h-20 w-full max-w-7xl items-center px-4 md:px-8">
+        <Marque />
+      </div>
+    </header>
+  );
+}
+
+function BarreVisiteur({ postuler = true }: { postuler?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
       <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-4 px-4 md:px-8">

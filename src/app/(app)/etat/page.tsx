@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonsEtat } from "./boutons";
@@ -27,7 +28,7 @@ export default function EtatPage() {
           </div>
           <BoutonsEtat />
         </div>
-        <Suspense fallback={<p className="mt-8 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-8" />}>
           <Contenu />
         </Suspense>
       </main>

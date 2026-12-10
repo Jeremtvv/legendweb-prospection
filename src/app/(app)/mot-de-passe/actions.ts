@@ -23,5 +23,7 @@ export async function changerMotDePasse(_etat: EtatMotDePasse, formData: FormDat
             : `Changement impossible : ${error.message}`;
     return { statut: "erreur", message };
   }
+  // Toute autre session ouverte avec ce compte (un autre appareil, ou quelqu'un d'autre) est fermée.
+  await supabase.auth.signOut({ scope: "others" });
   return { statut: "ok" };
 }

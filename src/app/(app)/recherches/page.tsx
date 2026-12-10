@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { Rafraichir } from "@/components/rafraichir";
 import {
@@ -28,7 +29,7 @@ export default function RecherchesPage() {
         </section>
 
         <h2 className="mt-10 text-lg font-semibold">Historique</h2>
-        <Suspense fallback={<p className="mt-3 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-3" />}>
           <Historique />
         </Suspense>
       </main>

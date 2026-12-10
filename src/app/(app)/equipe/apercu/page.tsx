@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { type Coordonnees, VueCagnotte } from "@/components/vue-cagnotte";
 import { type Contrat, type Demande, type Versement, cagnotte, eur } from "@/lib/commissions";
@@ -11,7 +12,7 @@ export default function ApercuPage(props: PageProps<"/equipe/apercu">) {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
-        <Suspense fallback={<p className="text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="" />}>
           <Apercu searchParams={props.searchParams} />
         </Suspense>
       </main>

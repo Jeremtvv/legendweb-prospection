@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
@@ -38,7 +39,7 @@ export default function CandidaturesPage({ searchParams }: PageProps<"/equipe/ca
           Les personnes qui veulent devenir appelant. Quand tu en retiens une, « Ajouter à l&apos;équipe » crée son
           accès appelant.
         </p>
-        <Suspense fallback={<p className="mt-8 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-8" />}>
           <Contenu searchParams={searchParams} />
         </Suspense>
       </main>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { MesAlertes } from "@/components/alertes";
 import { type Contrat, type Versement, cagnotte, clientsValides, eur } from "@/lib/commissions";
@@ -12,7 +13,7 @@ export default function TableauDeBord() {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
-        <Suspense fallback={<p className="text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="" />}>
           <Contenu />
         </Suspense>
       </main>

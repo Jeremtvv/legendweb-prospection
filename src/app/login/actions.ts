@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -39,6 +40,8 @@ export async function seConnecter(_etat: EtatConnexion, formData: FormData): Pro
           : `Connexion impossible : ${error.message}`,
     };
   }
+  // La barre du haut (dans le layout racine) passe au menu de l'outil.
+  revalidatePath("/", "layout");
   redirect("/tableau-de-bord");
 }
 

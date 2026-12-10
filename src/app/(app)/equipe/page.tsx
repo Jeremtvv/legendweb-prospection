@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DemandesEnAttente } from "@/components/demandes";
@@ -34,7 +35,7 @@ export default function EquipePage() {
           <h2 className="font-semibold">Ajouter quelqu&apos;un</h2>
           <FormulaireAjout />
         </section>
-        <Suspense fallback={<p className="mt-8 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-8" />}>
           <Liste />
           <Plans />
           <Paliers />
