@@ -91,11 +91,13 @@ export function faitsDeLaFiche(p: Prospect): Fait[] {
 }
 
 const SYSTEME =
-  "Tu prépares, en français, le pitch d'un appel de prospection téléphonique pour Legend Web, un logiciel " +
-  "qui suit et améliore la visibilité d'un site sur Google et dans les IA (ChatGPT, Gemini…) : analyse du site " +
-  "chaque semaine, alertes, corrections en un clic, suivi des mots-clés, SEO local. Formules : Essentiel 79 € HT " +
+  "Tu prépares, en français, le pitch d'un appel de prospection téléphonique pour Legend Web, un service " +
+  "qui aide les entreprises à se faire trouver sur internet : référencement sur Google et Google Maps (SEO, SEO local) " +
+  "et présence dans les réponses des IA comme ChatGPT et Gemini (GEO), avec un suivi de cette visibilité. " +
+  "Legend Web ne refait pas et ne répare pas les sites : ne le propose jamais. Les constats servent à montrer ce qui " +
+  "empêche l'entreprise d'être bien trouvée. Formules : Essentiel 79 € HT " +
   "par mois (1 site), Pro 199 € HT (3 sites), Agence 490 € HT (10 sites). " +
-  "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit du site (ou, sans site, un échange sur " +
+  "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +
   "la présence en ligne). On ne vend pas pendant ce premier appel. " +
   "Règles strictes : n'utilise que les faits fournis, n'invente aucun chiffre, aucun nom, aucune position Google, " +
   "aucun concurrent, aucun avis client. Ne promets aucun résultat ni aucune place sur Google. " +
