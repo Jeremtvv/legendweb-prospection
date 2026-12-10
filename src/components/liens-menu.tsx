@@ -28,6 +28,7 @@ const CATEGORIES: Categorie[] = [
     liens: [
       { href: "/recherches", label: "Recherches", aide: "Lancer une recherche par métier et ville" },
       { href: "/prospects", label: "Prospects", aide: "Toutes les entreprises trouvées" },
+      { href: "/carte", label: "Carte", aide: "Où on a déjà cherché et appelé, en France" },
     ],
   },
   {
