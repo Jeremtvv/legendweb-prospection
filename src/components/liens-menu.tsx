@@ -92,14 +92,14 @@ export function BarreHaut(props: Props) {
   }, []);
 
   return (
-    <div ref={barre} className="mx-auto flex h-[4.5rem] w-full max-w-7xl items-center justify-between gap-6 px-4 md:px-8">
+    <div ref={barre} className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-6 px-4 md:px-8">
       <Marque />
 
       <nav className="hidden items-center gap-2 md:flex">
         {categories.map((c) => {
           const total = c.liens.reduce((s, l) => s + compte(l), 0);
           const estActive = c.liens.some((l) => actif(chemin, l.href));
-          const style = `flex items-center rounded-lg px-3.5 py-2 text-[15px] ${
+          const style = `flex items-center rounded-lg px-4 py-2 text-base ${
             estActive ? "font-medium text-neutral-900" : "text-neutral-600 hover:text-neutral-900"
           }`;
           if (c.liens.length === 1) {
@@ -126,12 +126,12 @@ export function BarreHaut(props: Props) {
               >
                 {c.titre}
                 <Pastille n={total} />
-                <svg aria-hidden viewBox="0 0 20 20" className={`ml-1 h-4 w-4 fill-current transition ${ouvert === c.titre ? "rotate-180" : ""}`}>
+                <svg aria-hidden viewBox="0 0 20 20" className={`ml-1 h-[18px] w-[18px] fill-current transition ${ouvert === c.titre ? "rotate-180" : ""}`}>
                   <path d="M5.5 7.5 10 12l4.5-4.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
                 </svg>
               </button>
               {ouvert === c.titre && (
-                <div className="absolute top-full left-1/2 z-40 w-80 -translate-x-1/2 pt-2">
+                <div className="absolute top-full left-1/2 z-40 w-[22rem] -translate-x-1/2 pt-2">
                   <ul className="rounded-2xl border border-neutral-200 bg-[var(--background)] p-2 shadow-xl">
                     {c.liens.map((l) => (
                       <li key={l.label}>
@@ -139,11 +139,11 @@ export function BarreHaut(props: Props) {
                           href={l.href}
                           className={`block rounded-xl px-4 py-3 hover:bg-neutral-100 ${actif(chemin, l.href) ? "bg-neutral-100" : ""}`}
                         >
-                          <span className="flex items-center text-[15px] font-medium">
+                          <span className="flex items-center text-base font-medium">
                             {l.label}
                             <Pastille n={compte(l)} />
                           </span>
-                          {l.aide && <span className="mt-0.5 block text-[13px] text-neutral-500">{l.aide}</span>}
+                          {l.aide && <span className="mt-0.5 block text-sm text-neutral-500">{l.aide}</span>}
                         </Link>
                       </li>
                     ))}
@@ -170,7 +170,7 @@ export function BarreHaut(props: Props) {
       </button>
 
       {mobile && (
-        <div className="absolute inset-x-0 top-[4.5rem] z-40 max-h-[calc(100vh-4.5rem)] overflow-y-auto border-b border-neutral-200 bg-[var(--background)] px-4 py-4 md:hidden">
+        <div className="absolute inset-x-0 top-20 z-40 max-h-[calc(100vh-5rem)] overflow-y-auto border-b border-neutral-200 bg-[var(--background)] px-4 py-4 md:hidden">
           {categories.map((c) => (
             <div key={c.titre} className="mb-4">
               <p className="px-2 text-xs font-medium tracking-wide text-neutral-500 uppercase">{c.titre}</p>
@@ -214,7 +214,7 @@ function Compte({ email, detail, ouvert, basculer }: Props & { ouvert: boolean; 
         onClick={basculer}
         aria-expanded={ouvert}
         title={email}
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-700 text-base font-semibold text-white uppercase"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-700 text-lg font-semibold text-white uppercase"
       >
         {email.slice(0, 1) || "?"}
       </button>
@@ -242,10 +242,10 @@ function Marque() {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon.svg" alt="" width={34} height={34} />
+      <img src="/icon.svg" alt="" width={38} height={38} />
       <span className="leading-tight">
-        <span className="block text-base font-semibold">Legend Web</span>
-        <span className="block text-xs text-neutral-500">Prospection</span>
+        <span className="block text-lg font-semibold">Legend Web</span>
+        <span className="block text-[13px] text-neutral-500">Prospection</span>
       </span>
     </Link>
   );
