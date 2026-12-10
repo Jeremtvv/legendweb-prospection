@@ -80,13 +80,6 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Laisse la place au menu de gauche (ordinateur) sur les pages qui l'affichent. */
-@media (min-width: 48rem) {
-  body:has(.menu-lateral) {
-    padding-left: 15rem;
-  }
-}
-
 /* Les factures s'impriment sur fond blanc. */
 @media print {
   :root { color-scheme: light; }
