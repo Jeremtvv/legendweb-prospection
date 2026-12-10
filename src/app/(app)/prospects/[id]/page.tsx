@@ -1,0 +1,461 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import {
+  type AnalyseSite,
+  type Registre,
+  type Saisie,
+  dateJour,
+  euros,
+  libelleCategorie,
+  libelleForme,
+  telephoneLisible,
+  urlSite,
+} from "@/lib/fiche";
+import {
+  STATUTS_PROSPECT,
+  dateCourte,
+  libelleNaf,
+  libelleTranche,
+  nomPropre,
+} from "@/lib/recherches";
+import type { Pitch } from "@/lib/pitch";
+import { createClient } from "@/lib/supabase/server";
+import { BoutonAppeler, FormulaireAppel } from "./appels";
+import { FormulaireAlerte, FormulaireRelais } from "./relais";
+import { alerteFaite } from "./actions";
+import { Fil } from "@/components/fil";
+import { NoteRelais } from "@/components/fiche-relais";
+import { Parcours } from "@/components/parcours";
+import type { Relais } from "@/lib/relais";
+import { FormulaireContact } from "./contact";
+import { ExportClient } from "./export";
+import { monProfil } from "@/lib/profil";
+import { BlocPitch } from "./pitch";
+import { BlocSite } from "./site";
+
+type RechercheLiee = {
+  id: string;
+  metier: string;
+  ville: string;
+  rayon_km: number;
+  cree_le: string;
+  auteur_email: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default function FichePage(props: PageProps<"/prospects/[id]">) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+        <Link href="/prospects" className="text-sm text-neutral-600 hover:text-neutral-900">
+          ← Tous les prospects
+        </Link>
+        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+          <Fiche params={props.params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
+  await connection();
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+
+  const supabase = await createClient();
+  const [{ data: p, error }, { data: liens }, { data: tacheSite }, { data: appels }, { data: relais }, profil] = await Promise.all([
+    supabase.from("prospects").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("recherches_prospects")
+      .select("nouveau, recherches(id, metier, ville, rayon_km, cree_le, auteur_email)")
+      .eq("prospect_id", id),
+    supabase
+      .from("taches")
+      .select("statut, erreur, progression")
+      .eq("prospect_id", id)
+      .eq("type", "site")
+      .order("cree_le", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("appels")
+      .select("id, resultat, note, rappel_le, auteur_email, cree_le")
+      .eq("prospect_id", id)
+      .order("cree_le", { ascending: false })
+      .limit(50),
+    supabase.from("relais").select("*").eq("prospect_id", id).maybeSingle(),
+    monProfil(),
+  ]);
+  const admin = profil?.role === "admin";
+  const r = relais as Relais | null;
+  // La conversation d'un prospect se tient avec l'appelant qui le suit.
+  const [{ data: dernierMessage }, { data: alertes }] = await Promise.all([
+    supabase.from("messages").select("appelant_email").eq("prospect_id", id).order("cree_le", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("alertes").select("id, le, note").eq("prospect_id", id).is("faite_le", null).order("le"),
+  ]);
+  const appelantDuProspect = r?.appelant_email ?? dernierMessage?.appelant_email ?? null;
+
+  if (error) {
+    return (
+      <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+        Lecture impossible : {error.message}
+      </p>
+    );
+  }
+  if (!p) notFound();
+
+  // Même téléphone ou même site qu'une autre fiche, ou présent dans la liste « ne plus contacter ».
+  const criteres = [
+    p.telephone && `telephone.eq.${p.telephone}`,
+    p.domaine && `domaine.eq."${p.domaine}"`,
+  ].filter(Boolean) as string[];
+  const [{ data: jumeaux }, { data: oppositions }] = await Promise.all([
+    criteres.length
+      ? supabase.from("prospects").select("id, nom").or(criteres.join(",")).neq("id", id).limit(5)
+      : Promise.resolve({ data: [] as { id: string; nom: string }[] }),
+    supabase
+      .from("opposition")
+      .select("id")
+      .or([`siren.eq.${p.siren ?? "-"}`, ...criteres].join(","))
+      .limit(1),
+  ]);
+
+  const donnees = (p.donnees ?? {}) as {
+    registre?: Registre;
+    saisie?: { telephone?: Saisie; site?: Saisie };
+    sources?: { telephone?: Saisie & { url?: string } };
+    site?: AnalyseSite;
+    pitch?: Pitch;
+  };
+  const reg = donnees.registre ?? {};
+  const saisie = donnees.saisie ?? {};
+  // Téléphone trouvé tout seul (sur le site de l'entreprise, puis Google à l'étape 14).
+  const telTrouve = donnees.sources?.telephone;
+  const recherches = (liens ?? [])
+    .map((l) => ({ nouveau: l.nouveau, r: l.recherches as unknown as RechercheLiee | null }))
+    .filter((l): l is { nouveau: boolean; r: RechercheLiee } => l.r !== null)
+    .sort((a, b) => b.r.cree_le.localeCompare(a.r.cree_le));
+
+  const bloque = p.statut === "ne_plus_contacter" || (oppositions?.length ?? 0) > 0;
+  const site = saisie.site?.valeur ?? (p.domaine as string | null) ?? "";
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [p.nom, p.adresse].filter(Boolean).join(" "),
+  )}`;
+
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">{p.nom}</h1>
+          {reg.nom_complet && reg.nom_complet !== p.nom && (
+            <p className="text-neutral-600">{reg.nom_complet}</p>
+          )}
+          <p className="mt-1 text-sm text-neutral-600">
+            {p.metier ?? libelleNaf(p.code_naf) ?? "—"} · {nomPropre(p.ville) || "—"}
+            {p.code_postal && ` (${p.code_postal})`}
+          </p>
+        </div>
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm">
+          {STATUTS_PROSPECT[p.statut] ?? p.statut}
+        </span>
+      </div>
+
+      {bloque && (
+        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+          Cette entreprise est dans la liste « ne plus contacter ». Ne pas l&apos;appeler : le blocage est
+          définitif, même si elle réapparaît dans une recherche.
+        </p>
+      )}
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h2 className="text-lg font-semibold">Appels</h2>
+          <BoutonAppeler telephone={p.telephone} bloque={bloque} />
+        </div>
+        {!bloque && (p.prochain_appel || p.canal === "email") && (
+          <p className="mt-3 text-sm text-neutral-600">
+            {p.canal === "email"
+              ? "3 appels sans réponse : on ne l'appelle plus, on le relancera par email (étape 12)."
+              : `Prochain appel prévu : ${dateCourte(p.prochain_appel)}${
+                  p.essais_sans_reponse ? ` (${p.essais_sans_reponse} essai${p.essais_sans_reponse > 1 ? "s" : ""} sans réponse sur 3)` : ""
+                }. Il apparaîtra ce jour-là dans les appels du jour.`}
+          </p>
+        )}
+        {!bloque && (
+          <div className="mt-4">
+            <FormulaireAppel prospectId={p.id} admin={admin} />
+          </div>
+        )}
+        {appels && appels.length > 0 ? (
+          <ol className="mt-5 flex flex-col gap-2 border-t border-neutral-200 pt-4 text-sm">
+            {appels.map((a) => (
+              <li key={a.id}>
+                <span className="font-medium">{STATUTS_PROSPECT[a.resultat] ?? a.resultat}</span>
+                <span className="text-neutral-500">
+                  {" "}
+                  · {dateCourte(a.cree_le)}
+                  {a.auteur_email && ` · ${a.auteur_email.split("@")[0]}`}
+                  {a.rappel_le && ` · rappel prévu le ${dateCourte(a.rappel_le)}`}
+                </span>
+                {a.note && <p className="whitespace-pre-line text-neutral-700">{a.note}</p>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-4 text-sm text-neutral-500">Aucun appel noté pour l&apos;instant.</p>
+        )}
+      </section>
+
+      {r && (
+        <section className="mt-6 rounded-2xl border border-emerald-300 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Transmis par {r.appelant_email.split("@")[0]}</h2>
+            <Parcours etape={r.etape} />
+          </div>
+          <div className="mt-4">
+            <NoteRelais r={r} />
+          </div>
+          {admin && (r.etape === "a_conclure" || r.etape === "conclu") && (
+            <p className="mt-4 text-sm">
+              <Link href="/a-conclure" className="underline">
+                Faire avancer depuis « À conclure »
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
+
+      <section id="conversation" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-6">
+        <h2 className="text-lg font-semibold">Conversation</h2>
+        <div className="mt-4">
+          {admin && !appelantDuProspect ? (
+            <p className="text-sm text-neutral-500">Aucun appelant ne suit ce prospect : pas de conversation.</p>
+          ) : (
+            <Fil appelant={admin ? appelantDuProspect! : profil!.email} admin={admin} prospect={p.id} />
+          )}
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+        <h2 className="text-lg font-semibold">Mes alertes</h2>
+        {(alertes ?? []).length > 0 && (
+          <ul className="mt-3 flex flex-col gap-2 text-sm">
+            {(alertes ?? []).map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  <span className="font-medium">{dateCourte(a.le)}</span>
+                  {a.note && <span className="text-neutral-600"> · {a.note}</span>}
+                </span>
+                <form action={alerteFaite}>
+                  <input type="hidden" name="id" value={a.id} />
+                  <button type="submit" className="text-neutral-500 hover:underline">
+                    Fait
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4">
+          <FormulaireAlerte prospectId={p.id} />
+        </div>
+      </section>
+
+      {!admin && !bloque && p.statut !== "client" && (!r || r.etape === "perdu") && (
+        <section id="transmettre" className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <h2 className="text-lg font-semibold">Transmettre aux admins</h2>
+          <p className="mt-1 text-sm text-neutral-600">
+            Prospect chaud ? Ce sont les admins qui concluent, mais il reste à ton nom pour ta commission. Ta note
+            leur évite de devoir t&apos;appeler.
+          </p>
+          <div className="mt-4">
+            <FormulaireRelais prospectId={p.id} />
+          </div>
+        </section>
+      )}
+
+      {p.statut === "client" && admin && <ExportClient prospectId={p.id} />}
+
+      {!bloque && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <BlocPitch prospectId={p.id} pitch={donnees.pitch} />
+        </section>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <section className="rounded-2xl border border-neutral-200 p-6">
+          <h2 className="text-lg font-semibold">Entreprise</h2>
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+            <Ligne terme="SIREN">
+              {p.siren ? (
+                <a
+                  href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${p.siren}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  {p.siren}
+                </a>
+              ) : undefined}
+            </Ligne>
+            <Ligne terme="SIRET">{p.siret}</Ligne>
+            <Ligne terme="Adresse">
+              {p.adresse && (
+                <>
+                  {p.adresse}
+                  {reg.est_siege === false && <span className="text-neutral-500"> (établissement secondaire)</span>}
+                  <a href={mapsUrl} target="_blank" rel="noreferrer" className="ml-2 text-neutral-500 underline">
+                    Voir sur la carte
+                  </a>
+                </>
+              )}
+            </Ligne>
+            <Ligne terme="Activité">
+              {p.code_naf && `${libelleNaf(p.code_naf) ?? ""} (${p.code_naf})`}
+            </Ligne>
+            <Ligne terme="Forme juridique">{libelleForme(reg.nature_juridique)}</Ligne>
+            <Ligne terme="Création">{dateJour(reg.date_creation)}</Ligne>
+            <Ligne terme="Effectif">
+              {reg.tranche_effectif_salarie !== undefined &&
+                `${libelleTranche(reg.tranche_effectif_salarie)}${
+                  reg.annee_tranche_effectif_salarie ? ` (en ${reg.annee_tranche_effectif_salarie})` : ""
+                }`}
+            </Ligne>
+            <Ligne terme="Catégorie">{libelleCategorie(reg.categorie_entreprise)}</Ligne>
+            <Ligne terme="Établissements">
+              {reg.nombre_etablissements_ouverts ? `${reg.nombre_etablissements_ouverts} ouvert(s)` : undefined}
+            </Ligne>
+            <Ligne terme="Chiffre d'affaires">
+              {reg.finances?.ca != null &&
+                `${euros(reg.finances.ca)}${reg.finances.annee ? ` (${reg.finances.annee})` : ""}`}
+            </Ligne>
+            <Ligne terme="Résultat net">
+              {reg.finances?.resultat_net != null &&
+                `${euros(reg.finances.resultat_net)}${reg.finances.annee ? ` (${reg.finances.annee})` : ""}`}
+            </Ligne>
+            <Ligne terme="Label RGE">{reg.est_rge ? "Oui" : undefined}</Ligne>
+          </dl>
+
+          <h3 className="mt-6 font-semibold">Dirigeants</h3>
+          {reg.dirigeants?.length ? (
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {reg.dirigeants.map((d, i) => (
+                <li key={i}>
+                  {d.denomination ?? `${nomPropre(d.prenoms)} ${nomPropre(d.nom)}`}
+                  {d.qualite && <span className="text-neutral-500"> · {d.qualite}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-neutral-500">
+              {reg.est_entrepreneur_individuel
+                ? "Entrepreneur individuel : le dirigeant est la personne elle-même (nom du registre ci-dessus)."
+                : "Aucun dirigeant publié."}
+            </p>
+          )}
+
+          <p className="mt-6 text-xs text-neutral-500">
+            Source : {reg.source ?? "API Recherche d'entreprises"}
+            {reg.date && `, mise à jour le ${dateJour(reg.date)}`}.
+          </p>
+        </section>
+
+        <div className="flex flex-col gap-6">
+          <section className="rounded-2xl border border-neutral-200 p-6">
+            <h2 className="text-lg font-semibold">Contact</h2>
+            <p className="mt-1 text-sm text-neutral-600">
+              Trouvés tout seuls (site de l&apos;entreprise, puis Google Maps à l&apos;étape 14). Tu peux aussi les corriger à la main.
+            </p>
+            {(p.telephone || site) && (
+              <div className="mt-4 flex flex-col gap-1 text-sm">
+                {p.telephone && (
+                  <a href={`tel:${p.telephone}`} className="font-medium underline underline-offset-2">
+                    {telephoneLisible(p.telephone)}
+                  </a>
+                )}
+                {site && (
+                  <a href={urlSite(site)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                    {site}
+                  </a>
+                )}
+              </div>
+            )}
+            <FormulaireContact
+              key={`${p.telephone ?? ""}|${site}`}
+              prospectId={p.id}
+              telephone={telephoneLisible(p.telephone)}
+              site={site}
+            />
+            {(saisie.telephone || saisie.site || telTrouve) && (
+              <ul className="mt-3 text-xs text-neutral-500">
+                {saisie.telephone && <li>Téléphone : {origine(saisie.telephone)}</li>}
+                {!saisie.telephone && telTrouve && telTrouve.valeur === p.telephone && (
+                  <li>Téléphone : {origine(telTrouve)}</li>
+                )}
+                {saisie.site && <li>Site : {origine(saisie.site)}</li>}
+              </ul>
+            )}
+            {jumeaux && jumeaux.length > 0 && (
+              <div className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                Même téléphone ou même site que :
+                <ul className="mt-1">
+                  {jumeaux.map((j) => (
+                    <li key={j.id}>
+                      <Link href={`/prospects/${j.id}`} className="font-medium underline">
+                        {j.nom}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          <BlocSite prospectId={p.id} domaine={p.domaine} site={donnees.site} tache={tacheSite} />
+
+          <section className="rounded-2xl border border-neutral-200 p-6">
+            <h2 className="text-lg font-semibold">Trouvée par</h2>
+            {recherches.length ? (
+              <ul className="mt-3 flex flex-col gap-2 text-sm">
+                {recherches.map(({ r, nouveau }) => (
+                  <li key={r.id}>
+                    <Link href={`/recherches/${r.id}`} className="font-medium underline-offset-2 hover:underline">
+                      {r.metier} à {r.ville}
+                    </Link>
+                    <span className="block text-xs text-neutral-500">
+                      {r.rayon_km ? `${r.rayon_km} km autour · ` : ""}
+                      {dateCourte(r.cree_le)}
+                      {r.auteur_email && ` · ${r.auteur_email.split("@")[0]}`}
+                      {nouveau && " · première découverte"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-neutral-500">Aucune recherche.</p>
+            )}
+            <p className="mt-4 text-xs text-neutral-500">Fiche créée le {dateCourte(p.cree_le)}.</p>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function origine(s: Saisie) {
+  return `${s.source}${s.par ? ` par ${s.par.split("@")[0]}` : ""}, le ${dateCourte(s.date)}`;
+}
+
+function Ligne({ terme, children }: { terme: string; children: React.ReactNode }) {
+  const vide = children === undefined || children === null || children === false || children === "";
+  return (
+    <>
+      <dt className="text-neutral-500">{terme}</dt>
+      <dd>{vide ? <span className="text-neutral-400">—</span> : children}</dd>
+    </>
+  );
+}

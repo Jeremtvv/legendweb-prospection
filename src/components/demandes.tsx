@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { virementFait } from "@/app/equipe/actions";
+import { virementFait } from "@/app/(app)/equipe/actions";
 import { type Demande, dateFr, eur } from "@/lib/commissions";
 
 // Demandes de versement en attente, côté admins : faire le virement, puis « Virement fait ».

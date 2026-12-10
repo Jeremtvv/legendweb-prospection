@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { alerteFaite } from "@/app/prospects/[id]/actions";
+import { alerteFaite } from "@/app/(app)/prospects/[id]/actions";
 import { monProfil } from "@/lib/profil";
 import { dateCourte, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
