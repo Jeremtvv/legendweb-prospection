@@ -54,7 +54,7 @@ export function MenuPoints({ children, titre = "Plus d'actions" }: { children: R
           style={{ top: pos.top, right: pos.right }}
           className="fixed z-50 w-64 rounded-xl border text-left border-neutral-200 bg-[var(--background)] p-1.5 text-sm shadow-xl"
           // Un clic sur une action referme le menu (le formulaire part quand même).
-          onClick={(e) => (e.target as HTMLElement).closest("button[type=submit]") && setTimeout(() => setPos(null), 0)}
+          onClick={(e) => (e.target as HTMLElement).closest("button[type=submit], a") && setTimeout(() => setPos(null), 0)}
         >
           {children}
         </div>

@@ -38,7 +38,8 @@ export function FormulaireCandidature() {
           {etat.deja
             ? "On a déjà ta candidature avec cet email : pas besoin de la renvoyer."
             : "Ta candidature est bien envoyée."}{" "}
-          On la lit et on revient vers toi par email ou par téléphone si ton profil nous intéresse.
+          On la lit et on te répond : si elle est retenue, on te contacte pour créer ton accès ; sinon, tu reçois un
+          email qui t&apos;explique pourquoi.
         </p>
         <Link href="/" className="mt-6 inline-block text-neutral-600 underline hover:text-neutral-900">
           Revenir à l&apos;accueil

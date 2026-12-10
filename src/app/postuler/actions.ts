@@ -1,6 +1,7 @@
 "use server";
 
 import { DISPONIBILITES, SITUATIONS } from "@/lib/candidatures-libelles";
+import { dateLongue } from "@/lib/candidatures";
 import { createClient } from "@/lib/supabase/server";
 
 export type Valeurs = Record<string, string>;
@@ -49,5 +50,8 @@ export async function postuler(_etat: EtatCandidature, formData: FormData): Prom
   });
   if (error) return erreur("L'envoi n'a pas marché. Vérifie tes réponses et réessaie.");
   if (data === "trop") return erreur("Beaucoup de candidatures arrivent en ce moment. Réessaie dans une heure.");
+  if (typeof data === "string" && data.startsWith("attendre ")) {
+    return erreur(`Ta dernière candidature n'a pas été retenue. Tu pourras repostuler à partir du ${dateLongue(data.slice(9))}.`);
+  }
   return { statut: "envoye", prenom: v.prenom, deja: data === "deja" };
 }

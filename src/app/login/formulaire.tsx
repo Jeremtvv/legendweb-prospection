@@ -28,6 +28,9 @@ function ConnexionMotDePasse({ versLien }: { versLien: () => void }) {
         Mot de passe
         <input name="mot_de_passe" type="password" required autoComplete="current-password" className={CHAMP} />
       </label>
+      <button type="button" onClick={versLien} className="-mt-1 self-end text-sm text-neutral-600 underline hover:text-neutral-900">
+        Mot de passe oublié ?
+      </button>
       <button type="submit" disabled={enCours} className={BOUTON}>
         {enCours ? "Connexion…" : "Se connecter"}
       </button>
@@ -35,7 +38,7 @@ function ConnexionMotDePasse({ versLien }: { versLien: () => void }) {
         <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{etat.message}</p>
       )}
       <button type="button" onClick={versLien} className="text-left text-sm text-neutral-600 underline">
-        Première connexion ou mot de passe oublié
+        Première connexion : choisir mon mot de passe
       </button>
     </form>
   );
@@ -54,7 +57,8 @@ function DemandeLien({ versMotDePasse }: { versMotDePasse: () => void }) {
   return (
     <form action={action} className="mt-6 flex flex-col gap-3">
       <p className="text-sm text-neutral-600">
-        Tu reçois un seul email, avec un lien pour choisir ton mot de passe. Ensuite, plus besoin d&apos;email.
+        Mot de passe oublié ou première connexion : tu reçois un email avec un lien pour choisir ton mot de passe.
+        Ensuite, plus besoin d&apos;email.
       </p>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Email
