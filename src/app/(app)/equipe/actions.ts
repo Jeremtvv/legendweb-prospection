@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-export type EtatAjout = { statut: "vide" } | { statut: "ok"; email: string } | { statut: "erreur"; message: string };
+export type EtatAjout =
+  | { statut: "vide" }
+  | { statut: "ok"; email: string; admin: boolean }
+  | { statut: "erreur"; message: string };
 
 // Ajoute un appelant. La table « equipe » n'accepte que les admins (RLS).
 export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promise<EtatAjout> {
@@ -13,6 +16,10 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   const role = formData.get("role") === "admin" ? "admin" : "appelant";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { statut: "erreur", message: "Adresse email invalide." };
   if (!nom) return { statut: "erreur", message: "Indique son prénom." };
+  // Un admin a accès à tout : il faut avoir retapé son email pour confirmer.
+  if (role === "admin" && String(formData.get("confirmation_admin") ?? "").trim().toLowerCase() !== email) {
+    return { statut: "erreur", message: "Pour ajouter un admin, confirme en retapant exactement son email." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.from("equipe").insert({ email, nom, zone, role });
@@ -23,7 +30,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
     };
   }
   revalidatePath("/equipe");
-  return { statut: "ok", email };
+  return { statut: "ok", email, admin: role === "admin" };
 }
 
 export async function modifierMembre(formData: FormData) {
