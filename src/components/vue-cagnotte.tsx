@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { annulerDemande, enregistrerFacturation } from "@/app/gains/actions";
-import { DemandeVersement } from "@/app/gains/formulaire";
+import { annulerDemande, enregistrerFacturation } from "@/app/(app)/gains/actions";
+import { DemandeVersement } from "@/app/(app)/gains/formulaire";
 import { Gains } from "@/components/gains";
 import { ProgressionBonus } from "@/components/progression-bonus";
 import {

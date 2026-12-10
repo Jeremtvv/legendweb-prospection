@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { seDeconnecter } from "@/app/actions";
-import { LiensLateraux, LiensMobiles, MenuLateral, MenuMobile } from "@/components/liens-menu";
+import { LiensLateraux, LiensMobiles } from "@/components/liens-menu";
 import { nombreARappeler, nombreNonLus } from "@/lib/messages";
 import { monProfil } from "@/lib/profil";
 
@@ -30,7 +30,7 @@ export function Entete() {
           <Marque />
         </div>
         <div className="mt-8 flex-1 overflow-y-auto">
-          <Suspense fallback={<MenuLateral chemin="" admin={false} />}>
+          <Suspense fallback={<MenuAttente />}>
             <MenuGauche />
           </Suspense>
         </div>
@@ -49,11 +49,22 @@ export function Entete() {
             </button>
           </form>
         </div>
-        <Suspense fallback={<MenuMobile chemin="" admin={false} />}>
+        <Suspense fallback={<div className="h-8" />}>
           <MenuHaut />
         </Suspense>
       </header>
     </>
+  );
+}
+
+// Pendant le tout premier chargement : des emplacements vides, jamais les liens d'un autre rôle.
+function MenuAttente() {
+  return (
+    <div className="flex flex-col gap-3 px-3" aria-hidden>
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="h-4 w-32 animate-pulse rounded bg-neutral-100" />
+      ))}
+    </div>
   );
 }
 

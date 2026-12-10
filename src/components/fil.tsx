@@ -1,4 +1,4 @@
-import { NouveauMessage } from "@/app/messages/formulaire";
+import { NouveauMessage } from "@/app/(app)/messages/formulaire";
 import type { Message } from "@/lib/messages";
 import { dateCourte } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
