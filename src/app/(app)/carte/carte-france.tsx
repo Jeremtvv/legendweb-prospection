@@ -118,11 +118,14 @@ export function CarteFrance({ points, zones, communes, departements, libelles }:
     });
     // Les liens dans les fenêtres de la carte : « Zoomer ici » et « Ouvrir la fiche ».
     const clic = (e: MouseEvent) => {
-      const lien = (e.target as HTMLElement).closest("a[data-zoom], a[data-fiche]") as HTMLAnchorElement | null;
+      const lien = (e.target as HTMLElement).closest("a[data-zoom], a[data-fiche], a[data-detail]") as HTMLAnchorElement | null;
       if (!lien) return;
       e.preventDefault();
       if (lien.dataset.fiche) router.push(`/prospects/${lien.dataset.fiche}`);
-      else {
+      else if (lien.dataset.detail) {
+        carte.current?.closePopup();
+        document.getElementById(`zone-${lien.dataset.detail}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
         const [lat, lng] = lien.dataset.zoom!.split(",").map(Number);
         carte.current?.closePopup();
         carte.current?.flyTo([lat, lng], DETAIL);
@@ -168,24 +171,19 @@ export function CarteFrance({ points, zones, communes, departements, libelles }:
     // Les communes déjà recherchées, en rouge, avec ce qui y a été cherché.
     if (voirZones) {
       for (const z of zonesFiltrees) {
-        const parMetier = new Map<string, { fois: number; trouves: number; le: string }>();
-        for (const r of z.recherches) {
-          const m = parMetier.get(r.metier) ?? { fois: 0, trouves: 0, le: r.le };
-          m.fois++;
-          m.trouves = Math.max(m.trouves, r.trouves);
-          parMetier.set(r.metier, m);
-        }
+        // Fenêtre courte : le détail par métier est dans le résumé sous la carte.
+        const nbMetiers = new Set(z.recherches.map((r) => r.metier)).size;
         const html =
-          `<b>${esc(z.nom)}</b> · déjà recherchée<br>` +
-          [...parMetier.entries()]
-            .map(([m, v]) => `${esc(m)} : ${pluriel(v.trouves, "trouvée")}${v.fois > 1 ? ` (${v.fois} fois)` : ""}, le ${esc(v.le)}`)
-            .join("<br>");
+          `<b>${esc(z.nom)}</b> · déjà recherchée<br>${pluriel(z.recherches.length, "recherche")}, ${pluriel(nbMetiers, "métier")}` +
+          `<br>Dernière le ${esc(z.recherches[0]?.le ?? "")}<br><a href="#" data-detail="${z.code}">Voir le détail</a>`;
         if (z.contour) {
-          L.geoJSON(z.contour as GeoJSON.GeoJsonObject, {
+          // De près, la zone ne réagit plus au clic : seuls les points d'entreprise s'ouvrent.
+          const contour = L.geoJSON(z.contour as GeoJSON.GeoJsonObject, {
+            interactive: zoom < DETAIL,
             style: { color: ROUGE, weight: 2, fillColor: ROUGE, fillOpacity: zoom < 10 ? 0.4 : 0.12 },
-          })
-            .bindPopup(html, { maxWidth: 340 })
-            .addTo(groupeCalques);
+          });
+          if (zoom < DETAIL) contour.bindPopup(html, { maxWidth: 300 });
+          contour.addTo(groupeCalques);
         }
         const rayon = Math.max(...z.recherches.map((r) => r.rayon));
         if (rayon > 0) {
@@ -203,37 +201,34 @@ export function CarteFrance({ points, zones, communes, departements, libelles }:
         if (!c) continue;
         const { parGroupe, contactes, parMetier } = resume(liste);
         const n = liste.length;
-        const taille = Math.round(Math.min(64, 30 + Math.sqrt(n) * 2.5));
+        // Petite bulle, qui grossit à peine avec le nombre (et encore moins de loin).
+        const taille = Math.round(Math.min(zoom < 9 ? 26 : 32, 20 + Math.log2(n + 1) * 1.6));
         const icon = L.divIcon({
           className: "",
           iconSize: [taille, taille],
           html: `<div class="bulle-carte" style="width:${taille}px;height:${taille}px;background:${fondBulle(parGroupe, n)}"><span style="width:${
-            taille - 10
-          }px;height:${taille - 10}px">${n}</span></div>`,
+            taille - 6
+          }px;height:${taille - 6}px;font-size:${taille < 26 ? 10 : 11}px">${n}</span></div>`,
         });
+        // Fenêtre courte : les totaux ; le détail par métier est sous la carte.
         const html =
-          `<b>${esc(c.nom)}</b><br>${pluriel(n, "entreprise")}, ${contactes} contactée${contactes > 1 ? "s" : ""}` +
-          `<div style="margin:6px 0;border-top:1px solid oklch(30% 0 none)"></div>` +
-          parMetier
-            .map(
-              ([m, v]) =>
-                `${esc(m)} : <b>${v.total}</b>${
-                  v.contactes ? ` <span style="color:${GROUPES.en_cours.couleur}">(${v.contactes} contacté${v.contactes > 1 ? "s" : ""})</span>` : ""
-                }`,
-            )
-            .join("<br>") +
-          `<br><a href="#" data-zoom="${c.centre.join(",")}">Zoomer pour voir chaque entreprise</a>`;
-        L.marker(c.centre, { icon, title: `${c.nom} : ${n}` }).bindPopup(html, { maxWidth: 340 }).addTo(groupeCalques);
+          `<b>${esc(c.nom)}</b><br>${pluriel(n, "entreprise")}, ${pluriel(parMetier.length, "métier")}<br>` +
+          `${contactes} contactée${contactes > 1 ? "s" : ""}${parGroupe.clients ? `, ${pluriel(parGroupe.clients, "client")}` : ""}` +
+          `<br><a href="#" data-zoom="${c.centre.join(",")}">Zoomer sur les entreprises</a> · <a href="#" data-detail="${code}">Détail</a>`;
+        L.marker(c.centre, { icon, title: `${c.nom} : ${n}` }).bindPopup(html, { maxWidth: 300 }).addTo(groupeCalques);
       }
     } else {
       for (const p of filtres) {
         L.circleMarker([p.lat, p.lng], {
-          radius: 7,
+          radius: 10,
           color: "#0a0a0a",
-          weight: 1.5,
+          weight: 2,
           fillColor: GROUPES[groupe(p.statut)].couleur,
           fillOpacity: 0.95,
-        })
+          interactive: false,
+        }).addTo(groupeCalques);
+        // Une zone de clic invisible, plus large que le point, pour ne pas devoir viser pile.
+        L.circleMarker([p.lat, p.lng], { radius: 18, stroke: false, fillColor: "#000", fillOpacity: 0.001 })
           .bindPopup(
             `<b>${esc(p.nom)}</b><br>${esc(p.metier)}<br>${esc(libelles[p.statut] ?? p.statut)}<br><a href="/prospects/${
               p.id
@@ -348,7 +343,7 @@ export function CarteFrance({ points, zones, communes, departements, libelles }:
                       .map(({ commune, liste, recherches }) => {
                         const rc = resume(liste);
                         return (
-                          <li key={commune.code} className="border-t border-neutral-100 pt-3 text-sm">
+                          <li key={commune.code} id={`zone-${commune.code}`} className="scroll-mt-28 border-t border-neutral-100 pt-3 text-sm">
                             <div className="flex items-center justify-between gap-3">
                               <span className="font-medium">
                                 {commune.nom}
@@ -369,19 +364,10 @@ export function CarteFrance({ points, zones, communes, departements, libelles }:
                                 Voir sur la carte
                               </button>
                             </div>
-                            <ul className="mt-1 text-neutral-600">
-                              {rc.parMetier.map(([m, v]) => (
-                                <li key={m}>
-                                  {m} : {v.total}
-                                  {v.contactes > 0 && (
-                                    <span style={{ color: GROUPES.en_cours.couleur }}>
-                                      {" "}
-                                      ({v.contactes} contacté{v.contactes > 1 ? "s" : ""})
-                                    </span>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
+                            <p className="mt-1 text-neutral-600">
+                              {pluriel(liste.length, "entreprise")}, {rc.contactes} contactée{rc.contactes > 1 ? "s" : ""}
+                            </p>
+                            <ListeMetiers metiers={rc.parMetier} />
                           </li>
                         );
                       })}
@@ -393,5 +379,32 @@ export function CarteFrance({ points, zones, communes, departements, libelles }:
         </section>
       )}
     </>
+  );
+}
+
+// Les métiers d'une commune : les 5 premiers, le reste replié.
+function ListeMetiers({ metiers }: { metiers: [string, { total: number; contactes: number }][] }) {
+  const ligne = ([m, v]: [string, { total: number; contactes: number }]) => (
+    <li key={m}>
+      {m} : {v.total}
+      {v.contactes > 0 && (
+        <span style={{ color: GROUPES.en_cours.couleur }}>
+          {" "}
+          ({v.contactes} contacté{v.contactes > 1 ? "s" : ""})
+        </span>
+      )}
+    </li>
+  );
+  if (!metiers.length) return null;
+  return (
+    <div className="mt-1 text-neutral-600">
+      <ul>{metiers.slice(0, 5).map(ligne)}</ul>
+      {metiers.length > 5 && (
+        <details>
+          <summary className="cursor-pointer text-neutral-500">Voir les {metiers.length - 5} autres métiers</summary>
+          <ul>{metiers.slice(5).map(ligne)}</ul>
+        </details>
+      )}
+    </div>
   );
 }
