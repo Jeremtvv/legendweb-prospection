@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
 import { COLONNES_DU_JOUR, type LigneDuJour, motif } from "@/lib/appels";
 import { telephoneLisible } from "@/lib/fiche";
 import { nomPropre } from "@/lib/recherches";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
+import { partager, remettreDuJour, retirerDuJour } from "@/app/(app)/liste-partagee/actions";
 
 const MAX = 200;
 
@@ -28,7 +31,8 @@ export default function AppelsPage() {
 async function Liste() {
   await connection();
   const supabase = await createClient();
-  const [{ data, count, error }, { count: sansTel }, { count: parEmail }] = await Promise.all([
+  const admin = (await monProfil())?.role === "admin";
+  const [{ data, count, error }, { count: sansTel }, { count: parEmail }, { data: retires }] = await Promise.all([
     supabase
       .from("liste_du_jour")
       .select(COLONNES_DU_JOUR, { count: "exact" })
@@ -46,6 +50,14 @@ async function Liste() {
       .select("id", { count: "exact", head: true })
       .eq("canal", "email")
       .eq("statut", "pas_de_reponse"),
+    admin
+      ? supabase
+          .from("prospects")
+          .select("id, nom, metier, retire_le")
+          .not("retire_le", "is", null)
+          .order("retire_le", { ascending: false })
+          .limit(100)
+      : Promise.resolve({ data: [] as { id: string; nom: string; metier: string | null; retire_le: string }[] }),
   ]);
 
   if (error) {
@@ -111,6 +123,7 @@ async function Liste() {
                 <th className="py-2 pr-4 font-normal">Ville</th>
                 <th className="py-2 pr-4 font-normal">Téléphone</th>
                 <th className="py-2 font-normal">Pourquoi aujourd&apos;hui</th>
+                {admin && <th className="py-2 font-normal" />}
               </tr>
             </thead>
             <tbody>
@@ -133,6 +146,26 @@ async function Liste() {
                       {motif(l)}
                     </span>
                   </td>
+                  {admin && (
+                    <td className="py-2 text-right">
+                      <MenuPoints>
+                        <form action={partager}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <button type="submit" className={STYLE_ACTION}>
+                            Mettre dans la liste partagée
+                            <span className="block text-xs text-neutral-500">Un appelant pourra la prendre</span>
+                          </button>
+                        </form>
+                        <form action={retirerDuJour}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <button type="submit" className={`${STYLE_ACTION} text-red-700`}>
+                            Retirer de la liste
+                            <span className="block text-xs text-neutral-500">Plus personne ne l&apos;appellera</span>
+                          </button>
+                        </form>
+                      </MenuPoints>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -143,6 +176,31 @@ async function Liste() {
             </p>
           )}
         </div>
+      )}
+
+      {admin && (retires ?? []).length > 0 && (
+        <details className="mt-8 text-sm">
+          <summary className="cursor-pointer text-neutral-600">
+            {retires!.length} entreprise{retires!.length > 1 ? "s" : ""} retirée{retires!.length > 1 ? "s" : ""} de la
+            liste
+          </summary>
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {retires!.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-4 py-2">
+                <Link href={`/prospects/${r.id}`} className="hover:underline">
+                  {r.nom}
+                  <span className="ml-2 text-xs text-neutral-500">{r.metier ?? ""}</span>
+                </Link>
+                <form action={remettreDuJour}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-100">
+                    Remettre dans la liste
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   );

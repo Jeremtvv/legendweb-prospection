@@ -32,6 +32,7 @@ import type { Relais } from "@/lib/relais";
 import { FormulaireContact } from "./contact";
 import { ExportClient } from "./export";
 import { monProfil } from "@/lib/profil";
+import { ActionsAdminProspect } from "@/app/(app)/liste-partagee/actions-prospect";
 import { BlocPitch } from "./pitch";
 import { BlocSite } from "./site";
 
@@ -93,9 +94,10 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   const admin = profil?.role === "admin";
   const r = relais as Relais | null;
   // La conversation d'un prospect se tient avec l'appelant qui le suit.
-  const [{ data: dernierMessage }, { data: alertes }] = await Promise.all([
+  const [{ data: dernierMessage }, { data: alertes }, { data: membres }] = await Promise.all([
     supabase.from("messages").select("appelant_email").eq("prospect_id", id).order("cree_le", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("alertes").select("id, le, note").eq("prospect_id", id).is("faite_le", null).order("le"),
+    admin ? supabase.from("equipe").select("email, nom").order("nom") : Promise.resolve({ data: [] }),
   ]);
   const appelantDuProspect = r?.appelant_email ?? dernierMessage?.appelant_email ?? null;
 
@@ -159,9 +161,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
             {p.code_postal && ` (${p.code_postal})`}
           </p>
         </div>
-        <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm">
-          {STATUTS_PROSPECT[p.statut] ?? p.statut}
-        </span>
+        <div className="flex flex-col items-end gap-2">
+          <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm">
+            {STATUTS_PROSPECT[p.statut] ?? p.statut}
+          </span>
+          {admin && <ActionsAdminProspect p={p} membres={membres ?? []} />}
+        </div>
       </div>
 
       {bloque && (

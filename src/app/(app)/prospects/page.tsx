@@ -9,6 +9,9 @@ import {
   nomPropre,
 } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
+import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
+import { monProfil } from "@/lib/profil";
+import { partager } from "@/app/(app)/liste-partagee/actions";
 
 const PAR_PAGE = 50;
 
@@ -76,11 +79,12 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
   await connection();
   const f = lireFiltres(await searchParams);
   const supabase = await createClient();
+  const admin = (await monProfil())?.role === "admin";
 
   const tri = TRIS[f.tri];
   let requete = supabase
     .from("prospects")
-    .select("id, nom, siren, adresse, code_postal, ville, code_naf, metier, statut, donnees, cree_le", {
+    .select("id, nom, siren, adresse, code_postal, ville, code_naf, metier, statut, donnees, cree_le, partage_le, attribue_a", {
       count: "exact",
     });
   if (f.q) {
@@ -195,6 +199,7 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                   <th className="py-2 pr-4 font-medium">Dirigeant</th>
                   <TriColonne f={f} tri="statut">Statut</TriColonne>
                   <TriColonne f={f} tri="recent">Trouvé le</TriColonne>
+                  {admin && <th className="py-2" />}
                 </tr>
               </thead>
               <tbody>
@@ -247,6 +252,23 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                         </span>
                       </td>
                       <td className="py-2 whitespace-nowrap">{dateCourte(p.cree_le)}</td>
+                      {admin && (
+                        <td className="py-1 pl-2 text-right">
+                          {p.partage_le && !p.attribue_a ? (
+                            <span className="text-xs whitespace-nowrap text-neutral-500">Partagée</span>
+                          ) : (
+                            <MenuPoints>
+                              <form action={partager}>
+                                <input type="hidden" name="id" value={p.id} />
+                                <button type="submit" className={STYLE_ACTION}>
+                                  Mettre dans la liste partagée
+                                  <span className="block text-xs text-neutral-500">Un appelant pourra la prendre</span>
+                                </button>
+                              </form>
+                            </MenuPoints>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
