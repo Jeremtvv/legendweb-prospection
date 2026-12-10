@@ -85,3 +85,61 @@ body {
   :root { color-scheme: light; }
   body { background: #fff !important; padding-left: 0 !important; }
 }
+
+/* La carte : fond OpenStreetMap passé en sombre, bulles et fenêtres aux couleurs du site. */
+.carte-sombre .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+.carte-sombre.leaflet-container {
+  background: #1a1a1a;
+  font: inherit;
+}
+.carte-sombre .leaflet-popup-content-wrapper,
+.carte-sombre .leaflet-popup-tip {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid oklch(30% 0 none);
+}
+.carte-sombre .leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.carte-sombre .leaflet-popup-content a {
+  color: #34d399;
+}
+.carte-sombre .leaflet-control-zoom a,
+.carte-sombre .leaflet-bar a {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: oklch(30% 0 none);
+}
+.carte-sombre .leaflet-control-attribution {
+  background: oklch(14.5% 0 none / 0.75);
+  color: oklch(70% 0 none);
+}
+.carte-sombre .leaflet-control-attribution a {
+  color: oklch(80% 0 none);
+}
+.carte-sombre .leaflet-tooltip {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: oklch(30% 0 none);
+}
+.bulle-carte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px oklch(14.5% 0 none), 0 4px 12px rgb(0 0 0 / 0.5);
+}
+.bulle-carte span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: oklch(14.5% 0 none);
+  color: oklch(97% 0 none);
+  font-weight: 600;
+  font-size: 12px;
+}
