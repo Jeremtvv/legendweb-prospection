@@ -26,7 +26,7 @@ function Action({ action, id, children, danger }: { action: (f: FormData) => Pro
 export function ActionsAdminProspect({ p, membres }: { p: P; membres: Membre[] }) {
   const nom = membres.find((m) => m.email.toLowerCase() === (p.attribue_a ?? "").toLowerCase())?.nom || p.attribue_a;
   const etat = p.retire_le
-    ? `Retirée de la liste du jour le ${dateCourte(p.retire_le)}`
+    ? `Retirée des appels du jour le ${dateCourte(p.retire_le)}`
     : p.attribue_a
       ? `Attribuée à ${nom}${p.attribue_le ? ` le ${dateCourte(p.attribue_le)}` : ""}`
       : p.partage_le
@@ -79,11 +79,11 @@ export function ActionsAdminProspect({ p, membres }: { p: P; membres: Membre[] }
         </form>
         {p.retire_le ? (
           <Action action={remettreDuJour} id={p.id}>
-            Remettre dans la liste du jour
+            Remettre dans les appels du jour
           </Action>
         ) : (
           <Action action={retirerDuJour} id={p.id} danger>
-            Retirer de la liste du jour
+            Retirer des appels du jour
           </Action>
         )}
       </MenuPoints>

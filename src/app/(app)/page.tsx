@@ -158,7 +158,7 @@ async function Contenu() {
           )}
         </Panneau>
 
-        <Panneau titre="Derniers appels" lien={{ href: "/appels", label: "Liste du jour" }}>
+        <Panneau titre="Derniers appels" lien={{ href: "/appels", label: "Appels du jour" }}>
           {derniersAppels.data?.length ? (
             <ul className="divide-y divide-neutral-200">
               {derniersAppels.data.map((a) => {
