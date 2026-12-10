@@ -1,0 +1,267 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
+import { monProfil } from "@/lib/profil";
+import { STATUTS_PROSPECT, dateCourte, libelleTranche, nomPropre } from "@/lib/recherches";
+import { createClient } from "@/lib/supabase/server";
+import { arreterPartage, attribuer, liberer, prendre } from "./actions";
+
+type Ligne = {
+  id: string;
+  nom: string;
+  metier: string | null;
+  ville: string | null;
+  code_postal: string | null;
+  donnees: { registre?: { tranche_effectif_salarie?: string } } | null;
+  partage_le: string | null;
+  statut?: string;
+  attribue_a?: string | null;
+  attribue_le?: string | null;
+};
+type Membre = { email: string; nom: string | null };
+
+export default function ListePartageePage() {
+  return (
+    <div className="flex flex-1 flex-col">
+      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+          <Contenu />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function Contenu() {
+  await connection();
+  const profil = await monProfil();
+  const admin = profil?.role === "admin";
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">{admin ? "Liste partagée" : "À prendre"}</h1>
+      {admin ? <VueAdmin /> : <VueAppelant email={profil?.email ?? ""} />}
+    </>
+  );
+}
+
+// Les appelants : les entreprises libres à prendre, puis celles qu'ils ont prises.
+async function VueAppelant({ email }: { email: string }) {
+  const supabase = await createClient();
+  const [{ data: libres }, { data: miennes }] = await Promise.all([
+    supabase.rpc("liste_partagee"),
+    supabase
+      .from("prospects")
+      .select("id, nom, metier, ville, code_postal, donnees, partage_le, statut, attribue_le")
+      .eq("attribue_a", email.toLowerCase() || "-")
+      .order("attribue_le", { ascending: false })
+      .limit(100),
+  ]);
+  const a = (libres ?? []) as Ligne[];
+  const m = (miennes ?? []) as Ligne[];
+  return (
+    <>
+      <p className="mt-1 text-neutral-600">
+        Des entreprises repérées par Jerem et Kylian. Prends celles que tu veux appeler avec le bouton ⋯ : elles
+        passent dans ta liste du jour, à ton nom.
+      </p>
+      <h2 className="mt-8 text-lg font-semibold">À prendre ({a.length})</h2>
+      {a.length === 0 ? (
+        <p className="mt-2 text-sm text-neutral-500">Rien pour l&apos;instant. Repasse plus tard.</p>
+      ) : (
+        <Tableau
+          lignes={a}
+          fin={(l) => (
+            <MenuPoints>
+              <form action={prendre}>
+                <input type="hidden" name="id" value={l.id} />
+                <button type="submit" className={STYLE_ACTION}>
+                  Me l&apos;attribuer
+                </button>
+              </form>
+            </MenuPoints>
+          )}
+        />
+      )}
+      {m.length > 0 && (
+        <>
+          <h2 className="mt-10 text-lg font-semibold">Celles que tu as prises ({m.length})</h2>
+          <Tableau
+            lignes={m}
+            lien
+            fin={(l) => <span className="text-xs text-neutral-500">{STATUTS_PROSPECT[l.statut ?? ""] ?? l.statut}</span>}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+// Les admins : tout ce qui est dans la liste partagée, libre ou déjà pris.
+async function VueAdmin() {
+  const supabase = await createClient();
+  const [{ data }, { data: equipe }] = await Promise.all([
+    supabase
+      .from("prospects")
+      .select("id, nom, metier, ville, code_postal, donnees, partage_le, statut, attribue_a, attribue_le")
+      .not("partage_le", "is", null)
+      .order("partage_le", { ascending: false })
+      .limit(300),
+    supabase.from("equipe").select("email, nom").order("nom"),
+  ]);
+  const lignes = (data ?? []) as Ligne[];
+  const membres = (equipe ?? []) as Membre[];
+  const nom = (email: string | null | undefined) =>
+    membres.find((x) => x.email.toLowerCase() === (email ?? "").toLowerCase())?.nom || email || "";
+  const libres = lignes.filter((l) => !l.attribue_a);
+  const prises = lignes.filter((l) => l.attribue_a);
+
+  const choixAppelant = (l: Ligne) => (
+    <form action={attribuer} className="flex flex-col gap-2 px-3 py-2">
+      <input type="hidden" name="id" value={l.id} />
+      <label className="text-xs text-neutral-500" htmlFor={`qui-${l.id}`}>
+        Attribuer à
+      </label>
+      <div className="flex gap-2">
+        <select
+          id={`qui-${l.id}`}
+          name="email"
+          defaultValue=""
+          required
+          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-transparent px-2 py-1.5"
+        >
+          <option value="" disabled>
+            Choisir…
+          </option>
+          {membres
+            .filter((x) => x.email.toLowerCase() !== (l.attribue_a ?? "").toLowerCase())
+            .map((x) => (
+              <option key={x.email} value={x.email}>
+                {x.nom || x.email}
+              </option>
+            ))}
+        </select>
+        <button type="submit" className="rounded-lg bg-neutral-900 px-3 py-1.5 font-medium text-white">
+          OK
+        </button>
+      </div>
+    </form>
+  );
+
+  return (
+    <>
+      <p className="mt-1 text-neutral-600">
+        Les entreprises que vous avez repérées. Les appelants se les attribuent eux-mêmes avec le bouton ⋯, ou vous
+        les attribuez à quelqu&apos;un. Seuls les admins voient cette vue complète.
+      </p>
+      <p className="mt-2 text-sm text-neutral-500">
+        Pour en ajouter : bouton ⋯ → « Mettre dans la liste partagée », dans{" "}
+        <Link href="/appels" className="underline">
+          Appels du jour
+        </Link>
+        ,{" "}
+        <Link href="/prospects" className="underline">
+          Prospects
+        </Link>{" "}
+        ou sur la fiche d&apos;une entreprise.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Libres ({libres.length})</h2>
+      {libres.length === 0 ? (
+        <p className="mt-2 text-sm text-neutral-500">Aucune entreprise libre pour l&apos;instant.</p>
+      ) : (
+        <Tableau
+          lignes={libres}
+          lien
+          fin={(l) => (
+            <div className="flex items-center justify-end gap-2">
+              <span className="text-xs whitespace-nowrap text-neutral-500">ajoutée le {dateCourte(l.partage_le!)}</span>
+              <MenuPoints>
+                {choixAppelant(l)}
+                <form action={arreterPartage}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <button type="submit" className={STYLE_ACTION}>
+                    Retirer de la liste partagée
+                  </button>
+                </form>
+              </MenuPoints>
+            </div>
+          )}
+        />
+      )}
+
+      <h2 className="mt-10 text-lg font-semibold">Prises ({prises.length})</h2>
+      {prises.length === 0 ? (
+        <p className="mt-2 text-sm text-neutral-500">Personne n&apos;en a encore pris.</p>
+      ) : (
+        <Tableau
+          lignes={prises}
+          lien
+          fin={(l) => (
+            <div className="flex items-center justify-end gap-2">
+              <span className="text-xs text-neutral-600">
+                <span className="font-medium">{nom(l.attribue_a)}</span>
+                {l.attribue_le && <span className="text-neutral-500"> · {dateCourte(l.attribue_le)}</span>}
+                <span className="block text-neutral-500">{STATUTS_PROSPECT[l.statut ?? ""] ?? l.statut}</span>
+              </span>
+              <MenuPoints>
+                {choixAppelant(l)}
+                <form action={liberer}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <button type="submit" className={STYLE_ACTION}>
+                    Remettre en libre
+                  </button>
+                </form>
+                <form action={arreterPartage}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <button type="submit" className={STYLE_ACTION}>
+                    Retirer de la liste partagée
+                  </button>
+                </form>
+              </MenuPoints>
+            </div>
+          )}
+        />
+      )}
+    </>
+  );
+}
+
+function Tableau({ lignes, fin, lien }: { lignes: Ligne[]; fin: (l: Ligne) => React.ReactNode; lien?: boolean }) {
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-neutral-200 text-neutral-500">
+          <tr>
+            <th className="py-2 pr-4 font-normal">Entreprise</th>
+            <th className="py-2 pr-4 font-normal">Ville</th>
+            <th className="py-2 pr-4 font-normal">Effectif</th>
+            <th className="py-2 font-normal" />
+          </tr>
+        </thead>
+        <tbody>
+          {lignes.map((l) => (
+            <tr key={l.id} className="border-b border-neutral-100">
+              <td className="py-2 pr-4">
+                {lien ? (
+                  <Link href={`/prospects/${l.id}`} className="font-medium hover:underline">
+                    {l.nom}
+                  </Link>
+                ) : (
+                  <span className="font-medium">{l.nom}</span>
+                )}
+                <span className="block text-xs text-neutral-500">{l.metier ?? ""}</span>
+              </td>
+              <td className="py-2 pr-4">
+                {nomPropre(l.ville) || "—"}
+                {l.code_postal && <span className="text-neutral-500"> ({l.code_postal})</span>}
+              </td>
+              <td className="py-2 pr-4 whitespace-nowrap">{libelleTranche(l.donnees?.registre?.tranche_effectif_salarie)}</td>
+              <td className="py-2 text-right">{fin(l)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
