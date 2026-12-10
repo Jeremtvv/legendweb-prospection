@@ -15,7 +15,7 @@ export default function ModeAppelPage(props: PageProps<"/appels/mode">) {
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 p-8">
         <Link href="/appels" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Liste du jour
+          ← Appels du jour
         </Link>
         <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
           <ProspectSuivant searchParams={props.searchParams} />
@@ -71,7 +71,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
           <p className="text-xl font-semibold">C&apos;est fini pour aujourd&apos;hui.</p>
           <p className="mt-2 text-neutral-600">
             {passes.length
-              ? "Tu as fait le tour de la liste. Les prospects passés sont toujours dans la liste du jour."
+              ? "Tu as fait le tour de la liste. Les prospects passés sont toujours dans les appels du jour."
               : "Plus personne à appeler aujourd'hui."}
           </p>
           {passes.length > 0 && (

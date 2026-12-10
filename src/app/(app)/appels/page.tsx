@@ -15,7 +15,7 @@ export default function AppelsPage() {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-8">
-        <h1 className="text-2xl font-semibold">Liste du jour</h1>
+        <h1 className="text-2xl font-semibold">Appels du jour</h1>
         <p className="mt-1 text-neutral-600">
           Les nouveaux prospects, plus les rappels qui tombent aujourd&apos;hui. Tous tes rappels sont rangés à part
           dans <Link href="/a-rappeler" className="underline">À rappeler</Link>.

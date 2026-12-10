@@ -63,7 +63,7 @@ async function VueAppelant({ email }: { email: string }) {
     <>
       <p className="mt-1 text-neutral-600">
         Des entreprises repérées par Jerem et Kylian. Prends celles que tu veux appeler avec le bouton ⋯ : elles
-        passent dans ta liste du jour, à ton nom.
+        passent dans tes appels du jour, à ton nom.
       </p>
       <h2 className="mt-8 text-lg font-semibold">À prendre ({a.length})</h2>
       {a.length === 0 ? (
