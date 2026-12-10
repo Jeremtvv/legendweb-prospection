@@ -13,7 +13,7 @@ export function FormulaireMotDePasse() {
     return (
       <div className="mt-6 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
         Mot de passe enregistré. La prochaine fois, connecte-toi avec ton email et ce mot de passe.{" "}
-        <Link href="/" className="font-medium underline">
+        <Link href="/tableau-de-bord" className="font-medium underline">
           Aller à l&apos;accueil
         </Link>
       </div>

@@ -5,7 +5,7 @@ import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 function revalider(id: string) {
-  for (const p of ["/", "/appels", "/appels/mode", "/liste-partagee", "/prospects", `/prospects/${id}`]) revalidatePath(p);
+  for (const p of ["/tableau-de-bord", "/appels", "/appels/mode", "/liste-partagee", "/prospects", `/prospects/${id}`]) revalidatePath(p);
 }
 
 // Les actions des admins sur un prospect (la base les refuse aussi aux appelants).

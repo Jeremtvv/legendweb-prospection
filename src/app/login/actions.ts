@@ -39,7 +39,7 @@ export async function seConnecter(_etat: EtatConnexion, formData: FormData): Pro
           : `Connexion impossible : ${error.message}`,
     };
   }
-  redirect("/");
+  redirect("/tableau-de-bord");
 }
 
 // Première connexion ou mot de passe oublié : un seul email, qui mène à la page
