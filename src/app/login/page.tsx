@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { FormulaireConnexion } from "./formulaire";
 
@@ -9,7 +10,7 @@ const MESSAGES: Record<string, string> = {
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="flex flex-1 items-center justify-center p-8">
+    <main className="flex flex-1 flex-col items-center justify-center p-8">
       <div className="w-full max-w-md rounded-2xl border border-neutral-200 p-8 shadow-sm">
         <p className="text-sm font-medium text-neutral-500">Legend Web</p>
         <h1 className="mt-1 text-2xl font-semibold">Prospection</h1>
@@ -21,7 +22,16 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <MessageErreur searchParams={searchParams} />
         </Suspense>
         <FormulaireConnexion />
+        <p className="mt-6 border-t border-neutral-200 pt-5 text-sm text-neutral-600">
+          Pas encore de compte ?{" "}
+          <Link href="/postuler" className="font-medium text-[#c3e99f] underline-offset-4 hover:underline">
+            Postuler pour devenir appelant
+          </Link>
+        </p>
       </div>
+      <Link href="/" className="mt-6 text-sm text-neutral-500 hover:text-neutral-900">
+        ← Retour à l&apos;accueil
+      </Link>
     </main>
   );
 }

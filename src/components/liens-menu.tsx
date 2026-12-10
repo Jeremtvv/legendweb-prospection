@@ -5,12 +5,19 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { seDeconnecter } from "@/app/actions";
 
-type Lien = { href: string; label: string; aide?: string; admin?: boolean; appelant?: boolean; badge?: "messages" | "rappels" };
+type Lien = {
+  href: string;
+  label: string;
+  aide?: string;
+  admin?: boolean;
+  appelant?: boolean;
+  badge?: "messages" | "rappels" | "candidatures";
+};
 type Categorie = { titre: string; liens: Lien[] };
 
 // Les pages, rangées par catégorie. Une catégorie à un seul lien devient un lien direct (à son nom).
 const CATEGORIES: Categorie[] = [
-  { titre: "Tableau de bord", liens: [{ href: "/", label: "Tableau de bord" }] },
+  { titre: "Tableau de bord", liens: [{ href: "/tableau-de-bord", label: "Tableau de bord" }] },
   {
     titre: "Appeler",
     liens: [
@@ -43,12 +50,13 @@ const CATEGORIES: Categorie[] = [
     titre: "Gérer",
     liens: [
       { href: "/equipe", label: "Équipe", aide: "Appelants, plans, bonus, versements", admin: true },
+      { href: "/equipe/candidatures", label: "Candidatures", aide: "Les personnes qui veulent devenir appelant", admin: true, badge: "candidatures" },
       { href: "/etat", label: "État du système", aide: "Le programme qui cherche les prospects", admin: true },
     ],
   },
 ];
 
-type Props = { admin: boolean; nonLus: number; aRappeler: number; email: string; detail?: string };
+type Props = { admin: boolean; nonLus: number; aRappeler: number; candidatures?: number; email: string; detail?: string };
 
 function visibles(admin: boolean) {
   return CATEGORIES.map((c) => ({ ...c, liens: c.liens.filter((l) => (admin ? !l.appelant : !l.admin)) })).filter(
@@ -72,7 +80,8 @@ export function BarreHaut(props: Props) {
   const [mobile, setMobile] = useState(false);
   const barre = useRef<HTMLDivElement>(null);
   const categories = visibles(props.admin);
-  const compte = (l: Lien) => (l.badge === "messages" ? props.nonLus : l.badge === "rappels" ? props.aRappeler : 0);
+  const compte = (l: Lien) =>
+    l.badge === "messages" ? props.nonLus : l.badge === "rappels" ? props.aRappeler : l.badge === "candidatures" ? (props.candidatures ?? 0) : 0;
 
   // On ferme les menus quand on change de page, ou qu'on clique ailleurs / appuie sur Échap.
   const [cheminVu, setCheminVu] = useState(chemin);
@@ -241,7 +250,7 @@ function Compte({ email, detail, ouvert, basculer }: Props & { ouvert: boolean; 
   );
 }
 
-function Marque() {
+export function Marque() {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}

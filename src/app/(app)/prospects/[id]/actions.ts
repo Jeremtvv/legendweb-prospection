@@ -151,5 +151,5 @@ export async function alerteFaite(formData: FormData) {
     .maybeSingle();
   if (data) revalidatePath(`/prospects/${data.prospect_id}`);
   revalidatePath("/appels");
-  revalidatePath("/");
+  revalidatePath("/tableau-de-bord");
 }

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { BarreHaut } from "@/components/liens-menu";
 import { nombreARappeler, nombreNonLus } from "@/lib/messages";
 import { monProfil } from "@/lib/profil";
+import { nombreCandidatures } from "@/lib/candidatures";
 
 // La barre de navigation du haut, avec les catégories en menus déroulants.
 export function Entete() {
@@ -19,13 +20,18 @@ export function Entete() {
 async function Barre() {
   await connection();
   const profil = await monProfil();
-  const [nonLus, aRappeler] = await Promise.all([nombreNonLus(), nombreARappeler()]);
   const admin = profil?.role === "admin";
+  const [nonLus, aRappeler, candidatures] = await Promise.all([
+    nombreNonLus(),
+    nombreARappeler(),
+    admin ? nombreCandidatures() : 0,
+  ]);
   return (
     <BarreHaut
       admin={admin}
       nonLus={nonLus}
       aRappeler={aRappeler}
+      candidatures={candidatures}
       email={profil?.email ?? ""}
       detail={admin ? "Admin" : `Appelant${profil?.zone ? ` · ${profil.zone}` : ""}`}
     />

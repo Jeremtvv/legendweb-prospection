@@ -23,6 +23,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?erreur=refuse`);
   }
   // Première connexion ou mot de passe oublié : on va choisir le mot de passe.
-  const suite = searchParams.get("suite") === "mot-de-passe" ? "/mot-de-passe" : "/";
+  const suite = searchParams.get("suite") === "mot-de-passe" ? "/mot-de-passe" : "/tableau-de-bord";
   return NextResponse.redirect(`${origin}${suite}`);
 }

@@ -1,16 +1,17 @@
 // Rafraîchit la session à chaque requête et protège les pages :
 // sans session valide d'une adresse autorisée, retour à /login.
+// L'accueil (/) et la page pour postuler sont ouverts à tous.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { estAutorise, supabaseEnv } from "@/lib/env";
 import { PAGES_ADMIN } from "@/lib/pages-admin";
 
-const PAGES_PUBLIQUES = ["/login", "/auth/"];
+const PAGES_PUBLIQUES = ["/login", "/auth/", "/postuler"];
 
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const publique = PAGES_PUBLIQUES.some((p) => pathname.startsWith(p));
+  const publique = pathname === "/" || PAGES_PUBLIQUES.some((p) => pathname.startsWith(p));
 
   const { url, key } = supabaseEnv();
   if (!url || !key) {
@@ -51,7 +52,7 @@ export async function updateSession(request: NextRequest) {
       const { data: estAdmin } = await supabase.rpc("est_admin");
       if (!estAdmin) {
         const url = request.nextUrl.clone();
-        url.pathname = "/";
+        url.pathname = "/tableau-de-bord";
         url.search = "";
         return NextResponse.redirect(url);
       }
