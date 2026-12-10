@@ -62,18 +62,18 @@ export const GUIDES: Guide[] = [
         blocs: [
           {
             texte:
-              "Legend Web est un abonnement qui surveille le site du client, trouve ce qui bloque, corrige ce qu'il peut tout seul et mesure les progrès sur Google et dans les IA. Le client n'a rien à installer.",
+              "Legend Web est un abonnement qui aide les entreprises à se faire trouver sur internet : sur Google et Google Maps (le SEO) et dans les réponses des IA comme ChatGPT ou Gemini (le GEO). Le client voit où il apparaît et comment sa visibilité progresse.",
           },
           {
             liste: [
-              "Essentiel, 79 € HT par mois : 1 site analysé chaque semaine, fiche Google suivie avec alerte à chaque nouvel avis, corrections en un clic, rapport mensuel.",
+              "Essentiel, 79 € HT par mois : 1 site suivi chaque semaine, fiche Google suivie avec alerte à chaque nouvel avis, rapport mensuel.",
               "Pro, 199 € HT par mois : tout Essentiel pour 3 sites, plus la position sur Google Maps et la visibilité dans les IA.",
               "Agence, 490 € HT par mois : pour 10 sites, à la marque de l'agence. Plutôt pour les agences web.",
             ],
           },
           {
             encadre:
-              "Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
+              "Legend Web ne refait pas et ne répare pas les sites : il travaille la visibilité de l'entreprise. Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
           },
         ],
       },
@@ -121,7 +121,7 @@ export const GUIDES: Guide[] = [
         blocs: [
           {
             texte:
-              "Ouvre la fiche du prospect et clique « Préparer le pitch ». Lis les constats : vitesse du site, fiche Google, ce qui manque. Tu appelles avec un vrai sujet, pas avec un discours tout fait.",
+              "Ouvre la fiche du prospect et clique « Préparer le pitch ». Lis les constats : fiche Google, avis, ce qui empêche Google ou les IA de bien lire le site. Tu appelles avec un vrai sujet, pas avec un discours tout fait.",
           },
         ],
       },
@@ -132,8 +132,8 @@ export const GUIDES: Guide[] = [
             liste: [
               "Présente-toi en une phrase et demande à parler au dirigeant.",
               "Donne un constat concret sur son site ou sa fiche Google (tiré du pitch).",
-              "Pose une question : « Vous recevez des demandes par votre site en ce moment ? »",
-              "Propose l'audit gratuit : c'est l'objectif de l'appel, pas la vente.",
+              "Pose une question : « Aujourd'hui, vos nouveaux clients vous trouvent comment ? »",
+              "Propose l'audit gratuit de sa visibilité sur Google et dans les IA : c'est l'objectif de l'appel, pas la vente.",
               "Note le résultat tout de suite dans l'outil, avec un rappel si on te le demande.",
             ],
           },
@@ -149,7 +149,7 @@ export const GUIDES: Guide[] = [
             questions: [
               {
                 q: "« J'ai déjà quelqu'un pour mon site. »",
-                r: "Très bien. L'audit gratuit permet justement de vérifier que tout est en ordre, et vous pourrez le montrer à votre prestataire.",
+                r: "Très bien, on ne touche pas au site. Nous, on aide votre entreprise à être trouvée sur Google et recommandée par les IA. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
               },
               {
                 q: "« Je n'ai pas le temps. »",
@@ -157,7 +157,7 @@ export const GUIDES: Guide[] = [
               },
               {
                 q: "« Envoyez-moi un mail. »",
-                r: "Avec plaisir. Pour vous envoyer quelque chose d'utile : c'est surtout la fiche Google ou le site qui vous intéresse ?",
+                r: "Avec plaisir. Pour vous envoyer quelque chose d'utile : c'est plutôt Google, Google Maps ou les IA comme ChatGPT qui vous intéressent ?",
               },
               {
                 q: "« Ça coûte combien ? »",

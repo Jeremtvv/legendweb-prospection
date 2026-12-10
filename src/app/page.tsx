@@ -47,8 +47,8 @@ function Hero() {
           Fais connaître Legend Web aux entreprises, <span className="text-[#c3e99f]">gagne une commission</span> à chaque client
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-pretty text-neutral-600">
-          Tu appelles des entreprises (artisans, commerces, cabinets…), tu leur proposes un audit gratuit de leur site,
-          et tu touches une commission sur chaque client signé, puis chaque mois tant qu&apos;il reste abonné.
+          Tu appelles des entreprises (artisans, commerces, cabinets…), tu leur proposes un audit gratuit de leur
+          visibilité sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois tant qu&apos;il reste abonné.
         </p>
         <div className="mt-9">
           <BoutonsAction centre />
@@ -70,9 +70,18 @@ function Titre({ sur, children }: { sur: string; children: ReactNode }) {
 
 function LegendWeb() {
   const points = [
-    { titre: "Il trouve ce qui freine le site", texte: "Pages en erreur, site lent, fiche Google incomplète, absent des réponses de ChatGPT…" },
-    { titre: "Il corrige, avec l'accord du client", texte: "Le client valide, la correction est appliquée. Il n'a rien à installer." },
-    { titre: "Il vérifie le résultat", texte: "Chaque semaine, sur Google et dans les IA comme ChatGPT et Gemini." },
+    {
+      titre: "Être trouvée sur Google (SEO)",
+      texte: "Remonter dans les résultats et sur Google Maps quand un client cherche son métier dans sa ville.",
+    },
+    {
+      titre: "Être recommandée par les IA (GEO)",
+      texte: "Être citée quand quelqu'un demande conseil à ChatGPT, Gemini ou aux réponses IA de Google.",
+    },
+    {
+      titre: "Suivre sa visibilité",
+      texte: "Le client voit où il apparaît, sur Google comme dans les IA, et comment ça progresse.",
+    },
   ];
   return (
     <section className="border-t border-neutral-200">
@@ -80,13 +89,13 @@ function LegendWeb() {
         <div>
           <Titre sur="Ce que tu vas présenter">Legend Web, c&apos;est quoi ?</Titre>
           <p className="mt-5 text-lg text-neutral-600">
-            Une plateforme qui aide les entreprises à être mieux trouvées sur Google et dans les intelligences
-            artificielles comme ChatGPT.
+            Une plateforme qui aide les entreprises à se faire trouver sur internet : sur Google (le SEO) et dans
+            les réponses des intelligences artificielles comme ChatGPT (le GEO).
           </p>
           <p className="mt-4 text-neutral-600">
             Aujourd&apos;hui, beaucoup de gens cherchent un plombier, un restaurant ou un avocat sur Google, ou le
             demandent directement à ChatGPT. Une entreprise mal référencée perd ces clients sans même le savoir. Legend
-            Web s&apos;en occupe pour elle, chaque semaine.
+            Web ne refait pas son site : il l&apos;aide à être trouvée et recommandée.
           </p>
           <a
             href="https://legendweb.fr/"
@@ -119,11 +128,11 @@ function Etapes() {
   const etapes = [
     {
       titre: "Tu choisis qui appeler",
-      texte: "L'outil te trouve des entreprises par métier et par ville, avec leurs coordonnées et ce qui ne va pas sur leur site.",
+      texte: "L'outil te trouve des entreprises par métier et par ville, avec leurs coordonnées et ce qui les empêche d'être bien trouvées.",
     },
     {
       titre: "Tu appelles",
-      texte: "Tu présentes Legend Web et proposes un audit gratuit du site. Pour chaque entreprise, un pitch sur mesure t'aide à trouver les bons mots.",
+      texte: "Tu présentes Legend Web et proposes un audit gratuit de leur visibilité sur Google et dans les IA. Pour chaque entreprise, un pitch sur mesure t'aide à trouver les bons mots.",
     },
     {
       titre: "On conclut, tu es payé",
@@ -218,11 +227,11 @@ function Conseils() {
   const conseils = [
     {
       titre: "Prépare ton appel",
-      texte: "Avant de composer le numéro, lis la fiche de l'entreprise : son site, sa fiche Google, ce qui ne va pas. Tu appelles avec un vrai sujet.",
+      texte: "Avant de composer le numéro, lis la fiche de l'entreprise : son site, sa fiche Google, ce qui l'empêche d'être bien trouvée. Tu appelles avec un vrai sujet.",
     },
     {
       titre: "Parle de leur entreprise, pas de toi",
-      texte: "Présente-toi en une phrase, puis donne un constat concret : « Votre site met 8 secondes à s'afficher sur mobile. »",
+      texte: "Présente-toi en une phrase, puis donne un constat concret : « Votre site empêche ChatGPT de le lire, donc il ne peut pas vous recommander. »",
     },
     {
       titre: "Vise l'audit gratuit, pas la vente",
