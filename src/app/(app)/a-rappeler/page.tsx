@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { MesAlertes } from "@/components/alertes";
 import { telephoneLisible } from "@/lib/fiche";
@@ -16,7 +17,7 @@ export default function ARappelerPage() {
           Tes rappels promis et les entreprises qui n&apos;ont pas répondu, rangés par date. Aucune obligation : rappelle
           quand ça t&apos;arrange, sans trop attendre pour ne pas perdre un prospect intéressé.
         </p>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu />
         </Suspense>
       </main>

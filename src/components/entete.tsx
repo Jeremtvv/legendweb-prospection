@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { BarreHaut } from "@/components/liens-menu";
+import { BarreHaut, Marque } from "@/components/liens-menu";
 import { nombreARappeler, nombreNonLus } from "@/lib/messages";
 import { monProfil } from "@/lib/profil";
 import { nombreCandidatures } from "@/lib/candidatures";
@@ -9,7 +9,13 @@ import { nombreCandidatures } from "@/lib/candidatures";
 export function Entete() {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
-      <Suspense fallback={<div className="h-20" />}>
+      <Suspense
+        fallback={
+          <div className="mx-auto flex h-20 w-full max-w-7xl items-center px-4 md:px-8">
+            <Marque />
+          </div>
+        }
+      >
         <Barre />
       </Suspense>
     </header>

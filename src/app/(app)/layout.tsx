@@ -1,10 +1,8 @@
-import { Entete } from "@/components/entete";
 
-// Le menu reste en place d'une page à l'autre : il n'est pas recalculé à chaque clic.
+// La barre du haut est dans le layout racine : elle reste en place d'une page à l'autre.
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <Entete />
       {children}
     </>
   );

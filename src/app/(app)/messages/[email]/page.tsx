@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { Fil } from "@/components/fil";
 import { monProfil } from "@/lib/profil";
@@ -14,7 +15,7 @@ export default function ConversationPage(props: PageProps<"/messages/[email]">) 
         <Link href="/messages" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Toutes les conversations
         </Link>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu params={props.params} />
         </Suspense>
       </main>

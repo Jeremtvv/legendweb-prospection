@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { BoutonAppeler, FormulaireAppel } from "@/app/(app)/prospects/[id]/appels";
 import { BlocPitch } from "@/app/(app)/prospects/[id]/pitch";
@@ -17,7 +18,7 @@ export default function ModeAppelPage(props: PageProps<"/appels/mode">) {
         <Link href="/appels" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Appels du jour
         </Link>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <ProspectSuivant searchParams={props.searchParams} />
         </Suspense>
       </main>

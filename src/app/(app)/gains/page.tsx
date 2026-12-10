@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { type Coordonnees, VueCagnotte } from "@/components/vue-cagnotte";
 import { type Contrat, type Demande, type Versement } from "@/lib/commissions";
@@ -14,7 +15,7 @@ export default function GainsPage() {
           Tes commissions s&apos;ajoutent ici. Retire ce que tu veux, quand tu veux : le site prépare ta facture et Legend
           Web te fait le virement.
         </p>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu />
         </Suspense>
       </main>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { Rafraichir } from "@/components/rafraichir";
 import {
@@ -36,7 +37,7 @@ export default function RecherchePage(props: PageProps<"/recherches/[id]">) {
         <Link href="/recherches" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Toutes les recherches
         </Link>
-        <Suspense fallback={<p className="mt-6 text-neutral-500">Chargement…</p>}>
+        <Suspense fallback={<Squelette className="mt-6" />}>
           <Detail params={props.params} searchParams={props.searchParams} />
         </Suspense>
       </main>
