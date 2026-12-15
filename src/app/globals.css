@@ -1,7 +1,10 @@
 @import "tailwindcss";
 
 /* Thème sombre (demande de Jerem, 09/12/2026) : les échelles de couleurs sont inversées,
-   si bien que « clair » devient « foncé » partout sans toucher aux pages. */
+   si bien que « clair » devient « foncé » partout sans toucher aux pages.
+   Couleurs de legendweb.fr (demande de Jerem, 15/12/2026) : la base reste noire, le vert est
+   réservé aux cartes, aux menus, aux boutons et à ce qui se clique. « emerald » est le vert de
+   la marque (700 = #c3e99f), « neutral » des gris à peine teintés de vert. */
 @theme {
   --color-red-50: oklch(25.8% 0.092 26.042);
   --color-red-100: oklch(39.6% 0.141 25.723);
@@ -25,47 +28,52 @@
   --color-green-800: oklch(92.5% 0.084 155.995);
   --color-green-900: oklch(96.2% 0.044 156.743);
   --color-green-950: oklch(98.2% 0.018 155.826);
-  --color-emerald-50: oklch(26.2% 0.051 172.552);
-  --color-emerald-100: oklch(37.8% 0.077 168.94);
-  --color-emerald-200: oklch(43.2% 0.095 166.913);
-  --color-emerald-300: oklch(50.8% 0.118 165.612);
-  --color-emerald-400: oklch(59.6% 0.145 163.225);
-  --color-emerald-500: oklch(69.6% 0.17 162.48);
-  --color-emerald-600: oklch(76.5% 0.177 163.223);
-  --color-emerald-700: oklch(84.5% 0.143 164.978);
-  --color-emerald-800: oklch(90.5% 0.093 164.15);
-  --color-emerald-900: oklch(95% 0.052 163.051);
-  --color-emerald-950: oklch(97.9% 0.021 166.113);
-  --color-amber-50: oklch(27.9% 0.077 45.635);
-  --color-amber-100: oklch(41.4% 0.112 45.904);
-  --color-amber-200: oklch(47.3% 0.137 46.201);
-  --color-amber-300: oklch(55.5% 0.163 48.998);
-  --color-amber-400: oklch(66.6% 0.179 58.318);
-  --color-amber-500: oklch(76.9% 0.188 70.08);
-  --color-amber-600: oklch(82.8% 0.189 84.429);
-  --color-amber-700: oklch(87.9% 0.169 91.605);
-  --color-amber-800: oklch(92.4% 0.12 95.746);
-  --color-amber-900: oklch(96.2% 0.059 95.617);
-  --color-amber-950: oklch(98.7% 0.022 95.277);
-  --color-neutral-50: oklch(20.5% 0 none);
-  --color-neutral-100: oklch(26.9% 0 none);
-  --color-neutral-200: oklch(37.1% 0 none);
-  --color-neutral-300: oklch(43.9% 0 none);
-  --color-neutral-400: oklch(55.6% 0 none);
-  --color-neutral-500: oklch(70.8% 0 none);
-  --color-neutral-600: oklch(87% 0 none);
-  --color-neutral-700: oklch(92.2% 0 none);
-  --color-neutral-800: oklch(97% 0 none);
-  --color-neutral-900: oklch(98.5% 0 none);
-  --color-neutral-950: oklch(100% 0 none);
-  --color-white: oklch(14.5% 0 none);
+  --color-emerald-50: #0e2519;
+  --color-emerald-100: #17402c;
+  --color-emerald-200: #1f5238;
+  --color-emerald-300: #2a6646;
+  --color-emerald-400: #3d8459;
+  --color-emerald-500: #68ac72;
+  --color-emerald-600: #9bd186;
+  --color-emerald-700: #c3e99f;
+  --color-emerald-800: #d5f3b9;
+  --color-emerald-900: #e6f8d6;
+  --color-emerald-950: #f4fcec;
+  --color-amber-50: #231808;
+  --color-amber-100: #4a3110;
+  --color-amber-200: #6b4614;
+  --color-amber-300: #8f5d18;
+  --color-amber-400: #b87420;
+  --color-amber-500: #d98a1e;
+  --color-amber-600: #eba53f;
+  --color-amber-700: #f5c069;
+  --color-amber-800: #f7d59c;
+  --color-amber-900: #fbe7c6;
+  --color-amber-950: #fef6e7;
+  --color-neutral-50: #101914;
+  --color-neutral-100: #1a2820;
+  --color-neutral-200: #26382d;
+  --color-neutral-300: #375041;
+  --color-neutral-400: #66806f;
+  --color-neutral-500: #9aaea1;
+  --color-neutral-600: #c5d1c8;
+  --color-neutral-700: #dde5de;
+  --color-neutral-800: #eff4ec;
+  --color-neutral-900: #f5f9f3;
+  --color-neutral-950: #ffffff;
+  --color-white: #07130e;
   --color-black: oklch(100% 0 none);
 }
 
 :root {
   color-scheme: dark;
-  --background: oklch(14.5% 0 none);
-  --foreground: oklch(97% 0 none);
+  --background: #080c0a;
+  --foreground: #eff4ec;
+  --carte: #0d1913;
+  --menu: #10271b;
+  --menu-bord: #2a6646;
+  --vert: #c3e99f;
+  --vert-clair: #d5f3b9;
 }
 
 @theme inline {
@@ -75,9 +83,76 @@
 }
 
 body {
-  background: var(--background);
+  background: radial-gradient(75rem 36rem at 50% -4rem, rgb(42 102 70 / 0.6), transparent 72%) no-repeat var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+::selection {
+  background: var(--vert);
+  color: #07130e;
+}
+
+/* Les cartes : un fond à peine plus clair que la page. Une classe bg-… posée sur la carte l'emporte. */
+@layer components {
+  .border:is(.rounded-2xl, .rounded-xl):not(input, textarea, select, button) {
+    background-color: var(--carte);
+    background-image: linear-gradient(160deg, rgb(195 233 159 / 0.055), transparent 55%);
+  }
+  /* Carte mise en avant (cagnotte…) : le dégradé vert de legendweb.fr ; carte d'alerte : ambre. */
+  .border.border-emerald-300:is(.rounded-2xl, .rounded-xl):not(input, button) {
+    background-image: linear-gradient(135deg, #1a4430, #0e2018 75%);
+  }
+  .border.border-amber-300:is(.rounded-2xl, .rounded-xl):not(input, button) {
+    background-image: linear-gradient(135deg, rgb(217 138 30 / 0.16), transparent 70%);
+  }
+  main tbody tr {
+    transition: background-color 0.15s;
+  }
+  main tbody tr:hover {
+    background-color: rgb(195 233 159 / 0.05);
+  }
+}
+
+/* Les règles qui suivent sont hors calque exprès : elles passent devant les classes des pages. */
+
+/* Menus déroulants et petites fenêtres : en vert, pour ressortir sur le noir. */
+.border:is(.shadow-xl, .shadow-lg) {
+  background-color: var(--menu);
+  border-color: var(--menu-bord);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+}
+.border:is(.shadow-xl, .shadow-lg) :is(a, button):is(:hover, .bg-neutral-100) {
+  background-color: rgb(195 233 159 / 0.12);
+}
+
+/* Les boutons principaux et les choix cochés, blancs avant : le vert clair de la marque. */
+.bg-neutral-900 {
+  background-color: var(--vert);
+}
+.border-neutral-900 {
+  border-color: var(--vert);
+}
+:is(a, button).bg-neutral-900:hover {
+  background-color: var(--vert-clair);
+}
+
+/* Champs et navigation au clavier : repère vert. */
+:is(input, textarea, select):focus {
+  border-color: var(--vert);
+}
+:is(a, button, summary):focus-visible {
+  outline: 2px solid var(--vert);
+  outline-offset: 2px;
+}
+input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--vert);
+}
+
+/* Les liens soulignés dans les textes. */
+main a.underline {
+  color: var(--vert);
+  text-underline-offset: 4px;
 }
 
 /* Les factures s'impriment sur fond blanc. */
@@ -91,14 +166,14 @@ body {
   filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
 }
 .carte-sombre.leaflet-container {
-  background: #1a1a1a;
+  background: #101914;
   font: inherit;
 }
 .carte-sombre .leaflet-popup-content-wrapper,
 .carte-sombre .leaflet-popup-tip {
-  background: var(--background);
+  background: var(--menu);
   color: var(--foreground);
-  border: 1px solid oklch(30% 0 none);
+  border: 1px solid var(--menu-bord);
 }
 .carte-sombre .leaflet-popup-content {
   margin: 12px 14px;
@@ -106,16 +181,16 @@ body {
   line-height: 1.45;
 }
 .carte-sombre .leaflet-popup-content a {
-  color: #34d399;
+  color: var(--vert);
 }
 .carte-sombre .leaflet-control-zoom a,
 .carte-sombre .leaflet-bar a {
   background: var(--background);
   color: var(--foreground);
-  border-color: oklch(30% 0 none);
+  border-color: var(--menu-bord);
 }
-.carte-sombre .leaflet-control-attribution {
-  background: oklch(14.5% 0 none / 0.75);
+.carte-sombre.leaflet-container .leaflet-control-attribution {
+  background: rgb(8 12 10 / 0.75);
   color: oklch(70% 0 none);
 }
 .carte-sombre .leaflet-control-attribution a {
@@ -124,22 +199,22 @@ body {
 .carte-sombre .leaflet-tooltip {
   background: var(--background);
   color: var(--foreground);
-  border-color: oklch(30% 0 none);
+  border-color: var(--menu-bord);
 }
 .bulle-carte {
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  box-shadow: 0 0 0 2px oklch(14.5% 0 none), 0 4px 12px rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 2px var(--background), 0 4px 12px rgb(0 0 0 / 0.5);
 }
 .bulle-carte span {
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: oklch(14.5% 0 none);
-  color: oklch(97% 0 none);
+  background: var(--background);
+  color: var(--foreground);
   font-weight: 600;
   font-size: 12px;
 }
