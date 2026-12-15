@@ -122,7 +122,10 @@ export function FormulaireCandidature() {
         <input name="accord" type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#c3e99f]" />
         <span>
           J&apos;accepte que Legend Web garde ces informations pour étudier ma candidature. Elles ne servent à rien
-          d&apos;autre et je peux demander leur suppression à tout moment.
+          d&apos;autre et je peux demander leur suppression à tout moment.{" "}
+          <Link href="/confidentialite" target="_blank" className="underline">
+            En savoir plus
+          </Link>
         </span>
       </label>
 

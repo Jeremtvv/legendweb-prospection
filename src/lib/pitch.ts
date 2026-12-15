@@ -1,3 +1,4 @@
+import { avecPrix, lirePrix } from "@/lib/offres";
 import Anthropic from "@anthropic-ai/sdk";
 import { type AnalyseSite, type Registre, dateJour, libelleForme } from "@/lib/fiche";
 import { libelleTranche, nomPropre } from "@/lib/recherches";
@@ -95,8 +96,8 @@ const SYSTEME =
   "qui aide les entreprises à se faire trouver sur internet : référencement sur Google et Google Maps (SEO, SEO local) " +
   "et présence dans les réponses des IA comme ChatGPT et Gemini (GEO), avec un suivi de cette visibilité. " +
   "Legend Web ne refait pas et ne répare pas les sites : ne le propose jamais. Les constats servent à montrer ce qui " +
-  "empêche l'entreprise d'être bien trouvée. Formules : Essentiel 79 € HT " +
-  "par mois (1 site), Pro 199 € HT (3 sites), Agence 490 € HT (10 sites). " +
+  "empêche l'entreprise d'être bien trouvée. Formules : Essentiel {prix:Essentiel} € HT " +
+  "par mois (1 site), Pro {prix:Pro} € HT (3 sites), Agence {prix:Agence} € HT (10 sites). " +
   "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +
   "la présence en ligne). On ne vend pas pendant ce premier appel. " +
   "Règles strictes : n'utilise que les faits fournis, n'invente aucun chiffre, aucun nom, aucune position Google, " +
@@ -156,7 +157,7 @@ export async function ecrirePitch(p: Prospect): Promise<Pitch> {
     r = await client.messages.create({
       model: MODELE_PITCH,
       max_tokens: 4000,
-      system: SYSTEME,
+      system: avecPrix(SYSTEME, await lirePrix()),
       messages: [{ role: "user", content: consigne }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     });

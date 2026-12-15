@@ -3,9 +3,8 @@ import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { ProspectsChauds } from "@/components/prospects-chauds";
-import { type Contrat, type Versement, cagnotte, clientsValides, eur } from "@/lib/commissions";
-import { chargerBonus } from "@/lib/bonus";
-import { ProgressionBonus } from "@/components/progression-bonus";
+import { AccueilAppelant } from "@/components/accueil-appelant";
+import { monProfil } from "@/lib/profil";
 import { STATUTS_PROSPECT, STATUTS_RECHERCHE, dateCourte, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,12 +29,13 @@ function debutDeSemaine() {
 
 async function Contenu() {
   await connection();
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  const email = (auth?.claims?.email as string | undefined) ?? "";
+  const profil = await monProfil();
+  if (!profil) return null;
+  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  if (profil.role !== "admin") return <AccueilAppelant profil={profil} lundi={debutDeSemaine()} date={date} />;
 
-  const [moi, duJour, rappels, semaine, clients, recherches, derniersAppels, mesContrats, mesVersements, mesDemandes] = await Promise.all([
-    supabase.from("equipe").select("nom, role, zone").eq("email", email.toLowerCase()).maybeSingle(),
+  const supabase = await createClient();
+  const [duJour, rappels, semaine, clients, recherches, derniersAppels] = await Promise.all([
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }).eq("rang", 1),
     supabase.from("appels").select("id", { count: "exact", head: true }).gte("cree_le", debutDeSemaine()),
@@ -50,39 +50,17 @@ async function Contenu() {
       .select("id, resultat, cree_le, auteur_email, prospect_id, prospects(nom)")
       .order("cree_le", { ascending: false })
       .limit(5),
-    // RLS : un appelant ne lit que ses contrats et versements (vides pour un admin ici).
-    supabase.from("contrats").select("*, prospects(nom)").ilike("appelant_email", email).order("signe_le", { ascending: false }),
-    supabase.from("versements").select("*").ilike("appelant_email", email),
-    supabase.from("demandes_versement").select("montant, statut").ilike("appelant_email", email),
   ]);
-  const appelant = moi.data?.role !== "admin";
-  const { bonus, paliers } = appelant ? await chargerBonus(email) : { bonus: [], paliers: [] };
-  const maCagnotte = cagnotte(
-    (mesContrats.data ?? []) as Contrat[],
-    (mesVersements.data ?? []) as Versement[],
-    (mesDemandes.data ?? []) as { montant: number; statut: "en_attente" | "payee" | "annulee" }[],
-    bonus,
-  );
-  const valides = clientsValides((mesContrats.data ?? []) as Contrat[]);
-
-  const prenom = (moi.data?.nom as string | undefined)?.split(" ")[0] || email.split("@")[0];
   const aAppeler = duJour.count ?? 0;
-  const admin = moi.data?.role === "admin";
-  const zone = moi.data?.zone as string | null | undefined;
 
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-neutral-500">
-            {new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })}
+            {date}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold">Bonjour {prenom}</h1>
-          {!admin && zone && (
-            <p className="mt-2 inline-block rounded-full border border-emerald-300 px-3 py-1 text-sm text-emerald-800">
-              Ta zone : {zone}
-            </p>
-          )}
+          <h1 className="mt-1 text-2xl font-semibold">Bonjour {profil.nom?.split(" ")[0]}</h1>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -106,32 +84,10 @@ async function Contenu() {
         <Chiffre valeur={aAppeler} label="à appeler aujourd'hui" href="/appels" accent="text-emerald-700" teinte="border-emerald-300 bg-emerald-50" />
         <Chiffre valeur={rappels.count ?? 0} label="à recontacter aujourd'hui" href="/appels" accent="text-amber-700" teinte="border-amber-200 bg-amber-50" />
         <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" accent="text-sky-300" teinte="border-sky-300/30 bg-sky-400/10" />
-        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} accent="text-teal-300" teinte="border-teal-300/30 bg-teal-400/10" href={admin ? "/clients" : undefined} />
+        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} accent="text-teal-300" teinte="border-teal-300/30 bg-teal-400/10" href="/clients" />
       </div>
 
-      <ProspectsChauds admin={admin} />
-
-      {!admin && (
-        <Link
-          href="/gains"
-          className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-300 p-5 hover:bg-neutral-50"
-        >
-          <span>
-            <span className="block text-sm text-neutral-600">Ma cagnotte, disponible maintenant</span>
-            <span className="block text-3xl font-semibold text-emerald-700">{eur(maCagnotte.disponible)}</span>
-            <span className="block text-sm text-neutral-500">
-              {maCagnotte.actifs} client{maCagnotte.actifs > 1 ? "s" : ""} abonné{maCagnotte.actifs > 1 ? "s" : ""} ·{" "}
-              {eur(maCagnotte.acquis)} gagnés au total
-            </span>
-          </span>
-          <span className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white">Retirer</span>
-        </Link>
-      )}
-      {!admin && paliers.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-neutral-200 p-5">
-          <ProgressionBonus valides={valides} paliers={paliers} />
-        </div>
-      )}
+      <ProspectsChauds admin />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Panneau titre="Dernières recherches" lien={{ href: "/recherches", label: "Tout voir" }}>

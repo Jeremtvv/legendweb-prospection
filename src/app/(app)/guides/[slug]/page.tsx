@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { type Bloc, GUIDES, trouverGuide } from "@/lib/guides";
+import { connection } from "next/server";
+import { avecPrix, lirePrix } from "@/lib/offres";
+import { type Bloc, GUIDES, type Guide, trouverGuide } from "@/lib/guides";
 
 export function generateStaticParams() {
   return GUIDES.map((g) => ({ slug: g.slug }));
@@ -23,8 +25,10 @@ export default function GuidePage(props: PageProps<"/guides/[slug]">) {
 }
 
 async function Article({ params }: Pick<PageProps<"/guides/[slug]">, "params">) {
-  const guide = trouverGuide((await params).slug);
-  if (!guide) notFound();
+  const brut = trouverGuide((await params).slug);
+  if (!brut) notFound();
+  await connection();
+  const guide: Guide = JSON.parse(avecPrix(JSON.stringify(brut), await lirePrix()));
   return (
     <>
         <h1 className="mt-4 text-3xl font-semibold">{guide.titre}</h1>

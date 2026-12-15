@@ -11,6 +11,7 @@ import {
   euros,
   libelleCategorie,
   libelleForme,
+  sourceNumero,
   telephoneLisible,
 } from "@/lib/fiche";
 import {
@@ -199,7 +200,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <BoutonAppeler telephone={p.telephone} bloque={bloque} />
         </div>
         <div className="mt-4">
-          <QuiJAppelle domaine={site || null} registre={reg} site={donnees.site} />
+          <QuiJAppelle domaine={site || null} registre={reg} site={donnees.site} numero={sourceNumero(p.telephone, donnees)} />
         </div>
         {!bloque && p.prochain_appel && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600">

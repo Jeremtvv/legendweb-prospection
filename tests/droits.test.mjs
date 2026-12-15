@@ -102,7 +102,7 @@ test("un appelant ne modifie rien directement", async () => {
   await recherche(ANNA, [p]);
   await comme(ANNA, "update prospects set statut = 'client', reserve_jusqu_au = now() + interval '9 years' where id = $1", [p]);
   assert.equal((await fiche(p)).statut, "a_appeler");
-  for (const r of ["client", "conclu", "a_conclure", "perdu"]) await refuse(noter(ANNA, p, r), /admins/);
+  for (const r of ["client", "conclu", "a_conclure", "perdu"]) await refuse(noter(ANNA, p, r), /responsables/);
   await refuse(comme(ANNA, "insert into appels (prospect_id, resultat, auteur_id, auteur_email) values ($1,'refus',$2,$3)", [p, ANNA.id, ANNA.email]));
   await refuse(comme(ANNA, "insert into contrats (prospect_id, appelant_email, plan_nom, commission_premier_mois, commission_mensuelle) values ($1,$2,'x',999,999)", [p, ANNA.email]));
   await comme(ANNA, "update equipe set role = 'admin', zone = null where email = $1", [ANNA.email]);
@@ -220,6 +220,9 @@ test("cagnotte : la base calcule le solde et refuse un montant trop haut", async
   assert.match(numero, /^1234-\d{4}-001$/);
   await refuse(demander(95.01), /au plus 95,00/);
   const [d] = await comme(ANNA, "select * from demandes_versement");
+  assert.equal(d.facture.client_siren, "108 858 622");
+  assert.equal(d.facture.detail.length, 1);
+  assert.equal(Number(d.facture.detail[0].acquis), 195);
   await comme(ANNA, "update demandes_versement set montant = 900, statut = 'payee' where id = $1", [d.id]);
   assert.equal(Number((await sql("select montant from demandes_versement"))[0].montant), 100);
   await comme(BILAL, "select annuler_demande($1)", [d.id]);
@@ -237,4 +240,24 @@ test("une personne hors de l'équipe ne voit et ne fait rien", async () => {
   assert.equal((await comme(INCONNU, "select id from opposition")).length, 0);
   await refuse(noter(INCONNU, p, "refus"), /Accès refusé/);
   await refuse(comme(INCONNU, "select prendre($1)", [p]));
+});
+
+test("accueil : chacun fixe son objectif et coche ses étapes, sans toucher à son rôle", async () => {
+  await comme(ANNA, "select fixer_objectif(30)");
+  await comme(ANNA, "select cocher_demarrage('guide', true)");
+  await refuse(comme(ANNA, "select cocher_demarrage('role', true)"));
+  await refuse(comme(INCONNU, "select fixer_objectif(30)"));
+  const [m] = await sql("select * from equipe where email = $1", [ANNA.email]);
+  assert.deepEqual([m.objectif_semaine, m.demarrage, m.role], [30, { guide: true }, "appelant"]);
+  assert.equal((await sql("select objectif_semaine from equipe where email = $1", [BILAL.email]))[0].objectif_semaine, null);
+});
+
+test("appels du jour : à rang égal, l'entreprise dont le site a un problème passe d'abord", async () => {
+  const [vide, riche] = [await entreprise(), await entreprise()];
+  await recherche(BILAL, [vide, riche]);
+  await sql("update prospects set domaine = 'exemple.fr', donnees = $2 where id = $1", [
+    riche, JSON.stringify({ site: { mobile: false, vitesse: { score_mobile: 32 } }, registre: { date_creation: "2010-01-01", tranche_effectif_salarie: "02" } }),
+  ]);
+  const lignes = await comme(BILAL, "select id, priorite from liste_du_jour where id in ($1, $2) order by rang, priorite desc", [vide, riche]);
+  assert.deepEqual(lignes.map((l) => [l.id, l.priorite]), [[riche, 7], [vide, 0]]);
 });

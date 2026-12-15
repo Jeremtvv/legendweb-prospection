@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatAjout =
@@ -70,7 +71,7 @@ export async function ajouterContrat(formData: FormData) {
   const supabase = await createClient();
   const { data: plan } = await supabase.from("plans").select("*").eq("id", planId).single();
   if (!plan || !prospect) return;
-  await supabase.from("contrats").insert({
+  const { error } = await supabase.from("contrats").insert({
     prospect_id: prospect,
     appelant_email: appelant,
     plan_id: plan.id,
@@ -79,6 +80,7 @@ export async function ajouterContrat(formData: FormData) {
     commission_mensuelle: plan.commission_mensuelle,
     signe_le: dateOuAujourdhui(formData.get("signe_le")),
   });
+  if (error) redirect(`/equipe/${encodeURIComponent(appelant)}?echec=${error.code === "23505" ? "contrat" : "autre"}`);
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
 }
 

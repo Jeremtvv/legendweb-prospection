@@ -42,11 +42,11 @@ function BarreVisiteur({ postuler = true }: { postuler?: boolean }) {
       <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-2 px-4 md:gap-4 md:px-8">
         <Marque />
         <nav className="flex items-center gap-2 md:gap-3">
-          <Link href="/login" className="rounded-lg px-1 py-2 text-sm whitespace-nowrap text-neutral-600 hover:text-neutral-900 md:px-4 md:text-base">
+          <Link href="/login" className="rounded-lg py-2 text-sm whitespace-nowrap text-neutral-600 hover:text-neutral-900 md:px-4 md:text-base">
             Se connecter
           </Link>
           {postuler && (
-            <Link href="/postuler" className={`${BOUTON_PRINCIPAL} px-3 py-2 text-sm md:px-4 md:text-base`}>
+            <Link href="/postuler" className={`${BOUTON_PRINCIPAL} px-3! py-2 text-sm md:px-4! md:text-base`}>
               Postuler
             </Link>
           )}
@@ -107,6 +107,12 @@ export function PiedDePage() {
           </Link>
           <Link href="/login" className="hover:text-neutral-900">
             Se connecter
+          </Link>
+          <Link href="/mentions-legales" className="hover:text-neutral-900">
+            Mentions légales
+          </Link>
+          <Link href="/confidentialite" className="hover:text-neutral-900">
+            Confidentialité
           </Link>
         </nav>
       </div>

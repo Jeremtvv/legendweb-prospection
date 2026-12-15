@@ -1,6 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { eur } from "@/lib/commissions";
+import { prevenirAppelant } from "@/lib/notifications";
+import { nomPropre } from "@/lib/recherches";
 import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,12 +52,22 @@ export async function signerRelais(formData: FormData) {
     .select("id")
     .single();
   // Un client a déjà un contrat en cours : on ne marque rien de plus.
-  if (error || !contrat) return;
+  if (error || !contrat) {
+    redirect(`/a-conclure?echec=${error?.code === "23505" ? "contrat" : "autre"}`);
+  }
   await supabase
     .from("relais")
     .update({ etape: "signe", contrat_id: contrat.id, maj_le: new Date().toISOString() })
     .eq("id", id);
   await supabase.rpc("noter_appel", { prospect_: r.prospect_id, resultat_: "client", note_: `Signé : plan ${plan.nom}` });
+  const { data: p } = await supabase.from("prospects").select("nom").eq("id", r.prospect_id).maybeSingle();
+  const nom = nomPropre(p?.nom) || "Ton prospect";
+  await prevenirAppelant(
+    r.appelant_email,
+    `${nom} a signé !`,
+    `Bravo, ${nom} a signé (${plan.nom}). Ta première commission de ${eur(Number(plan.commission_premier_mois))} arrive dans ta cagnotte 14 jours après la signature.`,
+    "/gains",
+  );
   revalider(r.prospect_id);
   revalidatePath(`/equipe/${encodeURIComponent(r.appelant_email)}`);
 }

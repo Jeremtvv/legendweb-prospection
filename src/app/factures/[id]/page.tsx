@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { type Demande, dateFr, eur } from "@/lib/commissions";
+import { nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonImprimer } from "./imprimer";
 
@@ -48,6 +49,8 @@ async function Facture({ params }: Pick<PageProps<"/factures/[id]">, "params">) 
       <div className="mt-10 text-sm">
         <p style={{ color: "#555" }}>Facturé à</p>
         <p className="font-semibold">{f.client}</p>
+        {f.client_adresse && <p>{f.client_adresse}</p>}
+        {f.client_siren && <p>SIREN : {f.client_siren}</p>}
       </div>
       <table className="mt-10 w-full text-left text-sm">
         <thead>
@@ -66,7 +69,31 @@ async function Facture({ params }: Pick<PageProps<"/factures/[id]">, "params">) 
       <div className="mt-4 flex justify-end">
         <p className="text-lg font-semibold">Total à payer : {eur(f.montant)}</p>
       </div>
+      {f.detail && f.detail.length > 0 && (
+        <div className="mt-8 text-xs" style={{ color: "#444" }}>
+          <p className="font-semibold">
+            Pour information : commissions gagnées depuis le début, au {dateFr(f.date)}, retraits déjà faits compris
+          </p>
+          <ul className="mt-1">
+            {f.detail.map((l, i) => (
+              <li key={i} className="flex justify-between gap-4">
+                <span>
+                  {nomPropre(l.client)} ({l.plan})
+                </span>
+                <span>{eur(Number(l.acquis))}</span>
+              </li>
+            ))}
+            {Number(f.bonus) > 0 && (
+              <li className="flex justify-between gap-4">
+                <span>Bonus</span>
+                <span>{eur(Number(f.bonus))}</span>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
       <div className="mt-10 space-y-1 text-xs" style={{ color: "#444" }}>
+        <p>Nature de l&apos;opération : prestation de services.</p>
         <p>TVA non applicable, article 293 B du CGI.</p>
         <p>Paiement par virement à réception. IBAN : {f.emetteur.iban}</p>
         <p>

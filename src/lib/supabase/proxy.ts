@@ -9,7 +9,7 @@ import { avecDelai, DELAI_OUTIL, DELAI_PUBLIC } from "@/lib/delai";
 import { estAutorise, supabaseEnv } from "@/lib/env";
 import { PAGES_ADMIN } from "@/lib/pages-admin";
 
-const PAGES_PUBLIQUES = ["/login", "/auth/", "/postuler", "/api/reveil"];
+const PAGES_PUBLIQUES = ["/login", "/auth/", "/postuler", "/api/reveil", "/mentions-legales", "/confidentialite"];
 
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;

@@ -123,3 +123,7 @@ export function estSuivie(p: { reserve_a?: string | null; reserve_jusqu_au?: str
 export function ilYaMoinsDe(iso: string, minutes: number) {
   return Date.now() - new Date(iso).getTime() < minutes * 60_000;
 }
+
+export function joursDepuis(iso: string) {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+}

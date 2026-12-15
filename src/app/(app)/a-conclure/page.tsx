@@ -9,25 +9,26 @@ import { Parcours } from "@/components/parcours";
 import type { Plan } from "@/lib/commissions";
 import { telephoneLisible } from "@/lib/fiche";
 import { monProfil } from "@/lib/profil";
-import { dateCourte, nomPropre } from "@/lib/recherches";
+import { dateCourte, joursDepuis, nomPropre } from "@/lib/recherches";
 import type { Relais } from "@/lib/relais";
 import { createClient } from "@/lib/supabase/server";
 import { avancerRelais, signerRelais } from "./actions";
 
-export default function AConclurePage() {
+export default function AConclurePage({ searchParams }: PageProps<"/a-conclure">) {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
         <Suspense fallback={<Squelette className="" />}>
-          <Contenu />
+          <Contenu searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-async function Contenu() {
+async function Contenu({ searchParams }: Pick<PageProps<"/a-conclure">, "searchParams">) {
   await connection();
+  const { echec } = await searchParams;
   const profil = await monProfil();
   const admin = profil?.role === "admin";
   const supabase = await createClient();
@@ -50,6 +51,14 @@ async function Contenu() {
           ? "Les prospects chauds transmis par les appelants. Rappelez-les, puis faites avancer : conclu, puis signé. Le client reste au nom de l'appelant pour sa commission."
           : "Les prospects que tu as transmis. Les responsables les rappellent et concluent ; tu vois ici où ils en sont. Signé, la commission arrive dans ta cagnotte."}
       </p>
+
+      {echec && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+          {echec === "contrat"
+            ? "Cette entreprise a déjà un contrat en cours : rien n'a été enregistré."
+            : "La signature n'a pas pu être enregistrée. Réessaie."}
+        </p>
+      )}
 
       <h2 className="mt-8 font-semibold">En cours ({enCours.length})</h2>
       {enCours.length === 0 && <p className="mt-2 text-sm text-neutral-500">Rien en cours.</p>}
@@ -110,6 +119,11 @@ function Carte({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {admin && r.etape === "a_conclure" && joursDepuis(r.cree_le) >= 1 && (
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs text-amber-900">
+              Attend ton appel depuis {joursDepuis(r.cree_le)} jour{joursDepuis(r.cree_le) > 1 ? "s" : ""}
+            </span>
+          )}
           <Bulle prospectId={r.prospect_id} total={bulle?.total ?? 0} nonLus={bulle?.nonLus ?? 0} />
           <Parcours etape={r.etape} />
         </div>

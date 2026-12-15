@@ -114,6 +114,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
                 key={c.id}
                 c={c}
                 refuser={params.refuser === c.id}
+                ajouter={params.ajouter === c.id}
                 manque={params.manque === "1"}
                 origine={origine}
                 branche={branche}
@@ -141,9 +142,9 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
   );
 }
 
-type PropsCarte = { c: Candidature; refuser: boolean; manque: boolean; origine: string; branche: boolean };
+type PropsCarte = { c: Candidature; refuser: boolean; ajouter: boolean; manque: boolean; origine: string; branche: boolean };
 
-function Carte({ c, refuser, manque, origine, branche }: PropsCarte) {
+function Carte({ c, refuser, ajouter, manque, origine, branche }: PropsCarte) {
   // « Refuser » passe par un petit formulaire (motif et délai), pas par un simple clic.
   const autres = Object.keys(STATUTS_CANDIDATURE).filter((s) => s !== c.statut && s !== "refusee");
   const verbe: Record<string, string> = {
@@ -168,12 +169,9 @@ function Carte({ c, refuser, manque, origine, branche }: PropsCarte) {
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${PILULE[c.statut] ?? ""}`}>{STATUTS_CANDIDATURE[c.statut]}</span>
           <MenuPoints>
             {c.statut !== "retenue" && (
-              <form action={ajouterALEquipe}>
-                <input type="hidden" name="id" value={c.id} />
-                <BoutonConfirme question={`Ajouter ${c.prenom} ${c.nom} à l'équipe comme appelant ? Il ou elle pourra se connecter à l'outil.`}>
-                  Ajouter à l&apos;équipe (appelant)
-                </BoutonConfirme>
-              </form>
+              <Link href={`/equipe/candidatures?ajouter=${c.id}#c-${c.id}`} className={STYLE_ACTION}>
+                Ajouter à l&apos;équipe (appelant)…
+              </Link>
             )}
             {c.statut !== "refusee" && (
               <Link href={`/equipe/candidatures?refuser=${c.id}#c-${c.id}`} className={STYLE_ACTION}>
@@ -216,6 +214,7 @@ function Carte({ c, refuser, manque, origine, branche }: PropsCarte) {
       {c.experience && <Texte titre="Expérience">{c.experience}</Texte>}
       <Texte titre="Pourquoi ça l'intéresse">{c.motivation}</Texte>
       {c.statut === "refusee" && <InfosRefus c={c} origine={origine} branche={branche} />}
+      {ajouter && c.statut !== "retenue" && <FormulaireAjout c={c} />}
       {refuser && c.statut !== "refusee" && <FormulaireRefus c={c} manque={manque} branche={branche} />}
     </li>
   );
@@ -240,6 +239,31 @@ function Texte({ titre, children }: { titre: string; children: string }) {
 }
 
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm font-normal";
+
+function FormulaireAjout({ c }: { c: Candidature }) {
+  return (
+    <form action={ajouterALEquipe} className="mt-5 flex flex-col gap-3 rounded-xl border border-emerald-300 p-4">
+      <input type="hidden" name="id" value={c.id} />
+      <p className="font-medium">Ajouter {c.prenom} à l&apos;équipe comme appelant</p>
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Sa zone
+        <input name="zone" defaultValue={c.ville} placeholder="Bordeaux, Mérignac ou Gironde" className={CHAMP} />
+        <span className="font-normal text-neutral-500">
+          Des villes ou des départements, séparés par des virgules. Ses recherches se limitent à cette zone. Vide :
+          toute la France.
+        </span>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+          Ajouter à l&apos;équipe
+        </button>
+        <Link href="/equipe/candidatures" className="rounded-lg border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-50">
+          Annuler
+        </Link>
+      </div>
+    </form>
+  );
+}
 
 function FormulaireRefus({ c, manque, branche }: { c: Candidature; manque: boolean; branche: boolean }) {
   return (
