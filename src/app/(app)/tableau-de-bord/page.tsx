@@ -103,10 +103,10 @@ async function Contenu() {
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Chiffre valeur={aAppeler} label="à appeler aujourd'hui" href="/appels" accent="text-emerald-700" />
-        <Chiffre valeur={rappels.count ?? 0} label="rappels promis" href="/appels" accent="text-amber-700" />
-        <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" />
-        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} href={admin ? "/clients" : undefined} />
+        <Chiffre valeur={aAppeler} label="à appeler aujourd'hui" href="/appels" accent="text-emerald-700" teinte="border-emerald-300 bg-emerald-50" />
+        <Chiffre valeur={rappels.count ?? 0} label="rappels promis" href="/appels" accent="text-amber-700" teinte="border-amber-200 bg-amber-50" />
+        <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" accent="text-sky-300" teinte="border-sky-300/30 bg-sky-400/10" />
+        <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} accent="text-teal-300" teinte="border-teal-300/30 bg-teal-400/10" href={admin ? "/clients" : undefined} />
       </div>
 
       {!admin && (
@@ -193,16 +193,18 @@ async function Contenu() {
   );
 }
 
-function Chiffre({ valeur, label, href, accent }: { valeur: number; label: string; href?: string; accent?: string }) {
+type PropsChiffre = { valeur: number; label: string; href?: string; accent?: string; teinte?: string };
+
+function Chiffre({ valeur, label, href, accent, teinte = "border-neutral-200" }: PropsChiffre) {
   const contenu = (
     <>
       <p className={`text-3xl font-semibold ${accent ?? ""}`}>{valeur}</p>
       <p className="mt-1 text-sm text-neutral-600">{label}</p>
     </>
   );
-  const classe = "block rounded-2xl border border-neutral-200 p-5";
+  const classe = `block rounded-2xl border p-5 ${teinte}`;
   return href ? (
-    <Link href={href} className={`${classe} hover:bg-neutral-50`}>
+    <Link href={href} className={`${classe} transition hover:brightness-125`}>
       {contenu}
     </Link>
   ) : (
