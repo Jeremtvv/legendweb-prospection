@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,9 +11,12 @@ import { createClient } from "@/lib/supabase/server";
 async function aAcces(email: string) {
   if (estAutorise(email)) return true;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("peut_se_connecter", { email_: email });
-  return data === true;
+  const { data, status } = await supabase.rpc("peut_se_connecter", { email_: email });
+  // Base injoignable : ne pas faire croire à un refus, la connexion dira ce qui se passe.
+  return data === true || status === 0 || status >= 500;
 }
+
+const BASE_EN_VEILLE = "La base de données se réveille. Réessaie dans une ou deux minutes.";
 
 export type EtatConnexion =
   | { statut: "vide" }
@@ -37,7 +41,9 @@ export async function seConnecter(_etat: EtatConnexion, formData: FormData): Pro
       message:
         error.code === "invalid_credentials"
           ? "Email ou mot de passe incorrect. Pas encore de mot de passe ? Utilise « Première connexion » ci-dessous."
-          : `Connexion impossible : ${error.message}`,
+          : isAuthRetryableFetchError(error)
+            ? BASE_EN_VEILLE
+            : `Connexion impossible : ${error.message}`,
     };
   }
   // La barre du haut (dans le layout racine) passe au menu de l'outil.
@@ -74,7 +80,9 @@ export async function envoyerLien(_etat: EtatConnexion, formData: FormData): Pro
         ? "Trop d'emails envoyés depuis une heure. Réessaie un peu plus tard."
         : error.code === "email_address_not_authorized"
           ? "Supabase refuse d'envoyer un email à cette adresse (elle doit être membre de l'équipe Supabase tant qu'on n'a pas notre propre service d'envoi)."
-          : `L'envoi du lien a échoué : ${error.message}`;
+          : isAuthRetryableFetchError(error)
+            ? BASE_EN_VEILLE
+            : `L'envoi du lien a échoué : ${error.message}`;
     return { statut: "erreur", message };
   }
 

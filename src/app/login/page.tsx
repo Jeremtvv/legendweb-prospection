@@ -5,6 +5,7 @@ import { FormulaireConnexion } from "./formulaire";
 const MESSAGES: Record<string, string> = {
   refuse: "Cette adresse n'a pas accès à l'outil de prospection.",
   lien: "Ce lien de connexion n'est plus valable. Demande-en un nouveau.",
+  reveil: "La base de données se réveille. Réessaie dans une ou deux minutes.",
   config: "Le site n'est pas encore relié à Supabase (variables manquantes).",
 };
 
