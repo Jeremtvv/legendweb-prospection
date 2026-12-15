@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { ACCUEIL_INDEXABLE, PAGES_INDEXABLES } from "./src/lib/indexation";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -16,8 +17,13 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      // Au lancement seulement : ces pages remplacent le noindex ci-dessus (la dernière règle gagne).
+      ...(ACCUEIL_INDEXABLE
+        ? PAGES_INDEXABLES.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "all" }] }))
+        : []),
     ];
   },
   partialPrefetching: true,
