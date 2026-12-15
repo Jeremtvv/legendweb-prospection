@@ -39,7 +39,7 @@ async function Barre() {
       aRappeler={aRappeler}
       candidatures={candidatures}
       email={profil?.email ?? ""}
-      detail={admin ? "Admin" : `Appelant${profil?.zone ? ` · ${profil.zone}` : ""}`}
+      detail={admin ? "Responsable" : `Appelant${profil?.zone ? ` · ${profil.zone}` : ""}`}
     />
   );
 }

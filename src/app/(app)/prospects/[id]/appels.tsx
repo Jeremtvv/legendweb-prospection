@@ -182,7 +182,7 @@ export function FormulaireAppel({
               {enCours ? "Enregistrement…" : "Enregistrer"}
             </button>
             {choix === "interesse" && !admin && (
-              <span className="text-sm text-neutral-500">Ensuite, tu pourras le transmettre à l&apos;équipe.</span>
+              <span className="text-sm text-neutral-500">Ensuite, tu pourras le transmettre aux responsables.</span>
             )}
           </div>
         </div>

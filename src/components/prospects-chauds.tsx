@@ -45,7 +45,7 @@ export async function ProspectsChauds({ admin }: { admin: boolean }) {
                     href={`/prospects/${l.id}#transmettre`}
                     className="rounded-lg border border-emerald-400 px-3 py-1.5 text-emerald-800 hover:bg-neutral-50"
                   >
-                    Transmettre à l&apos;équipe
+                    Transmettre aux responsables
                   </Link>
                 )}
               </li>

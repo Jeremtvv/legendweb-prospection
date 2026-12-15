@@ -14,7 +14,7 @@ export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: stri
     { statut: "vide" },
   );
   if (etat.statut === "ok") {
-    return <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">Transmis. L&apos;équipe prend la suite, et le prospect reste à ton nom.</p>;
+    return <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">Transmis. Les responsables prennent la suite, et le prospect reste à ton nom.</p>;
   }
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -48,7 +48,7 @@ export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: stri
           disabled={enCours}
           className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
         >
-          {enCours ? "Envoi…" : "Transmettre à l'équipe"}
+          {enCours ? "Envoi…" : "Transmettre aux responsables"}
         </button>
       </div>
       {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}

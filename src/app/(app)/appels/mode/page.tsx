@@ -71,8 +71,8 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
         </h1>
         <p className="mt-1 text-sm text-neutral-600">
           {transmis
-            ? "L'équipe prend la suite. Tu peux suivre où ça en est dans « Mes transmis »."
-            : "Tu peux le transmettre maintenant à l'équipe, qui le rappelle et conclut : il reste à ton nom pour ta commission. Sinon, il t'attend dans « Mes prospects chauds »."}
+            ? "Les responsables prennent la suite. Tu peux suivre où ça en est dans « Mes transmis »."
+            : "Tu peux le transmettre maintenant aux responsables, qui le rappellent et concluent : il reste à ton nom pour ta commission. Sinon, il t'attend dans « Mes prospects chauds »."}
         </p>
         {!transmis && (
           <div className="mt-5">

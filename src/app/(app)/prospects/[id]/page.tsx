@@ -286,9 +286,9 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           className={`mt-6 scroll-mt-28 rounded-2xl border p-6 ${chaud ? "border-emerald-300" : "border-neutral-200"}`}
         >
           <details open={chaud}>
-            <summary className="cursor-pointer text-lg font-semibold">Transmettre à l&apos;équipe</summary>
+            <summary className="cursor-pointer text-lg font-semibold">Transmettre aux responsables</summary>
             <p className="mt-1 text-sm text-neutral-600">
-              Il est vraiment intéressé ? L&apos;équipe le rappelle et conclut, et il reste à ton nom pour ta
+              Il est vraiment intéressé ? Les responsables le rappellent et concluent, et il reste à ton nom pour ta
               commission. Ta note évite de lui faire tout répéter.
             </p>
             <div className="mt-4">

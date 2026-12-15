@@ -12,7 +12,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Je n'ai pas de site. »",
-    r: "Ce n'est pas bloquant pour en parler. Beaucoup de clients regardent d'abord Google Maps et les avis. Aujourd'hui, vous avez une fiche Google ? (Legend Web ne crée pas de site : ne le propose pas. En cas de doute, demande à un admin.)",
+    r: "Ce n'est pas bloquant pour en parler. Beaucoup de clients regardent d'abord Google Maps et les avis. Aujourd'hui, vous avez une fiche Google ? (Legend Web ne crée pas de site : ne le propose pas. En cas de doute, demande à un responsable.)",
   },
   {
     q: "« Je n'ai pas le temps. »",
@@ -95,7 +95,7 @@ export const GUIDE_APPEL: Guide = {
         {
           liste: [
             "Appelle du lundi au vendredi, de 10 h à 13 h et de 14 h à 20 h (heure de Paris). Jamais le week-end ni les jours fériés. En dehors, le bouton d'appel de l'outil est bloqué.",
-            "N'appelle que des entreprises, sur leur numéro professionnel, pour parler de leur activité. Si tu tombes sur le numéro privé d'un particulier, excuse-toi, raccroche et préviens un admin.",
+            "N'appelle que des entreprises, sur leur numéro professionnel, pour parler de leur activité. Si tu tombes sur le numéro privé d'un particulier, excuse-toi, raccroche et préviens un responsable.",
             "Dès le début, dis ton prénom, que tu appelles pour Legend Web, et pourquoi tu appelles.",
             "Appelle avec un numéro visible, jamais en numéro masqué.",
             "Si on te demande d'où vient le numéro, réponds la vérité : regarde la fiche, et si tu ne sais pas, dis que tu te renseignes.",
@@ -308,7 +308,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           texte:
-            "Si on te parle mal, ne réponds pas sur le même ton et ne te justifie pas. Tu as le droit de couper court : « Je vous laisse, bonne journée. » Si on te menace, raccroche et écris à un admin dans Messages.",
+            "Si on te parle mal, ne réponds pas sur le même ton et ne te justifie pas. Tu as le droit de couper court : « Je vous laisse, bonne journée. » Si on te menace, raccroche et écris à un responsable dans Messages.",
         },
       ],
     },
@@ -374,19 +374,19 @@ export const GUIDE_APPEL: Guide = {
         {
           liste: [
             "Recherches : lance une recherche par métier et par ville, dans ta zone.",
-            "À prendre : des entreprises déjà repérées par les admins, que tu peux t'attribuer.",
+            "À prendre : des entreprises déjà repérées par les responsables, que tu peux t'attribuer.",
             "Appels du jour : ta liste, avec les rappels promis en premier. Le mode appel te les présente un par un, avec le pitch.",
             "Résultat de l'appel : écris ta note d'abord, puis choisis ce qui s'est passé. Une erreur de clic ? « Je me suis trompé, annuler », pendant 10 minutes.",
             "Réservation : une entreprise que tu trouves ou que tu appelles est à toi pendant 15 jours, et chaque appel noté relance ces 15 jours. Sans rien faire, elle redevient libre.",
             "Mes prospects chauds : sur ton accueil, tous ceux qui sont intéressés, avec la prochaine date.",
             "À rappeler : tes prospects chauds, tes rappels promis et les entreprises qui n'ont pas répondu.",
-            "Transmettre à l'équipe : proposé juste après « Intéressé », et sur la fiche. Explique pourquoi il est chaud, ce qui s'est dit et ce qui est convenu.",
+            "Transmettre aux responsables : proposé juste après « Intéressé », et sur la fiche. Explique pourquoi il est chaud, ce qui s'est dit et ce qui est convenu.",
             "Mes transmis : pour suivre où en sont tes prospects. Ma cagnotte : pour suivre tes commissions.",
           ],
         },
         {
           texte:
-            "Tu n'as pas à négocier ni à faire signer : dès qu'un prospect est vraiment intéressé, transmets-le. Les admins concluent, et il reste à ton nom pour ta commission.",
+            "Tu n'as pas à négocier ni à faire signer : dès qu'un prospect est vraiment intéressé, transmets-le. Les responsables concluent, et il reste à ton nom pour ta commission.",
         },
         {
           encadre:

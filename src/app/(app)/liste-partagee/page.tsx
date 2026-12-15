@@ -158,7 +158,7 @@ async function VueAdmin() {
     <>
       <p className="mt-1 text-neutral-600">
         Les entreprises que vous avez repérées. Les appelants les prennent eux-mêmes, ou vous les attribuez à
-        quelqu&apos;un. Sans appel noté pendant 15 jours, elles redeviennent libres. Seuls les admins voient cette vue complète.
+        quelqu&apos;un. Sans appel noté pendant 15 jours, elles redeviennent libres. Seuls les responsables voient cette vue complète.
       </p>
       <p className="mt-2 text-sm text-neutral-500">
         Pour en ajouter : bouton ⋯ → « Mettre dans la liste partagée », dans{" "}

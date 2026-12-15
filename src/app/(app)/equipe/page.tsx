@@ -26,7 +26,7 @@ export default function EquipePage() {
           </div>
         </div>
         <p className="mt-1 text-neutral-600">
-          Les admins voient tout. Un appelant ne voit que ses recherches, ses prospects et ses appels.
+          Les responsables voient tout. Un appelant ne voit que ses recherches, ses prospects et ses appels.
         </p>
         <Suspense>
           <Demandes />
@@ -81,7 +81,7 @@ async function Liste() {
                 )}
                 <span className="block text-xs text-neutral-500">{m.email}</span>
               </td>
-              <td className="py-3 pr-4">{m.role === "admin" ? "Admin" : "Appelant"}</td>
+              <td className="py-3 pr-4">{m.role === "admin" ? "Responsable" : "Appelant"}</td>
               <td className="py-3 pr-4">
                 {m.role === "appelant" ? (
                   <form action={modifierMembre} className="flex gap-2">

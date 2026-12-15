@@ -24,7 +24,7 @@ export async function Fil({ appelant, admin, prospect }: { appelant: string; adm
           {prospect
             ? admin
               ? "Pas encore de message sur ce prospect. Pose ta question à l'appelant."
-              : "Une question, une nouvelle (« il m'a dit ça, il faut le rappeler ») ? Écris ici : les admins répondent quand ils peuvent."
+              : "Une question, une nouvelle (« il m'a dit ça, il faut le rappeler ») ? Écris ici : les responsables répondent quand ils peuvent."
             : "Pas encore de message."}
         </p>
       ) : (
@@ -33,7 +33,7 @@ export async function Fil({ appelant, admin, prospect }: { appelant: string; adm
             const moi = m.de_admin === admin;
             return (
               <li key={m.id} className={`flex ${moi ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${moi ? "bg-emerald-900/40" : "border border-neutral-200"}`}>
+                <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${moi ? "bg-emerald-100" : "border border-neutral-200"}`}>
                   <p className="whitespace-pre-line">{m.texte}</p>
                   <p className="mt-1 text-xs text-neutral-500">
                     {m.auteur_email.split("@")[0]} · {dateCourte(m.cree_le)}
