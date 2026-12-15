@@ -24,7 +24,7 @@ const CATEGORIES: Categorie[] = [
       { href: "/appels", label: "Appels du jour", aide: "Les nouveaux prospects et les rappels du jour" },
       { href: "/a-rappeler", label: "À rappeler", aide: "Rappels promis et pas de réponse", badge: "rappels" },
       { href: "/liste-partagee", label: "Liste partagée", aide: "Les entreprises à faire prendre aux appelants", admin: true },
-      { href: "/liste-partagee", label: "À prendre", aide: "Des entreprises repérées par les admins", appelant: true },
+      { href: "/liste-partagee", label: "À prendre", aide: "Des entreprises repérées par les responsables", appelant: true },
       { href: "/a-conclure", label: "À conclure", aide: "Les prospects chauds transmis", admin: true },
       { href: "/a-conclure", label: "Mes transmis", aide: "Où en sont tes prospects chauds", appelant: true },
       { href: "/messages", label: "Messages", aide: "Les conversations par prospect", badge: "messages" },

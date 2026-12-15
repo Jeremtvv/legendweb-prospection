@@ -24,7 +24,7 @@ export async function Fil({ appelant, admin, prospect }: { appelant: string; adm
           {prospect
             ? admin
               ? "Pas encore de message sur ce prospect. Pose ta question à l'appelant."
-              : "Une question, une nouvelle (« il m'a dit ça, il faut le rappeler ») ? Écris ici : les admins répondent quand ils peuvent."
+              : "Une question, une nouvelle (« il m'a dit ça, il faut le rappeler ») ? Écris ici : les responsables répondent quand ils peuvent."
             : "Pas encore de message."}
         </p>
       ) : (

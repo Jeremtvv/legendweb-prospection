@@ -218,7 +218,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
           <p className="mt-4 text-sm text-neutral-600">
             Prospect chaud ?{" "}
             <Link href={`/prospects/${ligne.id}#transmettre`} className="font-medium underline">
-              Transmets-le aux admins depuis sa fiche
+              Transmets-le aux responsables depuis sa fiche
             </Link>
             , ce sont eux qui concluent. Il reste à ton nom pour ta commission.
           </p>

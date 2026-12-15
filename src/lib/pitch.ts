@@ -161,7 +161,7 @@ export async function ecrirePitch(p: Prospect): Promise<Pitch> {
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new PitchImpossible("La préparation de pitch est mal configurée : préviens un admin.");
+    if (e instanceof Anthropic.AuthenticationError) throw new PitchImpossible("La préparation de pitch est mal configurée : préviens un responsable.");
     if (e instanceof Anthropic.RateLimitError) throw new PitchImpossible("Trop de pitchs demandés d'un coup : réessaie dans une minute.");
     if (e instanceof Anthropic.APIError) throw new PitchImpossible(`Le pitch n'a pas pu être préparé (erreur ${e.status ?? "inconnue"}) : réessaie.`);
     throw new PitchImpossible("Service de pitch injoignable : réessaie plus tard.");

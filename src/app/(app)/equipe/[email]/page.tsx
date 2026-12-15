@@ -91,7 +91,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
             Voir ce qu&apos;il voit
           </Link>
           <p className="mt-1 text-sm text-neutral-500">
-            {m.email} · {m.role === "admin" ? "Admin" : "Appelant"}
+            {m.email} · {m.role === "admin" ? "Responsable" : "Appelant"}
             {m.zone ? ` · Zone : ${m.zone}` : ""}
             {!m.actif && " · Désactivé"}
           </p>
