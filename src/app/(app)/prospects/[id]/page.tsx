@@ -273,9 +273,9 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
 
       {!admin && !bloque && p.statut !== "client" && (!r || r.etape === "perdu") && (
         <section id="transmettre" className="mt-6 rounded-2xl border border-neutral-200 p-6">
-          <h2 className="text-lg font-semibold">Transmettre aux admins</h2>
+          <h2 className="text-lg font-semibold">Transmettre aux responsables</h2>
           <p className="mt-1 text-sm text-neutral-600">
-            Prospect chaud ? Ce sont les admins qui concluent, mais il reste à ton nom pour ta commission. Ta note
+            Prospect chaud ? Ce sont les responsables qui concluent, mais il reste à ton nom pour ta commission. Ta note
             leur évite de devoir t&apos;appeler.
           </p>
           <div className="mt-4">

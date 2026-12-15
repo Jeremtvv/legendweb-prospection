@@ -76,7 +76,7 @@ export function FormulaireAjout() {
           }}
         >
           <option value="appelant">Appelant</option>
-          <option value="admin">Admin</option>
+          <option value="admin">Responsable</option>
         </select>
       </label>
       {!confirmer && (
@@ -91,14 +91,14 @@ export function FormulaireAjout() {
 
       {role === "admin" && !confirmer && (
         <p className="text-sm text-red-400 sm:col-span-2 xl:col-span-5">
-          Attention : un admin voit et modifie tout (équipe, commissions, clients, versements). Pour un appelant, laisse
+          Attention : un responsable voit et modifie tout (équipe, commissions, clients, versements). Pour un appelant, laisse
           « Appelant ».
         </p>
       )}
 
       {confirmer && (
         <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-4 text-sm sm:col-span-2 xl:col-span-5">
-          <p className="font-semibold">Es-tu sûr de vouloir ajouter {email.trim() || "cette personne"} en admin ?</p>
+          <p className="font-semibold">Es-tu sûr de vouloir ajouter {email.trim() || "cette personne"} comme responsable ?</p>
           <p className="mt-1 text-neutral-600">
             Elle aura accès à tout : l&apos;équipe, les commissions, les clients et les versements. Pour confirmer,
             retape son email.
@@ -118,7 +118,7 @@ export function FormulaireAjout() {
               disabled={enCours || !memeEmail(retape, email)}
               className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-40"
             >
-              {enCours ? "Ajout…" : "Oui, l'ajouter en admin"}
+              {enCours ? "Ajout…" : "Oui, l'ajouter comme responsable"}
             </button>
             <button
               type="button"
@@ -137,7 +137,7 @@ export function FormulaireAjout() {
       {etat.statut === "erreur" && <p className="text-sm text-red-700 sm:col-span-2 xl:col-span-5">{etat.message}</p>}
       {etat.statut === "ok" && (
         <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 sm:col-span-2 xl:col-span-5">
-          {etat.email} est ajouté{etat.admin ? " en admin" : ""}. Dis-lui d&apos;aller sur le site, de cliquer sur
+          {etat.email} est ajouté{etat.admin ? " comme responsable" : ""}. Dis-lui d&apos;aller sur le site, de cliquer sur
           « Première connexion », de taper son email puis de choisir son mot de passe avec le lien reçu.
         </p>
       )}

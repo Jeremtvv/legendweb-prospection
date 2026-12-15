@@ -48,7 +48,7 @@ async function Contenu() {
       <p className="mt-1 text-neutral-600">
         {admin
           ? "Les prospects chauds transmis par les appelants. Rappelez-les, puis faites avancer : conclu, puis signé. Le client reste au nom de l'appelant pour sa commission."
-          : "Les prospects que tu as transmis. Les admins les rappellent et concluent ; tu vois ici où ils en sont. Signé, la commission arrive dans ta cagnotte."}
+          : "Les prospects que tu as transmis. Les responsables les rappellent et concluent ; tu vois ici où ils en sont. Signé, la commission arrive dans ta cagnotte."}
       </p>
 
       <h2 className="mt-8 font-semibold">En cours ({enCours.length})</h2>

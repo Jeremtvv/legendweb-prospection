@@ -18,7 +18,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   if (!nom) return { statut: "erreur", message: "Indique son prénom." };
   // Un admin a accès à tout : il faut avoir retapé son email pour confirmer.
   if (role === "admin" && String(formData.get("confirmation_admin") ?? "").trim().toLowerCase() !== email) {
-    return { statut: "erreur", message: "Pour ajouter un admin, confirme en retapant exactement son email." };
+    return { statut: "erreur", message: "Pour ajouter un responsable, confirme en retapant exactement son email." };
   }
 
   const supabase = await createClient();
