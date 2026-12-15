@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { BoutonsAction, PiedDePage } from "@/components/entete-public";
+import { ROBOTS_PAGE_PUBLIQUE } from "@/lib/indexation";
 import { estMembreConnecte } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Legend Web — Devenir appelant",
   description: "L'espace des appelants de Legend Web : appelle des entreprises, propose un audit gratuit, touche une commission.",
+  robots: ROBOTS_PAGE_PUBLIQUE,
 };
 
 // L'accueil, ouvert à tous : ce qu'est Legend Web, le rôle d'appelant, et comment postuler.
