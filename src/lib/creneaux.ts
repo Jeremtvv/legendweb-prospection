@@ -94,3 +94,16 @@ export function libelleMoment(d: Date) {
     timeZone: "Europe/Paris",
   }).format(d);
 }
+
+// Le n-ième jour ouvré après aujourd'hui, à l'heure donnée, pour un champ « datetime-local »
+// (heure de Paris) : « 2026-12-17T10:00 ».
+export function jourOuvreDans(n: number, heure = "10:00", depuis = new Date()) {
+  const t = new Date(depuis);
+  let reste = n;
+  while (reste > 0) {
+    t.setTime(t.getTime() + 86_400_000);
+    if (jourOuvre(aParis(t))) reste--;
+  }
+  const m = aParis(t);
+  return `${m.annee}-${String(m.mois).padStart(2, "0")}-${String(m.jour).padStart(2, "0")}T${heure}`;
+}

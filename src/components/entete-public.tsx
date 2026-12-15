@@ -39,14 +39,14 @@ function BarreAttente() {
 function BarreVisiteur({ postuler = true }: { postuler?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-4 px-4 md:px-8">
+      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-2 px-4 md:gap-4 md:px-8">
         <Marque />
         <nav className="flex items-center gap-2 md:gap-3">
-          <Link href="/login" className="rounded-lg px-3 py-2 text-base text-neutral-600 hover:text-neutral-900 md:px-4">
+          <Link href="/login" className="rounded-lg px-1 py-2 text-sm whitespace-nowrap text-neutral-600 hover:text-neutral-900 md:px-4 md:text-base">
             Se connecter
           </Link>
           {postuler && (
-            <Link href="/postuler" className={`${BOUTON_PRINCIPAL} px-4 py-2`}>
+            <Link href="/postuler" className={`${BOUTON_PRINCIPAL} px-3 py-2 text-sm md:px-4 md:text-base`}>
               Postuler
             </Link>
           )}

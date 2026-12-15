@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
-import { MesAlertes } from "@/components/alertes";
+import { ProspectsChauds } from "@/components/prospects-chauds";
 import { type Contrat, type Versement, cagnotte, clientsValides, eur } from "@/lib/commissions";
 import { chargerBonus } from "@/lib/bonus";
 import { ProgressionBonus } from "@/components/progression-bonus";
@@ -104,10 +104,12 @@ async function Contenu() {
 
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Chiffre valeur={aAppeler} label="à appeler aujourd'hui" href="/appels" accent="text-emerald-700" teinte="border-emerald-300 bg-emerald-50" />
-        <Chiffre valeur={rappels.count ?? 0} label="rappels promis" href="/appels" accent="text-amber-700" teinte="border-amber-200 bg-amber-50" />
+        <Chiffre valeur={rappels.count ?? 0} label="à recontacter aujourd'hui" href="/appels" accent="text-amber-700" teinte="border-amber-200 bg-amber-50" />
         <Chiffre valeur={semaine.count ?? 0} label="appels cette semaine" accent="text-sky-300" teinte="border-sky-300/30 bg-sky-400/10" />
         <Chiffre valeur={clients.count ?? 0} label={clients.count === 1 ? "client" : "clients"} accent="text-teal-300" teinte="border-teal-300/30 bg-teal-400/10" href={admin ? "/clients" : undefined} />
       </div>
+
+      <ProspectsChauds admin={admin} />
 
       {!admin && (
         <Link
@@ -130,8 +132,6 @@ async function Contenu() {
           <ProgressionBonus valides={valides} paliers={paliers} />
         </div>
       )}
-
-      <MesAlertes />
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Panneau titre="Dernières recherches" lien={{ href: "/recherches", label: "Tout voir" }}>

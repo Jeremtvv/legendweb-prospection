@@ -4,9 +4,10 @@ import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
 import { monProfil } from "@/lib/profil";
-import { STATUTS_PROSPECT, dateCourte, libelleTranche, nomPropre } from "@/lib/recherches";
+import { STATUTS_PROSPECT, dateCourte, estSuivie, libelleTranche, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
-import { arreterPartage, attribuer, liberer, prendre } from "./actions";
+import { arreterPartage, attribuer, liberer } from "./actions";
+import { FormulairePrendre } from "./prendre";
 
 type Ligne = {
   id: string;
@@ -18,7 +19,8 @@ type Ligne = {
   partage_le: string | null;
   statut?: string;
   attribue_a?: string | null;
-  attribue_le?: string | null;
+  reserve_a?: string | null;
+  reserve_jusqu_au?: string | null;
 };
 type Membre = { email: string; nom: string | null };
 
@@ -53,8 +55,9 @@ async function VueAppelant({ email }: { email: string }) {
     supabase.rpc("liste_partagee"),
     supabase
       .from("prospects")
-      .select("id, nom, metier, ville, code_postal, donnees, partage_le, statut, attribue_le")
+      .select("id, nom, metier, ville, code_postal, donnees, partage_le, statut, reserve_jusqu_au")
       .eq("attribue_a", email.toLowerCase() || "-")
+      .gt("reserve_jusqu_au", new Date().toISOString())
       .order("attribue_le", { ascending: false })
       .limit(100),
   ]);
@@ -63,27 +66,29 @@ async function VueAppelant({ email }: { email: string }) {
   return (
     <>
       <p className="mt-1 text-neutral-600">
-        Des entreprises repérées par Jerem et Kylian. Prends celles que tu veux appeler avec le bouton ⋯ : elles
-        passent dans tes appels du jour, à ton nom.
+        Des entreprises repérées par Jerem et Kylian. Prends celles que tu veux appeler : elles passent dans tes
+        appels du jour, à ton nom, pendant 15 jours. Sans appel noté, elles redeviennent libres.
       </p>
       <h2 className="mt-8 text-lg font-semibold">À prendre ({a.length})</h2>
+      <FormulairePrendre>
       {a.length === 0 ? (
         <p className="mt-2 text-sm text-neutral-500">Rien pour l&apos;instant. Repasse plus tard.</p>
       ) : (
         <Tableau
           lignes={a}
           fin={(l) => (
-            <MenuPoints>
-              <form action={prendre}>
-                <input type="hidden" name="id" value={l.id} />
-                <button type="submit" className={STYLE_ACTION}>
-                  Me l&apos;attribuer
-                </button>
-              </form>
-            </MenuPoints>
+            <button
+              type="submit"
+              name="id"
+              value={l.id}
+              className="rounded-lg bg-emerald-700 px-4 py-1.5 font-medium text-white hover:bg-emerald-800"
+            >
+              Prendre
+            </button>
           )}
         />
       )}
+      </FormulairePrendre>
       {m.length > 0 && (
         <>
           <h2 className="mt-10 text-lg font-semibold">Celles que tu as prises ({m.length})</h2>
@@ -104,7 +109,7 @@ async function VueAdmin() {
   const [{ data }, { data: equipe }] = await Promise.all([
     supabase
       .from("prospects")
-      .select("id, nom, metier, ville, code_postal, donnees, partage_le, statut, attribue_a, attribue_le")
+      .select("id, nom, metier, ville, code_postal, donnees, partage_le, statut, attribue_a, reserve_a, reserve_jusqu_au")
       .not("partage_le", "is", null)
       .order("partage_le", { ascending: false })
       .limit(300),
@@ -114,8 +119,8 @@ async function VueAdmin() {
   const membres = (equipe ?? []) as Membre[];
   const nom = (email: string | null | undefined) =>
     membres.find((x) => x.email.toLowerCase() === (email ?? "").toLowerCase())?.nom || email || "";
-  const libres = lignes.filter((l) => !l.attribue_a);
-  const prises = lignes.filter((l) => l.attribue_a);
+  const libres = lignes.filter((l) => !estSuivie(l));
+  const prises = lignes.filter((l) => estSuivie(l));
 
   const choixAppelant = (l: Ligne) => (
     <form action={attribuer} className="flex flex-col gap-2 px-3 py-2">
@@ -135,7 +140,7 @@ async function VueAdmin() {
             Choisir…
           </option>
           {membres
-            .filter((x) => x.email.toLowerCase() !== (l.attribue_a ?? "").toLowerCase())
+            .filter((x) => x.email.toLowerCase() !== (l.reserve_a ?? "").toLowerCase())
             .map((x) => (
               <option key={x.email} value={x.email}>
                 {x.nom || x.email}
@@ -152,8 +157,8 @@ async function VueAdmin() {
   return (
     <>
       <p className="mt-1 text-neutral-600">
-        Les entreprises que vous avez repérées. Les appelants se les attribuent eux-mêmes avec le bouton ⋯, ou vous
-        les attribuez à quelqu&apos;un. Seuls les responsables voient cette vue complète.
+        Les entreprises que vous avez repérées. Les appelants les prennent eux-mêmes, ou vous les attribuez à
+        quelqu&apos;un. Sans appel noté pendant 15 jours, elles redeviennent libres. Seuls les responsables voient cette vue complète.
       </p>
       <p className="mt-2 text-sm text-neutral-500">
         Pour en ajouter : bouton ⋯ → « Mettre dans la liste partagée », dans{" "}
@@ -201,8 +206,8 @@ async function VueAdmin() {
           fin={(l) => (
             <div className="flex items-center justify-end gap-2">
               <span className="text-xs text-neutral-600">
-                <span className="font-medium">{nom(l.attribue_a)}</span>
-                {l.attribue_le && <span className="text-neutral-500"> · {dateCourte(l.attribue_le)}</span>}
+                <span className="font-medium">{nom(l.reserve_a)}</span>
+                <span className="text-neutral-500"> · jusqu&apos;au {dateCourte(l.reserve_jusqu_au!)}</span>
                 <span className="block text-neutral-500">{STATUTS_PROSPECT[l.statut ?? ""] ?? l.statut}</span>
               </span>
               <MenuPoints>

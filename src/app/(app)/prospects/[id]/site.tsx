@@ -13,7 +13,7 @@ const RESEAUX: Record<string, string> = {
   x: "X (Twitter)",
 };
 
-// Bloc « Site » de la fiche : ce que le worker a lu sur le site de l'entreprise (étape 8).
+// Bloc « Site » de la fiche : ce que l'analyse automatique a lu sur le site de l'entreprise.
 export function BlocSite({
   prospectId,
   domaine,
@@ -42,7 +42,7 @@ export function BlocSite({
       ) : enCours ? (
         <p className="mt-2 text-sm text-neutral-600">
           Analyse en cours{tache?.progression?.etape ? ` : ${tache.progression.etape}` : "…"}
-          {tache?.statut === "en_attente" && " (le worker doit être lancé sur le PC)"}
+          {tache?.statut === "en_attente" && " Elle se fera toute seule."}
         </p>
       ) : !site ? (
         <p className="mt-2 text-sm text-neutral-500">

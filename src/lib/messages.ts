@@ -1,4 +1,5 @@
 import { monProfil } from "@/lib/profil";
+import { STATUTS_CHAUDS } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 
 export type Message = {
@@ -41,28 +42,18 @@ export async function bullesParProspect(ids: string[]) {
   return res;
 }
 
-// Alertes de rappel arrivées à échéance (pas encore faites).
-export async function nombreAlertesDues() {
+// Compteur du menu « À rappeler » : rappels, nouveaux essais et prospects chauds arrivés à échéance.
+// Un admin voit tout : on ne lui compte que les siens et ceux que personne ne suit.
+export async function nombreARappeler() {
   const profil = await monProfil();
   if (!profil) return 0;
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("alertes")
-    .select("id", { count: "exact", head: true })
-    .ilike("email", profil.email)
-    .is("faite_le", null)
-    .lte("le", new Date().toISOString());
-  return count ?? 0;
-}
-
-// Compteur du menu « À rappeler » : rappels et nouveaux essais arrivés à échéance, plus les alertes échues.
-export async function nombreARappeler() {
-  const supabase = await createClient();
-  const { count } = await supabase
+  let q = supabase
     .from("prospects")
     .select("id", { count: "exact", head: true })
-    .in("statut", ["a_rappeler", "pas_de_reponse"])
+    .in("statut", ["a_rappeler", "pas_de_reponse", ...STATUTS_CHAUDS])
     .eq("canal", "telephone")
     .lte("prochain_appel", new Date().toISOString());
-  return (count ?? 0) + (await nombreAlertesDues());
+  if (profil.role === "admin") q = q.or(`reserve_a.is.null,reserve_a.eq."${profil.email}"`);
+  return (await q).count ?? 0;
 }

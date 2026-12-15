@@ -1,34 +1,33 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
+import { ChoixDate } from "@/components/choix-date";
 import { creneauOuvert, libelleMoment, prochainCreneau } from "@/lib/creneaux";
 import { telephoneLisible } from "@/lib/fiche";
-import { STATUTS_PROSPECT } from "@/lib/recherches";
-import { type EtatAppel, noterAppel } from "./actions";
+import { STATUTS_CHAUDS, STATUTS_PROSPECT } from "@/lib/recherches";
+import { type EtatAppel, annulerAppel, noterAppel } from "./actions";
 
 const ETAT_INITIAL: EtatAppel = { statut: "vide" };
 
-// Résultats proposés après un appel, dans l'ordre où on les utilise le plus.
-const BOUTONS: { valeur: string; style: string; admin?: boolean }[] = [
-  { valeur: "pas_de_reponse", style: "border-neutral-300" },
-  { valeur: "a_rappeler", style: "border-neutral-300" },
-  { valeur: "interesse", style: "border-emerald-400 text-emerald-800" },
-  { valeur: "audit_envoye", style: "border-emerald-400 text-emerald-800" },
-  { valeur: "rendez_vous", style: "border-emerald-400 text-emerald-800" },
-  { valeur: "client", style: "border-emerald-600 bg-emerald-50 text-emerald-900", admin: true },
-  { valeur: "refus", style: "border-neutral-300" },
-  { valeur: "hors_cible", style: "border-neutral-300" },
-  { valeur: "ne_plus_contacter", style: "border-red-300 text-red-700" },
+// D'abord ce qui s'est passé, en un mot ; puis le détail seulement s'il en faut un.
+type Choix = "a_rappeler" | "interesse" | "pas_interesse";
+const CHOIX: { cle: Choix; texte: string; style: string }[] = [
+  { cle: "a_rappeler", texte: "À rappeler", style: "border-amber-400 text-amber-800" },
+  { cle: "interesse", texte: "Intéressé", style: "border-emerald-400 text-emerald-800" },
+  { cle: "pas_interesse", texte: "Pas intéressé", style: "border-neutral-300" },
 ];
 
-// Petits conseils bienveillants après certains résultats : aucune obligation, juste un rappel.
-const CONSEILS: Record<string, string> = {
-  a_rappeler:
-    "Choisis le moment qui te va, mais n'attends pas trop pour le rappeler : un prospect intéressé peut vite passer à autre chose. Tu peux aussi te programmer une alerte plus bas.",
-  pas_de_reponse:
-    "Pas de souci, ça arrive souvent. Pense à réessayer un autre jour, l'entreprise était peut-être fermée : il revient tout seul dans tes appels du jour d'ici deux jours ouvrés.",
-};
+const CHAUDS = [
+  { valeur: "interesse", texte: "Intéressé", aide: "Il veut en savoir plus" },
+  { valeur: "audit_envoye", texte: "Audit envoyé", aide: "Il attend ou regarde son audit" },
+  { valeur: "rendez_vous", texte: "Rendez-vous", aide: "Un moment précis est fixé" },
+];
+
+const NEGATIFS = [
+  { valeur: "refus", texte: "Refus", aide: "Il n'est pas intéressé" },
+  { valeur: "hors_cible", texte: "Hors cible", aide: "Entreprise fermée, ou l'offre n'a pas de sens pour elle" },
+  { valeur: "ne_plus_contacter", texte: "Ne plus contacter", aide: "Il ne veut plus jamais être appelé" },
+];
 
 export function BoutonAppeler({ telephone, bloque }: { telephone: string | null; bloque: boolean }) {
   // L'heure change : on revérifie le créneau toutes les 30 secondes.
@@ -70,71 +69,187 @@ export function BoutonAppeler({ telephone, bloque }: { telephone: string | null;
 }
 
 // suivant : en mode appel, l'adresse du prospect suivant, ouverte dès que le résultat est noté.
-// admin : seuls les admins concluent (bouton « Client ») ; l'appelant transmet le prospect.
-export function FormulaireAppel({ prospectId, suivant, admin = false }: { prospectId: string; suivant?: string; admin?: boolean }) {
-  const router = useRouter();
-  const [cle, setCle] = useState(0);
+// chaud : la même adresse, mais qui propose d'abord de transmettre le prospect.
+// admin : seuls les admins peuvent marquer un client ; l'appelant transmet le prospect.
+export function FormulaireAppel({
+  prospectId,
+  suivant,
+  chaud,
+  admin = false,
+}: {
+  prospectId: string;
+  suivant?: string;
+  chaud?: string;
+  admin?: boolean;
+}) {
+  const [note, setNote] = useState("");
+  const [date, setDate] = useState("");
+  const [choix, setChoix] = useState<Choix | null>(null);
+  const [detail, setDetail] = useState("interesse");
   const [etat, action, enCours] = useActionState(async (precedent: EtatAppel, formData: FormData) => {
-    const r = await noterAppel(prospectId, precedent, formData);
-    if (r.statut === "ok" && suivant) {
-      router.push(suivant);
-      return r;
+    const estChaud = STATUTS_CHAUDS.includes(String(formData.get("resultat")));
+    const r = await noterAppel(prospectId, (estChaud && !admin ? chaud : suivant) ?? null, precedent, formData);
+    // Après un enregistrement réussi, on vide tout ; en cas d'erreur, rien n'est perdu.
+    if (r?.statut === "ok") {
+      setNote("");
+      setDate("");
+      setChoix(null);
     }
-    // Après un enregistrement réussi, on vide la note et la date de rappel.
-    if (r.statut === "ok") setCle((c) => c + 1);
     return r;
   }, ETAT_INITIAL);
 
+  const bouton = "rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-40";
   return (
-    <form key={cle} action={action} className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <label className="flex flex-col gap-1 text-sm">
-          Note (facultative)
-          <textarea
-            name="note"
-            rows={2}
-            placeholder="Ce qui s'est dit, le prénom de l'interlocuteur…"
-            className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Rappel prévu (pour « À rappeler »)
-          <input
-            type="datetime-local"
-            name="rappel"
-            className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-          />
-        </label>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {BOUTONS.filter((b) => admin || !b.admin).map((b) => (
+    <form action={action} className="flex flex-col gap-4">
+      <label className="flex flex-col gap-1 text-sm">
+        Note (facultative)
+        <textarea
+          name="note"
+          rows={2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Ce qui s'est dit, le prénom de l'interlocuteur…"
+          className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
+        />
+      </label>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <button
+          type="submit"
+          name="resultat"
+          value="pas_de_reponse"
+          formNoValidate
+          disabled={enCours}
+          onClick={() => setChoix(null)}
+          className={`${bouton} border-neutral-300`}
+        >
+          Pas de réponse
+        </button>
+        {CHOIX.map((c) => (
           <button
-            key={b.valeur}
-            type="submit"
-            name="resultat"
-            value={b.valeur}
+            key={c.cle}
+            type="button"
+            aria-expanded={choix === c.cle}
             disabled={enCours}
-            onClick={(e) => {
-              if (
-                b.valeur === "ne_plus_contacter" &&
-                !confirm("L'entreprise ne sera plus jamais proposée, même dans une nouvelle recherche. Confirmer ?")
-              ) {
-                e.preventDefault();
-              }
-            }}
-            className={`rounded-full border px-3 py-1.5 text-sm hover:bg-neutral-50 disabled:opacity-40 ${b.style}`}
+            onClick={() => setChoix(choix === c.cle ? null : c.cle)}
+            className={`${bouton} ${c.style} ${choix === c.cle ? "bg-neutral-100 ring-1 ring-neutral-500" : ""}`}
           >
-            {STATUTS_PROSPECT[b.valeur]}
+            {c.texte}
           </button>
         ))}
       </div>
-      {etat.statut === "ok" && !enCours && (
-        <p className="text-sm text-green-700">Noté : {STATUTS_PROSPECT[etat.resultat]}.</p>
+
+      {(choix === "interesse" || choix === "a_rappeler") && (
+        <div className="flex flex-col gap-4 rounded-xl bg-neutral-50 p-4">
+          {choix === "interesse" && (
+            <fieldset className="grid gap-2 text-sm sm:grid-cols-3">
+              <legend className="mb-2">Où en est-il ?</legend>
+              {CHAUDS.map((c) => (
+                <label
+                  key={c.valeur}
+                  className="flex cursor-pointer items-start gap-2 rounded-lg border border-neutral-300 p-3 has-checked:border-emerald-400"
+                >
+                  <input
+                    type="radio"
+                    name="detail"
+                    value={c.valeur}
+                    checked={detail === c.valeur}
+                    onChange={() => setDetail(c.valeur)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="font-medium">{c.texte}</span>
+                    <span className="block text-xs text-neutral-500">{c.aide}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <ChoixDate
+            nom="rappel"
+            libelle={choix === "interesse" ? "Quand le recontactes-tu ?" : "Quand le rappelles-tu ?"}
+            valeur={date}
+            changer={setDate}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              name="resultat"
+              value={choix === "interesse" ? detail : "a_rappeler"}
+              disabled={enCours}
+              className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {enCours ? "Enregistrement…" : "Enregistrer"}
+            </button>
+            {choix === "interesse" && !admin && (
+              <span className="text-sm text-neutral-500">Ensuite, tu pourras le transmettre aux responsables.</span>
+            )}
+          </div>
+        </div>
       )}
-      {etat.statut === "ok" && !enCours && CONSEILS[etat.resultat] && (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{CONSEILS[etat.resultat]}</p>
+
+      {choix === "pas_interesse" && (
+        <div className="grid gap-2 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3">
+          {NEGATIFS.map((n) => (
+            <button
+              key={n.valeur}
+              type="submit"
+              name="resultat"
+              value={n.valeur}
+              disabled={enCours}
+              onClick={(e) => {
+                if (
+                  n.valeur === "ne_plus_contacter" &&
+                  !confirm("L'entreprise ne sera plus jamais proposée, même dans une nouvelle recherche. Confirmer ?")
+                ) {
+                  e.preventDefault();
+                }
+              }}
+              className={`rounded-lg border p-3 text-left text-sm hover:bg-neutral-100 disabled:opacity-40 ${
+                n.valeur === "ne_plus_contacter" ? "border-red-300 text-red-700" : "border-neutral-300"
+              }`}
+            >
+              <span className="font-medium">{n.texte}</span>
+              <span className="block text-xs text-neutral-500">{n.aide}</span>
+            </button>
+          ))}
+        </div>
       )}
-      {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
+
+      {admin && (
+        <button
+          type="submit"
+          name="resultat"
+          value="client"
+          formNoValidate
+          disabled={enCours}
+          className="w-fit text-sm text-emerald-800 underline disabled:opacity-40"
+        >
+          Marquer comme client signé
+        </button>
+      )}
+
+      {etat?.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
+      {etat?.statut === "ok" && !enCours && (
+        <p role="status" className="text-sm text-green-700">
+          Noté : {STATUTS_PROSPECT[etat.resultat]}.
+          {etat.resultat === "pas_de_reponse" && " Il reviendra tout seul dans tes appels du jour."}
+        </p>
+      )}
+    </form>
+  );
+}
+
+// « Je me suis trompé » : remet la fiche comme avant le dernier appel noté.
+// retour : en mode appel, l'adresse où le prospect est proposé à nouveau.
+export function AnnulerAppel({ prospectId, retour }: { prospectId: string; retour?: string }) {
+  const [erreur, action, enCours] = useActionState(annulerAppel.bind(null, prospectId, retour ?? null), null);
+  return (
+    <form action={action} className="inline">
+      <button type="submit" disabled={enCours} className="text-sm underline disabled:opacity-50">
+        {enCours ? "Annulation…" : "Je me suis trompé, annuler"}
+      </button>
+      {erreur && <span className="ml-2 text-sm text-red-700">{erreur}</span>}
     </form>
   );
 }

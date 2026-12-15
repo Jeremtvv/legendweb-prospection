@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
 import { heureDeParis } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatContact = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
 
-// Téléphone et site saisis à la main sur la fiche (en attendant les données Google de l'étape 14).
+// Téléphone et site saisis à la main sur la fiche (la recherche automatique ne trouve pas tout).
 export async function enregistrerContact(
   prospectId: string,
   _etat: EtatContact,
@@ -52,6 +53,9 @@ const RESULTATS = [
   "client", "refus", "hors_cible", "ne_plus_contacter",
 ];
 
+// Ces résultats appellent toujours une suite : la date est obligatoire.
+const A_DATER = ["a_rappeler", "interesse", "audit_envoye", "rendez_vous"];
+
 export type EtatRelais = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
 
 // L'appelant transmet un prospect chaud aux admins, avec sa note en trois parties.
@@ -82,14 +86,23 @@ export async function transmettreProspect(prospectId: string, _e: EtatRelais, fo
 
 export type EtatAppel = { statut: "vide" } | { statut: "ok"; resultat: string } | { statut: "erreur"; message: string };
 
-// Un clic sur un résultat : l'appel entre dans le journal et devient le statut du prospect.
-export async function noterAppel(prospectId: string, _etat: EtatAppel, formData: FormData): Promise<EtatAppel> {
+// L'appel entre dans le journal et son résultat devient le statut du prospect.
+// suivant : en mode appel, l'adresse à ouvrir une fois le résultat noté.
+export async function noterAppel(
+  prospectId: string,
+  suivant: string | null,
+  _etat: EtatAppel,
+  formData: FormData,
+): Promise<EtatAppel> {
   const resultat = String(formData.get("resultat") ?? "");
   if (!RESULTATS.includes(resultat)) return { statut: "erreur", message: "Résultat inconnu." };
   const note = String(formData.get("note") ?? "").slice(0, 2000);
   const rappelSaisi = String(formData.get("rappel") ?? "");
   const rappel = rappelSaisi ? heureDeParis(rappelSaisi) : null;
-  if (rappelSaisi && !rappel) return { statut: "erreur", message: "Date de rappel invalide." };
+  if (rappelSaisi && !rappel) return { statut: "erreur", message: "Date invalide." };
+  if (A_DATER.includes(resultat) && !rappel) {
+    return { statut: "erreur", message: "Choisis la date de ton prochain appel : c'est ce qui évite de l'oublier." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("noter_appel", {
@@ -100,6 +113,7 @@ export async function noterAppel(prospectId: string, _etat: EtatAppel, formData:
   });
   if (error) return { statut: "erreur", message: error.message };
   revalidatePath(`/prospects/${prospectId}`);
+  if (suivant?.startsWith("/appels/mode")) redirect(suivant);
   return { statut: "ok", resultat };
 }
 
@@ -127,29 +141,23 @@ export async function preparerPitch(prospectId: string, _etat: EtatPitch): Promi
   return { statut: "ok" };
 }
 
-// Alerte personnelle « rappeler le … à … » sur ce prospect.
-export async function ajouterAlerte(prospectId: string, _e: EtatRelais, formData: FormData): Promise<EtatRelais> {
+// Changer la date du prochain appel, sans noter de nouvel appel.
+export async function changerDate(prospectId: string, _e: EtatRelais, formData: FormData): Promise<EtatRelais> {
   const le = heureDeParis(String(formData.get("le") ?? ""));
   if (!le) return { statut: "erreur", message: "Choisis le jour et l'heure." };
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("alertes")
-    .insert({ prospect_id: prospectId, le, note: String(formData.get("note") ?? "").trim().slice(0, 500) || null });
+  const { error } = await supabase.rpc("changer_date", { prospect_: prospectId, le_: le });
   if (error) return { statut: "erreur", message: error.message };
   revalidatePath(`/prospects/${prospectId}`);
-  revalidatePath("/appels");
   return { statut: "ok" };
 }
 
-export async function alerteFaite(formData: FormData) {
+// Erreur de clic : annule l'appel qu'on vient de noter (la base l'accepte pendant 10 minutes).
+export async function annulerAppel(prospectId: string, retour: string | null): Promise<string | null> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("alertes")
-    .update({ faite_le: new Date().toISOString() })
-    .eq("id", String(formData.get("id") ?? ""))
-    .select("prospect_id")
-    .maybeSingle();
-  if (data) revalidatePath(`/prospects/${data.prospect_id}`);
-  revalidatePath("/appels");
-  revalidatePath("/tableau-de-bord");
+  const { error } = await supabase.rpc("annuler_appel", { prospect_: prospectId });
+  if (error) return error.message;
+  revalidatePath(`/prospects/${prospectId}`);
+  if (retour?.startsWith("/appels/mode")) redirect(retour);
+  return null;
 }
