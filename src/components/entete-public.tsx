@@ -93,6 +93,30 @@ function BoutonsVisiteur({ centre }: { centre: boolean }) {
   );
 }
 
+// En bas de page : un membre connecté va à son tableau de bord, un visiteur peut postuler ou se connecter.
+async function ChoixLiens() {
+  await connection();
+  if (!(await estMembreConnecte())) return <LiensVisiteur />;
+  return (
+    <Link href="/tableau-de-bord" className="hover:text-neutral-900">
+      Mon tableau de bord
+    </Link>
+  );
+}
+
+function LiensVisiteur() {
+  return (
+    <>
+      <Link href="/postuler" className="hover:text-neutral-900">
+        Postuler
+      </Link>
+      <Link href="/login" className="hover:text-neutral-900">
+        Se connecter
+      </Link>
+    </>
+  );
+}
+
 export function PiedDePage() {
   return (
     <footer className="border-t border-neutral-200">
@@ -102,12 +126,9 @@ export function PiedDePage() {
           <a href="https://legendweb.fr/" target="_blank" rel="noopener noreferrer" className="hover:text-neutral-900">
             legendweb.fr
           </a>
-          <Link href="/postuler" className="hover:text-neutral-900">
-            Postuler
-          </Link>
-          <Link href="/login" className="hover:text-neutral-900">
-            Se connecter
-          </Link>
+          <Suspense fallback={<LiensVisiteur />}>
+            <ChoixLiens />
+          </Suspense>
           <Link href="/mentions-legales" className="hover:text-neutral-900">
             Mentions légales
           </Link>
