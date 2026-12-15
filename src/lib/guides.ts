@@ -1,11 +1,16 @@
-// Les guides des appelants. Pour ajouter ou modifier un article : changer ce fichier.
-// Chaque bloc est un paragraphe (texte), une liste (puces) ou un encadré (à retenir).
+import { GUIDE_APPEL } from "@/lib/guide-appel";
+
+// Les guides des appelants. Pour ajouter ou modifier un article : changer ce fichier
+// (le guide complet des appels est dans guide-appel.ts).
+// Chaque bloc est un paragraphe (texte), une liste (puces) ou un encadré (à retenir),
+// des questions-réponses ou un exemple de dialogue.
 
 export type Bloc =
   | { texte: string }
   | { liste: string[] }
   | { encadre: string }
-  | { questions: { q: string; r: string }[] };
+  | { questions: { q: string; r: string }[] }
+  | { dialogue: { qui: string; dit: string }[] };
 
 export type Guide = {
   slug: string;
@@ -17,6 +22,7 @@ export type Guide = {
 };
 
 export const GUIDES: Guide[] = [
+  GUIDE_APPEL,
   {
     slug: "seo-geo",
     titre: "Le SEO et le GEO expliqués simplement",
@@ -86,91 +92,6 @@ export const GUIDES: Guide[] = [
               "Un nombre précis de clients ou de chiffre d'affaires en plus.",
               "« Nous travaillons avec Google » ou « de la part de Google » : c'est faux et interdit.",
               "Une fonction qui n'est pas dans l'offre. Si tu ne sais pas, dis que tu vérifies.",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: "reussir-un-appel",
-    titre: "Réussir un appel de prospection",
-    resume: "Les règles à respecter, le déroulé d'un appel et les réponses aux objections les plus courantes.",
-    minutes: 8,
-    sections: [
-      {
-        titre: "Les règles à respecter (obligatoires)",
-        blocs: [
-          {
-            liste: [
-              "Appelle du lundi au vendredi, de 10 h à 13 h et de 14 h à 20 h. Jamais le week-end ni les jours fériés.",
-              "N'appelle que des entreprises, sur leur numéro professionnel, pour parler de leur activité.",
-              "Dès le début, dis ton prénom, que tu appelles pour Legend Web, et pourquoi tu appelles.",
-              "Si la personne dit qu'elle ne veut plus être appelée, arrête tout de suite et clique « Ne plus contacter » sur la fiche.",
-              "Reste poli en toutes circonstances, même si on te raccroche au nez.",
-            ],
-          },
-          {
-            encadre:
-              "Depuis le 11 août 2026, on n'a plus le droit d'appeler un particulier pour lui vendre quelque chose sans son accord. On ne démarche donc que des entreprises, pour leur activité professionnelle.",
-          },
-        ],
-      },
-      {
-        titre: "Avant d'appeler",
-        blocs: [
-          {
-            texte:
-              "Ouvre la fiche du prospect et clique « Préparer le pitch ». Lis les constats : fiche Google, avis, ce qui empêche Google ou les IA de bien lire le site. Tu appelles avec un vrai sujet, pas avec un discours tout fait.",
-          },
-        ],
-      },
-      {
-        titre: "Le déroulé d'un appel",
-        blocs: [
-          {
-            liste: [
-              "Présente-toi en une phrase et demande à parler au dirigeant.",
-              "Donne un constat concret sur son site ou sa fiche Google (tiré du pitch).",
-              "Pose une question : « Aujourd'hui, vos nouveaux clients vous trouvent comment ? »",
-              "Propose l'audit gratuit de sa visibilité sur Google et dans les IA : c'est l'objectif de l'appel, pas la vente.",
-              "Note le résultat tout de suite dans l'outil, avec un rappel si on te le demande.",
-            ],
-          },
-          {
-            encadre: "L'objectif d'un premier appel est d'obtenir un « oui » pour l'audit gratuit, pas de faire signer.",
-          },
-        ],
-      },
-      {
-        titre: "Les objections courantes",
-        blocs: [
-          {
-            questions: [
-              {
-                q: "« J'ai déjà quelqu'un pour mon site. »",
-                r: "Très bien, on ne touche pas au site. Nous, on aide votre entreprise à être trouvée sur Google et recommandée par les IA. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
-              },
-              {
-                q: "« Je n'ai pas le temps. »",
-                r: "Je comprends. Quel serait le meilleur moment pour vous rappeler deux minutes ? (Puis note « À rappeler ».)",
-              },
-              {
-                q: "« Envoyez-moi un mail. »",
-                r: "Avec plaisir. Pour vous envoyer quelque chose d'utile : c'est plutôt Google, Google Maps ou les IA comme ChatGPT qui vous intéressent ?",
-              },
-              {
-                q: "« Ça coûte combien ? »",
-                r: "L'audit est gratuit. Ensuite l'abonnement commence à 79 € HT par mois, sans engagement.",
-              },
-              {
-                q: "« J'ai assez de clients. »",
-                r: "Tant mieux. Beaucoup d'artisans s'en servent pour choisir leurs chantiers et être moins dépendants du bouche-à-oreille.",
-              },
-              {
-                q: "« C'est une arnaque ? »",
-                r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et l'abonnement est sans engagement. Vous pouvez aller voir le site de Legend Web.",
-              },
             ],
           },
         ],

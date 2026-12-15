@@ -29,8 +29,22 @@ async function Article({ params }: Pick<PageProps<"/guides/[slug]">, "params">) 
     <>
         <h1 className="mt-4 text-3xl font-semibold">{guide.titre}</h1>
         <p className="mt-2 text-neutral-600">{guide.resume}</p>
-        {guide.sections.map((s) => (
-          <section key={s.titre} className="mt-10">
+        {guide.sections.length > 6 && (
+          <nav aria-label="Sommaire" className="mt-8 rounded-2xl border border-neutral-200 p-5">
+            <p className="font-medium">Sommaire</p>
+            <ol className="mt-3 grid list-decimal gap-x-8 gap-y-2 pl-6 text-sm sm:grid-cols-2">
+              {guide.sections.map((s, i) => (
+                <li key={s.titre}>
+                  <a href={`#partie-${i + 1}`} className="hover:underline">
+                    {s.titre}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        {guide.sections.map((s, i) => (
+          <section key={s.titre} id={`partie-${i + 1}`} className="mt-10 scroll-mt-28">
             <h2 className="text-xl font-semibold">{s.titre}</h2>
             <div className="mt-3 flex flex-col gap-4 leading-relaxed">
               {s.blocs.map((b, i) => (
@@ -70,6 +84,19 @@ function Contenu({ bloc }: { bloc: Bloc }) {
   if ("encadre" in bloc)
     return (
       <p className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-emerald-900">{bloc.encadre}</p>
+    );
+  if ("dialogue" in bloc)
+    return (
+      <dl className="flex flex-col gap-3 rounded-xl border border-neutral-200 p-4">
+        {bloc.dialogue.map(({ qui, dit }, i) => (
+          <div key={i} className="grid grid-cols-[4.5rem_1fr] gap-3">
+            <dt className={`text-sm leading-relaxed font-medium ${qui === "Toi" ? "text-emerald-700" : "text-neutral-500"}`}>
+              {qui}
+            </dt>
+            <dd className="text-neutral-800">{dit}</dd>
+          </div>
+        ))}
+      </dl>
     );
   return (
     <dl className="flex flex-col gap-3">
