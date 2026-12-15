@@ -1,10 +1,16 @@
 import { cache } from "react";
+import { avecDelai, DELAI_PUBLIC } from "@/lib/delai";
 import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 // La personne connectée fait-elle partie de l'équipe ? (lu une fois par requête)
 // Sert aux pages publiques : l'accueil montre le menu de l'outil à un membre connecté.
-export const estMembreConnecte = cache(async (): Promise<boolean> => {
+// Si la base ne répond pas vite, on affiche la version visiteur plutôt que de faire attendre.
+export const estMembreConnecte = cache(
+  async (): Promise<boolean> => (await avecDelai(lireMembre(), DELAI_PUBLIC)) ?? false,
+);
+
+async function lireMembre(): Promise<boolean> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email as string | undefined;
@@ -12,4 +18,4 @@ export const estMembreConnecte = cache(async (): Promise<boolean> => {
   if (estAutorise(email)) return true;
   const { data: membre } = await supabase.rpc("est_membre");
   return membre === true;
-});
+}
