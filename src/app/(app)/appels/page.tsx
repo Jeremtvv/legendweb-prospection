@@ -18,7 +18,7 @@ export default function AppelsPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 p-8">
         <h1 className="text-2xl font-semibold">Appels du jour</h1>
         <p className="mt-1 text-neutral-600">
-          Les nouveaux prospects, plus les rappels qui tombent aujourd&apos;hui. Tous tes rappels sont rangés à part
+          D&apos;abord les rappels du jour, puis les nouveaux prospects, en commençant par ceux à qui tu as le plus à dire. Tous tes rappels sont rangés à part
           dans <Link href="/a-rappeler" className="underline">À rappeler</Link>.
         </p>
         <Suspense fallback={<Squelette className="mt-6" />}>
@@ -39,6 +39,7 @@ async function Liste() {
       .select(COLONNES_DU_JOUR, { count: "exact" })
       .order("rang")
       .order("prochain_appel", { ascending: true, nullsFirst: false })
+      .order("priorite", { ascending: false })
       .order("cree_le")
       .limit(MAX),
     supabase

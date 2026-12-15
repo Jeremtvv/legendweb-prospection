@@ -23,7 +23,7 @@ export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
           ← Équipe
         </Link>
         <Suspense fallback={<Squelette className="mt-6" />}>
-          <Contenu params={props.params} />
+          <Contenu params={props.params} searchParams={props.searchParams} />
         </Suspense>
       </main>
     </div>
@@ -33,8 +33,9 @@ export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
 const ilYaJours = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const jourParis = (iso: string) => new Date(iso).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
 
-async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">) {
+async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
   await connection();
+  const { echec } = await searchParams;
   const email = decodeURIComponent((await params).email).toLowerCase();
   const supabase = await createClient();
   const depuis = ilYaJours(JOURS);
@@ -100,6 +101,14 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
           {JOURS} derniers jours : {total.recherches} recherches, {total.appels} appels, {total.pitchs} pitchs
         </p>
       </div>
+
+      {echec && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+          {echec === "contrat"
+            ? "Cette entreprise a déjà un contrat en cours : rien n'a été enregistré."
+            : "Le client n'a pas pu être enregistré. Réessaie."}
+        </p>
+      )}
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Activité jour par jour</h2>

@@ -72,9 +72,9 @@ export const GUIDES: Guide[] = [
           },
           {
             liste: [
-              "Essentiel, 79 € HT par mois : 1 site suivi chaque semaine, fiche Google suivie avec alerte à chaque nouvel avis, rapport mensuel.",
-              "Pro, 199 € HT par mois : tout Essentiel pour 3 sites, plus la position sur Google Maps et la visibilité dans les IA.",
-              "Agence, 490 € HT par mois : pour 10 sites, à la marque de l'agence. Plutôt pour les agences web.",
+              "Essentiel, {prix:Essentiel} € HT par mois : 1 site suivi chaque semaine, fiche Google suivie avec alerte à chaque nouvel avis, rapport mensuel.",
+              "Pro, {prix:Pro} € HT par mois : tout Essentiel pour 3 sites, plus la position sur Google Maps et la visibilité dans les IA.",
+              "Agence, {prix:Agence} € HT par mois : pour 10 sites, à la marque de l'agence. Plutôt pour les agences web.",
             ],
           },
           {

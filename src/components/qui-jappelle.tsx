@@ -7,10 +7,12 @@ export function QuiJAppelle({
   domaine,
   registre: reg = {},
   site,
+  numero,
 }: {
   domaine: string | null;
   registre?: Registre;
   site?: AnalyseSite;
+  numero?: string | null;
 }) {
   const dirigeants = (reg.dirigeants ?? [])
     .map((d) => d.denomination ?? [nomPropre(d.prenoms), nomPropre(d.nom)].filter(Boolean).join(" "))
@@ -56,6 +58,12 @@ export function QuiJAppelle({
           <span className="font-medium text-amber-800">Pas de site trouvé</span>
         )}
       </dd>
+      {numero && (
+        <>
+          <dt className="text-neutral-500">Numéro trouvé</dt>
+          <dd className="text-neutral-600">{numero}</dd>
+        </>
+      )}
     </dl>
   );
 }

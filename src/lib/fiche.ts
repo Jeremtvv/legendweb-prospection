@@ -97,3 +97,13 @@ export type AnalyseSite = {
   pages_lues?: string[];
   vitesse?: { score_mobile?: number | null; lcp?: string; cls?: string; erreur?: string };
 };
+
+// « sur le site de l'entreprise », « saisi à la main »… : pour répondre à « comment avez-vous eu mon numéro ? ».
+export function sourceNumero(
+  telephone: string | null | undefined,
+  donnees: { saisie?: { telephone?: Saisie }; sources?: { telephone?: Saisie } },
+) {
+  if (!telephone) return null;
+  const s = donnees.saisie?.telephone ?? (donnees.sources?.telephone?.valeur === telephone ? donnees.sources.telephone : undefined);
+  return s ? `${s.source}${s.par ? ` par ${s.par.split("@")[0]}` : ""}, le ${dateJour(s.date.slice(0, 10))}` : null;
+}

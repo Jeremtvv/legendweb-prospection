@@ -127,6 +127,11 @@ export type Facture = {
   date: string;
   emetteur: { nom: string; siret: string; adresse: string; email: string; iban: string };
   client: string;
+  client_adresse?: string;
+  client_siren?: string;
+  // Ce que chaque client a rapporté jusqu'à la date de la facture.
+  detail?: { client: string; plan: string; acquis: number }[];
+  bonus?: number;
   libelle: string;
   montant: number;
 };

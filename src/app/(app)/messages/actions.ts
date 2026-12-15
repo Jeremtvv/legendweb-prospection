@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { prevenirAppelant, prevenirResponsables } from "@/lib/notifications";
 import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,9 @@ export async function envoyerMessage(appelant: string, e: EtatMessage, formData:
     texte,
   });
   if (error) return { statut: "erreur", message: `Envoi impossible : ${error.message}` };
+  const chemin = prospect ? `/prospects/${prospect}#conversation` : "/messages";
+  if (admin) await prevenirAppelant(appelant.toLowerCase(), "Tu as une réponse sur Legend Web", texte, chemin);
+  else await prevenirResponsables(`Message de ${profil.nom}`, texte, chemin);
   revalidatePath("/messages", "layout");
   if (prospect) revalidatePath(`/prospects/${prospect}`);
   return { statut: "ok", n: (e.statut === "ok" ? e.n : 0) + 1 };

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { nomPropre } from "@/lib/recherches";
+import { prevenirResponsables } from "@/lib/notifications";
 import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
 import { heureDeParis } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
@@ -79,6 +81,13 @@ export async function transmettreProspect(prospectId: string, _e: EtatRelais, fo
     creneau_: creneau,
   });
   if (error) return { statut: "erreur", message: error.message };
+  const { data: p } = await supabase.from("prospects").select("nom").eq("id", prospectId).maybeSingle();
+  const nom = nomPropre(p?.nom) || "Une entreprise";
+  await prevenirResponsables(
+    `Prospect ${chaleur === "chaud" ? "chaud" : "à négocier"} : ${nom}`,
+    `${nom} vient d'être transmis.\n\nPourquoi : ${pourquoi}\nCe qui est convenu : ${convenu}`,
+    "/a-conclure",
+  );
   revalidatePath(`/prospects/${prospectId}`);
   revalidatePath("/a-conclure");
   return { statut: "ok" };

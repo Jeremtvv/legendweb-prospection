@@ -242,3 +242,16 @@ Testé par Claude : adresse hors équipe refusée ; mot de passe changé sur le 
   - Conversations par prospect (bloc « Conversation » sur la fiche, bulles avec non lus dans À conclure, page Messages = liste des conversations par prospect + fil hors prospect) ; alertes personnelles « me rappeler le … » ; page « À rappeler » (rappels promis et pas de réponse à retenter, compteur dans le menu) ; conseils bienveillants après « à rappeler » et « pas de réponse ».
   - Bonus par paliers (10→50 €, 25→150 €, 50→400 €, réglables dans Équipe) crédités une seule fois dans la cagnotte ; barre « Plus que X clients avant ton bonus ».
 - Guide complet des appelants (15/12/2026) : « Réussir un appel » devient un guide en 15 parties avec sommaire et exemples de dialogue (`src/lib/guide-appel.ts`) : ce qui attend l'appelant, règles, déroulé, objections, refus et moral, suivi, outil.
+
+## Points gratuits de la revue (15 et 16/12/2026)
+
+Livré en deux PR :
+- Réservation de 15 jours par appelant, prolongée par chaque appel noté ; règles vérifiées par la base (plus aucune modification directe par un appelant).
+- Fiche et mode appel dans l'ordre d'un appel, résultat en deux temps, annulation pendant 10 minutes, transmission juste après « Intéressé », prospects chauds toujours datés.
+- Accueil de l'appelant : « Commencer mes appels », premiers pas, prospects chauds, sa semaine et son objectif, sa cagnotte.
+- Mentions légales et confidentialité (mêmes informations que legendweb.fr), facture complète avec détail par client.
+- Emails prêts (prospect transmis, message, client signé) : ils partent dès que `BREVO_API_KEY` et `EMAIL_EXPEDITEUR` sont dans Vercel.
+- Prix lus dans la table `plans` (page Équipe) : guides, objections et pitch suivent.
+- Tests : `npm test` (droits, réservation, horaires, commissions), sur une base en mémoire qui rejoue toutes les migrations.
+
+Attend le lancement : DataForSEO, serveur pour le programme de recherche, nom de domaine, Supabase Pro.

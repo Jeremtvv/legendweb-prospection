@@ -8,7 +8,7 @@ import { Objections } from "@/components/objections";
 import { QuiJAppelle } from "@/components/qui-jappelle";
 import { BlocPitch } from "@/app/(app)/prospects/[id]/pitch";
 import { COLONNES_DU_JOUR, type LigneDuJour, lienModeAppel, lirePasses, motif } from "@/lib/appels";
-import type { AnalyseSite, Registre } from "@/lib/fiche";
+import { type AnalyseSite, type Registre, type Saisie, sourceNumero } from "@/lib/fiche";
 import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte, nomPropre } from "@/lib/recherches";
 import type { Pitch } from "@/lib/pitch";
 import { monProfil } from "@/lib/profil";
@@ -42,6 +42,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
     .select(COLONNES_DU_JOUR, { count: "exact" })
     .order("rang")
     .order("prochain_appel", { ascending: true, nullsFirst: false })
+    .order("priorite", { ascending: false })
     .order("cree_le")
     .limit(1);
   if (passes.length) requete = requete.not("id", "in", `(${passes.join(",")})`);
@@ -145,7 +146,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
       .order("cree_le", { ascending: false })
       .limit(3),
   ]);
-  const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; pitch?: Pitch };
+  const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; saisie?: { telephone?: Saisie }; sources?: { telephone?: Saisie }; pitch?: Pitch };
   const reg = donnees.registre;
   const apres = lienModeAppel([...passes, ligne.id], ligne.id);
   const restants = count ?? 1;
@@ -190,7 +191,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
         </div>
 
         <div className="mt-6">
-          <QuiJAppelle domaine={p?.domaine ?? null} registre={reg} site={donnees.site} />
+          <QuiJAppelle domaine={p?.domaine ?? null} registre={reg} site={donnees.site} numero={sourceNumero(ligne.telephone, donnees)} />
         </div>
 
         <div className="mt-6 rounded-lg bg-neutral-50 p-4">

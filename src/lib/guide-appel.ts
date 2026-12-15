@@ -24,7 +24,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Ça coûte combien ? »",
-    r: "L'audit est gratuit. Ensuite l'abonnement commence à 79 € HT par mois, sans engagement.",
+    r: "L'audit est gratuit. Ensuite l'abonnement commence à {prix:Essentiel} € HT par mois, sans engagement.",
   },
   {
     q: "« C'est trop cher. »",
@@ -48,7 +48,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Comment vous avez eu mon numéro ? »",
-    r: "Donne la vraie source indiquée sur la fiche. Si tu ne la connais pas, dis-le et propose de te renseigner. Ajoute : si vous préférez ne plus être appelé, je le note tout de suite.",
+    r: "Il est public. Je l'ai trouvé sur (la source écrite à côté du numéro : votre site, par exemple), et le nom de votre entreprise vient du registre officiel. Si vous préférez ne plus être appelé, je le note tout de suite et c'est définitif. (S'il insiste : il peut aussi écrire à contact@legendweb.fr pour voir ou faire effacer ses informations.)",
   },
   {
     q: "« C'est une arnaque ? »",

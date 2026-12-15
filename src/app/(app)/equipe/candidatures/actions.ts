@@ -42,10 +42,11 @@ export async function supprimerCandidature(formData: FormData) {
 // puis marque sa candidature comme retenue.
 export async function ajouterALEquipe(formData: FormData) {
   const id = String(formData.get("id") ?? "");
+  const zone = String(formData.get("zone") ?? "").trim().slice(0, 200) || null;
   const { supabase, email } = await admin();
   const { data: c } = await supabase.from("candidatures").select("prenom, nom, email").eq("id", id).maybeSingle();
   if (!c) redirect("/equipe/candidatures");
-  const { error } = await supabase.from("equipe").insert({ email: c.email, nom: `${c.prenom} ${c.nom}`, role: "appelant", zone: null });
+  const { error } = await supabase.from("equipe").insert({ email: c.email, nom: `${c.prenom} ${c.nom}`, role: "appelant", zone });
   if (error && error.code !== "23505") redirect(`/equipe/candidatures?echec=${id}`);
   await supabase.from("candidatures").update({ statut: "retenue", traite_par: email, traite_le: new Date().toISOString() }).eq("id", id);
   revalidatePath("/equipe");
