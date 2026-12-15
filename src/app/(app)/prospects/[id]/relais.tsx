@@ -1,18 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
-import { type EtatRelais, ajouterAlerte, transmettreProspect } from "./actions";
+import { useActionState, useState } from "react";
+import { ChoixDate } from "@/components/choix-date";
+import { type EtatRelais, changerDate, transmettreProspect } from "./actions";
 
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-neutral-900";
 
 // L'appelant transmet son prospect chaud : la note en trois parties évite d'avoir à s'appeler.
-export function FormulaireRelais({ prospectId }: { prospectId: string }) {
+// resume : la note du dernier appel, pour ne pas la retaper.
+export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: string; resume?: string }) {
   const [etat, action, enCours] = useActionState<EtatRelais, FormData>(
     (e, f) => transmettreProspect(prospectId, e, f),
     { statut: "vide" },
   );
   if (etat.statut === "ok") {
-    return <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">Transmis. Les admins prennent la suite.</p>;
+    return <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">Transmis. L&apos;équipe prend la suite, et le prospect reste à ton nom.</p>;
   }
   return (
     <form action={action} className="flex flex-col gap-3">
@@ -30,7 +32,7 @@ export function FormulaireRelais({ prospectId }: { prospectId: string }) {
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Résumé de l&apos;appel
-        <textarea name="resume" rows={3} required placeholder="Ce qui s'est dit, son prénom, ses questions, ses objections…" className={CHAMP} />
+        <textarea name="resume" rows={3} required defaultValue={resume} placeholder="Ce qui s'est dit, son prénom, ses questions, ses objections…" className={CHAMP} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Ce qui a été convenu
@@ -46,7 +48,7 @@ export function FormulaireRelais({ prospectId }: { prospectId: string }) {
           disabled={enCours}
           className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
         >
-          {enCours ? "Envoi…" : "Transmettre aux admins"}
+          {enCours ? "Envoi…" : "Transmettre à l'équipe"}
         </button>
       </div>
       {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
@@ -54,31 +56,41 @@ export function FormulaireRelais({ prospectId }: { prospectId: string }) {
   );
 }
 
-// « Me rappeler le … à … » : une alerte personnelle, qui revient dans les appels du jour.
-export function FormulaireAlerte({ prospectId }: { prospectId: string }) {
+// Déplacer le prochain appel sans noter de nouvel appel.
+export function ChangerDate({ prospectId }: { prospectId: string }) {
+  const [le, setLe] = useState("");
+  const [ouvert, setOuvert] = useState(false);
   const [etat, action, enCours] = useActionState<EtatRelais, FormData>(
-    (e, f) => ajouterAlerte(prospectId, e, f),
+    async (e, f) => {
+      const r = await changerDate(prospectId, e, f);
+      if (r.statut === "ok") setOuvert(false);
+      return r;
+    },
     { statut: "vide" },
   );
-  return (
-    <form key={etat.statut} action={action} className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        Me rappeler le
-        <input type="datetime-local" name="le" required className={CHAMP} />
-      </label>
-      <label className="flex flex-1 flex-col gap-1 text-sm">
-        Pour quoi (facultatif)
-        <input name="note" placeholder="Le rappeler après son rendez-vous…" className={CHAMP} />
-      </label>
-      <button
-        type="submit"
-        disabled={enCours}
-        className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-50 disabled:opacity-50"
-      >
-        Programmer l&apos;alerte
+  if (!ouvert) {
+    return (
+      <button type="button" onClick={() => setOuvert(true)} className="text-sm text-neutral-600 underline">
+        Changer la date
       </button>
-      {etat.statut === "erreur" && <p className="w-full text-sm text-red-700">{etat.message}</p>}
-      {etat.statut === "ok" && <p className="w-full text-sm text-green-700">Alerte programmée.</p>}
+    );
+  }
+  return (
+    <form action={action} className="mt-3 flex flex-col gap-3 rounded-xl bg-neutral-50 p-4">
+      <ChoixDate nom="le" libelle="Nouvelle date" valeur={le} changer={setLe} />
+      <div className="flex gap-3">
+        <button
+          type="submit"
+          disabled={enCours}
+          className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50"
+        >
+          {enCours ? "Enregistrement…" : "Enregistrer la date"}
+        </button>
+        <button type="button" onClick={() => setOuvert(false)} className="text-sm text-neutral-500 hover:underline">
+          Fermer
+        </button>
+      </div>
+      {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
     </form>
   );
 }

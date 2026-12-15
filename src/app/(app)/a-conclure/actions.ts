@@ -34,7 +34,7 @@ export async function signerRelais(formData: FormData) {
   ]);
   if (!r || !plan || r.etape === "signe") return;
   const signe = String(formData.get("signe_le") ?? "");
-  const { data: contrat } = await supabase
+  const { data: contrat, error } = await supabase
     .from("contrats")
     .insert({
       prospect_id: r.prospect_id,
@@ -47,9 +47,11 @@ export async function signerRelais(formData: FormData) {
     })
     .select("id")
     .single();
+  // Un client a déjà un contrat en cours : on ne marque rien de plus.
+  if (error || !contrat) return;
   await supabase
     .from("relais")
-    .update({ etape: "signe", contrat_id: contrat?.id ?? null, maj_le: new Date().toISOString() })
+    .update({ etape: "signe", contrat_id: contrat.id, maj_le: new Date().toISOString() })
     .eq("id", id);
   await supabase.rpc("noter_appel", { prospect_: r.prospect_id, resultat_: "client", note_: `Signé : plan ${plan.nom}` });
   revalider(r.prospect_id);

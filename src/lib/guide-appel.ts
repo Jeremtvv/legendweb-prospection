@@ -1,5 +1,61 @@
 import type { Guide } from "@/lib/guides";
 
+// Les réponses aux objections : dans le guide, et à portée de clic sur la fiche et en mode appel.
+export const OBJECTIONS: { q: string; r: string }[] = [
+  {
+    q: "« Je ne suis pas intéressé. »",
+    r: "Je comprends, je vous appelle sans prévenir. Juste une question avant de vous laisser : c'est le sujet qui ne vous parle pas, ou ce n'est pas le moment ? (S'il répète non, remercie et raccroche.)",
+  },
+  {
+    q: "« J'ai déjà quelqu'un pour mon site. »",
+    r: "Très bien, on ne touche pas au site. Nous, on aide votre entreprise à être trouvée sur Google et recommandée par les IA. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
+  },
+  {
+    q: "« Je n'ai pas de site. »",
+    r: "Ce n'est pas bloquant pour en parler. Beaucoup de clients regardent d'abord Google Maps et les avis. Aujourd'hui, vous avez une fiche Google ? (Legend Web ne crée pas de site : ne le propose pas. En cas de doute, demande à un admin.)",
+  },
+  {
+    q: "« Je n'ai pas le temps. »",
+    r: "Je comprends. Quel serait le meilleur moment pour vous rappeler deux minutes ? (Puis note « À rappeler ».)",
+  },
+  {
+    q: "« Envoyez-moi un mail. »",
+    r: "Avec plaisir. Pour vous envoyer quelque chose d'utile : c'est plutôt Google, Google Maps ou les IA comme ChatGPT qui vous intéressent ?",
+  },
+  {
+    q: "« Ça coûte combien ? »",
+    r: "L'audit est gratuit. Ensuite l'abonnement commence à 79 € HT par mois, sans engagement.",
+  },
+  {
+    q: "« C'est trop cher. »",
+    r: "Je comprends, et ce n'est pas à décider aujourd'hui. Regardez d'abord l'audit gratuit : vous verrez si le sujet en vaut la peine pour vous.",
+  },
+  {
+    q: "« J'ai assez de clients. »",
+    r: "Tant mieux. Certains s'en servent pour choisir leurs chantiers et être moins dépendants du bouche-à-oreille. C'est un sujet pour vous, ou pas du tout ?",
+  },
+  {
+    q: "« On m'a déjà promis la première place sur Google. »",
+    r: "Et vous avez raison de vous méfier : personne ne peut la garantir, et je ne vous la promets pas. L'audit vous montre simplement où vous apparaissez aujourd'hui.",
+  },
+  {
+    q: "« Je dois en parler à mon associé. »",
+    r: "Bien sûr. Je vous envoie l'audit pour que vous le regardiez ensemble, et je vous rappelle quand ?",
+  },
+  {
+    q: "« Vous êtes un robot ? »",
+    r: "Non, je m'appelle … et je vous appelle pour Legend Web. Je comprends la question, il y en a beaucoup en ce moment.",
+  },
+  {
+    q: "« Comment vous avez eu mon numéro ? »",
+    r: "Donne la vraie source indiquée sur la fiche. Si tu ne la connais pas, dis-le et propose de te renseigner. Ajoute : si vous préférez ne plus être appelé, je le note tout de suite.",
+  },
+  {
+    q: "« C'est une arnaque ? »",
+    r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et l'abonnement est sans engagement. Vous pouvez aller voir le site de Legend Web.",
+  },
+];
+
 // Le guide complet des appelants : ce qui les attend, l'appel du début à la fin, les refus, le suivi.
 export const GUIDE_APPEL: Guide = {
   slug: "reussir-un-appel",
@@ -220,60 +276,7 @@ export const GUIDE_APPEL: Guide = {
             "Une objection n'est pas toujours un refus : c'est souvent une question ou un réflexe. Écoute jusqu'au bout, montre que tu as compris, réponds en une phrase, puis pose une question.",
         },
         {
-          questions: [
-            {
-              q: "« Je ne suis pas intéressé. »",
-              r: "Je comprends, je vous appelle sans prévenir. Juste une question avant de vous laisser : c'est le sujet qui ne vous parle pas, ou ce n'est pas le moment ? (S'il répète non, remercie et raccroche.)",
-            },
-            {
-              q: "« J'ai déjà quelqu'un pour mon site. »",
-              r: "Très bien, on ne touche pas au site. Nous, on aide votre entreprise à être trouvée sur Google et recommandée par les IA. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
-            },
-            {
-              q: "« Je n'ai pas de site. »",
-              r: "Ce n'est pas bloquant pour en parler. Beaucoup de clients regardent d'abord Google Maps et les avis. Aujourd'hui, vous avez une fiche Google ? (Legend Web ne crée pas de site : ne le propose pas. En cas de doute, demande à un admin.)",
-            },
-            {
-              q: "« Je n'ai pas le temps. »",
-              r: "Je comprends. Quel serait le meilleur moment pour vous rappeler deux minutes ? (Puis note « À rappeler ».)",
-            },
-            {
-              q: "« Envoyez-moi un mail. »",
-              r: "Avec plaisir. Pour vous envoyer quelque chose d'utile : c'est plutôt Google, Google Maps ou les IA comme ChatGPT qui vous intéressent ?",
-            },
-            {
-              q: "« Ça coûte combien ? »",
-              r: "L'audit est gratuit. Ensuite l'abonnement commence à 79 € HT par mois, sans engagement.",
-            },
-            {
-              q: "« C'est trop cher. »",
-              r: "Je comprends, et ce n'est pas à décider aujourd'hui. Regardez d'abord l'audit gratuit : vous verrez si le sujet en vaut la peine pour vous.",
-            },
-            {
-              q: "« J'ai assez de clients. »",
-              r: "Tant mieux. Certains s'en servent pour choisir leurs chantiers et être moins dépendants du bouche-à-oreille. C'est un sujet pour vous, ou pas du tout ?",
-            },
-            {
-              q: "« On m'a déjà promis la première place sur Google. »",
-              r: "Et vous avez raison de vous méfier : personne ne peut la garantir, et je ne vous la promets pas. L'audit vous montre simplement où vous apparaissez aujourd'hui.",
-            },
-            {
-              q: "« Je dois en parler à mon associé. »",
-              r: "Bien sûr. Je vous envoie l'audit pour que vous le regardiez ensemble, et je vous rappelle quand ?",
-            },
-            {
-              q: "« Vous êtes un robot ? »",
-              r: "Non, je m'appelle … et je vous appelle pour Legend Web. Je comprends la question, il y en a beaucoup en ce moment.",
-            },
-            {
-              q: "« Comment vous avez eu mon numéro ? »",
-              r: "Donne la vraie source indiquée sur la fiche. Si tu ne la connais pas, dis-le et propose de te renseigner. Ajoute : si vous préférez ne plus être appelé, je le note tout de suite.",
-            },
-            {
-              q: "« C'est une arnaque ? »",
-              r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et l'abonnement est sans engagement. Vous pouvez aller voir le site de Legend Web.",
-            },
-          ],
+          questions: OBJECTIONS,
         },
         {
           encadre:
@@ -353,7 +356,7 @@ export const GUIDE_APPEL: Guide = {
         {
           liste: [
             "Fixe un moment précis avec la personne : « mardi vers 15 h », pas « un de ces jours ».",
-            "Note-le tout de suite : mets la date dans « Rappel prévu », puis clique « À rappeler ».",
+            "Note-le tout de suite : clique « À rappeler », choisis la date, puis « Enregistrer ».",
             "Écris deux lignes : le prénom, ce qui l'intéresse, ce que tu as promis.",
             "Rappelle à l'heure dite, et commence par ça : « Vous m'aviez dit de vous rappeler aujourd'hui. »",
             "Après l'envoi d'un audit, rappelle quelques jours plus tard : « Qu'est-ce qui vous a le plus surpris ? »",
@@ -373,9 +376,11 @@ export const GUIDE_APPEL: Guide = {
             "Recherches : lance une recherche par métier et par ville, dans ta zone.",
             "À prendre : des entreprises déjà repérées par les admins, que tu peux t'attribuer.",
             "Appels du jour : ta liste, avec les rappels promis en premier. Le mode appel te les présente un par un, avec le pitch.",
-            "Résultat de l'appel : écris ta note d'abord, puis clique sur le résultat. Un clic enregistre tout.",
-            "À rappeler : tes rappels promis, les entreprises qui n'ont pas répondu et tes alertes personnelles.",
-            "Transmettre aux admins : sur la fiche d'un prospect chaud, explique pourquoi il est chaud, ce qui s'est dit et ce qui est convenu.",
+            "Résultat de l'appel : écris ta note d'abord, puis choisis ce qui s'est passé. Une erreur de clic ? « Je me suis trompé, annuler », pendant 10 minutes.",
+            "Réservation : une entreprise que tu trouves ou que tu appelles est à toi pendant 15 jours, et chaque appel noté relance ces 15 jours. Sans rien faire, elle redevient libre.",
+            "Mes prospects chauds : sur ton accueil, tous ceux qui sont intéressés, avec la prochaine date.",
+            "À rappeler : tes prospects chauds, tes rappels promis et les entreprises qui n'ont pas répondu.",
+            "Transmettre à l'équipe : proposé juste après « Intéressé », et sur la fiche. Explique pourquoi il est chaud, ce qui s'est dit et ce qui est convenu.",
             "Mes transmis : pour suivre où en sont tes prospects. Ma cagnotte : pour suivre tes commissions.",
           ],
         },

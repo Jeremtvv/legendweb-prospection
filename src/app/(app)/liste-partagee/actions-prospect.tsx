@@ -1,13 +1,13 @@
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
-import { dateCourte } from "@/lib/recherches";
+import { dateCourte, estSuivie } from "@/lib/recherches";
 import { arreterPartage, attribuer, liberer, partager, remettreDuJour, retirerDuJour } from "./actions";
 
 type P = {
   id: string;
   retire_le: string | null;
   partage_le: string | null;
-  attribue_a: string | null;
-  attribue_le: string | null;
+  reserve_a: string | null;
+  reserve_jusqu_au: string | null;
 };
 type Membre = { email: string; nom: string | null };
 
@@ -24,11 +24,12 @@ function Action({ action, id, children, danger }: { action: (f: FormData) => Pro
 
 // Fiche d'un prospect, pour les admins : où il en est (liste du jour, liste partagée) et le menu ⋯.
 export function ActionsAdminProspect({ p, membres }: { p: P; membres: Membre[] }) {
-  const nom = membres.find((m) => m.email.toLowerCase() === (p.attribue_a ?? "").toLowerCase())?.nom || p.attribue_a;
+  const suivie = estSuivie(p);
+  const nom = membres.find((m) => m.email.toLowerCase() === (p.reserve_a ?? "").toLowerCase())?.nom || p.reserve_a;
   const etat = p.retire_le
     ? `Retirée des appels du jour le ${dateCourte(p.retire_le)}`
-    : p.attribue_a
-      ? `Attribuée à ${nom}${p.attribue_le ? ` le ${dateCourte(p.attribue_le)}` : ""}`
+    : suivie
+      ? `Réservée à ${nom} jusqu'au ${dateCourte(p.reserve_jusqu_au!)}`
       : p.partage_le
         ? "Dans la liste partagée, libre"
         : null;
@@ -36,7 +37,7 @@ export function ActionsAdminProspect({ p, membres }: { p: P; membres: Membre[] }
     <div className="flex items-center gap-2">
       {etat && <span className="text-sm text-neutral-600">{etat}</span>}
       <MenuPoints>
-        {!p.partage_le || p.attribue_a ? (
+        {!p.partage_le || suivie ? (
           <Action action={partager} id={p.id}>
             Mettre dans la liste partagée
           </Action>
@@ -45,9 +46,9 @@ export function ActionsAdminProspect({ p, membres }: { p: P; membres: Membre[] }
             Retirer de la liste partagée
           </Action>
         )}
-        {p.attribue_a && (
+        {suivie && (
           <Action action={liberer} id={p.id}>
-            Retirer l&apos;attribution
+            Libérer l&apos;entreprise
           </Action>
         )}
         <form action={attribuer} className="flex flex-col gap-2 px-3 py-2">

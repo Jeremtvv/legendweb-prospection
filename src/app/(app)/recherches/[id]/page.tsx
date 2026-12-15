@@ -16,6 +16,7 @@ import {
   workerEnMarche,
   zoneEpuisee,
 } from "@/lib/recherches";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 const PAR_PAGE = 100;
@@ -56,7 +57,7 @@ async function Detail({
   const page = Math.max(1, Number.parseInt(String(sp.page ?? "1"), 10) || 1);
 
   const supabase = await createClient();
-  const [{ data: r, error }, { data: tache }, { data: worker }, { data: bilan }] = await Promise.all([
+  const [{ data: r, error }, { data: tache }, { data: worker }, { data: bilan }, { count: trouvees }] = await Promise.all([
     supabase.from("recherches").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("taches")
@@ -67,6 +68,7 @@ async function Detail({
       .maybeSingle(),
     supabase.from("workers").select("vu_le").order("vu_le", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("bilan_recherches").select("*").eq("recherche_id", id).maybeSingle<Bilan>(),
+    supabase.from("recherches_prospects").select("prospect_id", { count: "exact", head: true }).eq("recherche_id", id),
   ]);
 
   if (error) {
@@ -78,6 +80,9 @@ async function Detail({
   }
   if (!r) notFound();
 
+  const admin = (await monProfil())?.role === "admin";
+  // Trouvées, mais réservées par un autre appelant : elles ne s'affichent pas dans la liste.
+  const ailleurs = bilan ? (trouvees ?? 0) - bilan.total : 0;
   const active = rechercheActive(r.statut);
   const progression = (tache?.progression ?? {}) as { fait?: number; total?: number; etape?: string };
 
@@ -125,8 +130,9 @@ async function Detail({
 
       {r.statut === "en_attente" && !workerEnMarche(worker?.vu_le) && (
         <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Aucun worker en marche : lance <code>lancer.bat</code> sur ton PC, la recherche démarrera
-          toute seule.
+          {admin
+            ? "Le programme de recherche est arrêté. Lance-le sur l'ordinateur (lancer.bat) : la recherche démarrera toute seule."
+            : "Ta recherche est bien enregistrée. Elle démarrera toute seule un peu plus tard : tu n'as rien à faire, reviens voir ici."}
         </p>
       )}
       {r.statut === "echouee" && (
@@ -137,6 +143,12 @@ async function Detail({
         </p>
       )}
 
+      {ailleurs > 0 && (
+        <p className="mt-4 text-sm text-neutral-600">
+          {ailleurs} entreprise{ailleurs > 1 ? "s sont déjà suivies" : " est déjà suivie"} par un autre appelant : on ne
+          te les montre pas, pour que personne ne soit appelé deux fois.
+        </p>
+      )}
       <Entreprises rechercheId={id} page={page} />
     </>
   );

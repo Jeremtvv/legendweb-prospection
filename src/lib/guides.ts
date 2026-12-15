@@ -135,7 +135,7 @@ export const GUIDES: Guide[] = [
         blocs: [
           {
             texte:
-              "Chaque mois, tu fais une facture à Legend Web du montant indiqué dans « Mes gains ». La facture porte ton nom, ton SIRET, la date, le détail des commissions, et la mention « TVA non applicable, article 293 B du CGI ».",
+              "Chaque mois, tu fais une facture à Legend Web du montant indiqué dans « Ma cagnotte ». La facture porte ton nom, ton SIRET, la date, le détail des commissions, et la mention « TVA non applicable, article 293 B du CGI ».",
           },
         ],
       },

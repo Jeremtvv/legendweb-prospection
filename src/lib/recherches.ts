@@ -2,7 +2,7 @@ import { NAF } from "@/lib/naf";
 import { TAILLES } from "@/lib/metiers";
 
 export const STATUTS_RECHERCHE: Record<string, string> = {
-  en_attente: "En attente du worker",
+  en_attente: "En attente",
   en_cours: "En cours",
   terminee: "Terminée",
   echouee: "Échouée",
@@ -111,3 +111,15 @@ export const STATUTS_PROSPECT: Record<string, string> = {
   hors_cible: "Hors cible",
   ne_plus_contacter: "Ne plus contacter",
 };
+
+// Les prospects qui ont dit oui à quelque chose : toujours une prochaine date, jamais oubliés.
+export const STATUTS_CHAUDS = ["interesse", "audit_envoye", "rendez_vous"];
+
+// Réservée à quelqu'un en ce moment ? (15 jours, prolongés à chaque appel noté)
+export function estSuivie(p: { reserve_a?: string | null; reserve_jusqu_au?: string | null }) {
+  return !!p.reserve_a && !!p.reserve_jusqu_au && new Date(p.reserve_jusqu_au).getTime() > Date.now();
+}
+
+export function ilYaMoinsDe(iso: string, minutes: number) {
+  return Date.now() - new Date(iso).getTime() < minutes * 60_000;
+}

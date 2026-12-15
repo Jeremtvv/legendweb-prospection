@@ -12,20 +12,23 @@ import {
   libelleCategorie,
   libelleForme,
   telephoneLisible,
-  urlSite,
 } from "@/lib/fiche";
 import {
+  STATUTS_CHAUDS,
   STATUTS_PROSPECT,
   dateCourte,
+  estSuivie,
+  ilYaMoinsDe,
   libelleNaf,
   libelleTranche,
   nomPropre,
 } from "@/lib/recherches";
 import type { Pitch } from "@/lib/pitch";
 import { createClient } from "@/lib/supabase/server";
-import { BoutonAppeler, FormulaireAppel } from "./appels";
-import { FormulaireAlerte, FormulaireRelais } from "./relais";
-import { alerteFaite } from "./actions";
+import { AnnulerAppel, BoutonAppeler, FormulaireAppel } from "./appels";
+import { ChangerDate, FormulaireRelais } from "./relais";
+import { Objections } from "@/components/objections";
+import { QuiJAppelle } from "@/components/qui-jappelle";
 import { Fil } from "@/components/fil";
 import { NoteRelais } from "@/components/fiche-relais";
 import { Parcours } from "@/components/parcours";
@@ -95,9 +98,8 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   const admin = profil?.role === "admin";
   const r = relais as Relais | null;
   // La conversation d'un prospect se tient avec l'appelant qui le suit.
-  const [{ data: dernierMessage }, { data: alertes }, { data: membres }] = await Promise.all([
+  const [{ data: dernierMessage }, { data: membres }] = await Promise.all([
     supabase.from("messages").select("appelant_email").eq("prospect_id", id).order("cree_le", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("alertes").select("id, le, note").eq("prospect_id", id).is("faite_le", null).order("le"),
     admin ? supabase.from("equipe").select("email, nom").order("nom") : Promise.resolve({ data: [] }),
   ]);
   const appelantDuProspect = r?.appelant_email ?? dernierMessage?.appelant_email ?? null;
@@ -136,13 +138,23 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   };
   const reg = donnees.registre ?? {};
   const saisie = donnees.saisie ?? {};
-  // Téléphone trouvé tout seul (sur le site de l'entreprise, puis Google à l'étape 14).
+  // Téléphone trouvé tout seul (sur le site de l'entreprise, puis Google).
   const telTrouve = donnees.sources?.telephone;
   const recherches = (liens ?? [])
     .map((l) => ({ nouveau: l.nouveau, r: l.recherches as unknown as RechercheLiee | null }))
     .filter((l): l is { nouveau: boolean; r: RechercheLiee } => l.r !== null)
     .sort((a, b) => b.r.cree_le.localeCompare(a.r.cree_le));
 
+  const transmis = ["a_conclure", "conclu", "client"].includes(p.statut);
+  const chaud = STATUTS_CHAUDS.includes(p.statut);
+  // Erreur de clic : le dernier appel s'annule pendant 10 minutes, par la personne qui l'a noté.
+  const dernier = appels?.[0];
+  const annulable =
+    !!dernier &&
+    dernier.resultat === p.statut &&
+    dernier.auteur_email?.toLowerCase() === profil?.email &&
+    ["pas_de_reponse", "a_rappeler", ...STATUTS_CHAUDS, "refus", "hors_cible"].includes(p.statut) &&
+    ilYaMoinsDe(dernier.cree_le, 10);
   const bloque = p.statut === "ne_plus_contacter" || (oppositions?.length ?? 0) > 0;
   const site = saisie.site?.valeur ?? (p.domaine as string | null) ?? "";
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -166,6 +178,9 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm">
             {STATUTS_PROSPECT[p.statut] ?? p.statut}
           </span>
+          {!admin && !transmis && !bloque && estSuivie(p) && (
+            <span className="text-sm text-neutral-600">Réservée à toi jusqu&apos;au {dateCourte(p.reserve_jusqu_au)}</span>
+          )}
           {admin && <ActionsAdminProspect p={p} membres={membres ?? []} />}
         </div>
       </div>
@@ -177,44 +192,111 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </p>
       )}
 
+      {/* Dans l'ordre d'un appel : qui j'appelle, ce que je dis, ce que je réponds, le résultat. */}
       <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold">Appels</h2>
+          <h2 className="text-lg font-semibold">Qui j&apos;appelle</h2>
           <BoutonAppeler telephone={p.telephone} bloque={bloque} />
         </div>
-        {!bloque && (p.prochain_appel || p.canal === "email") && (
-          <p className="mt-3 text-sm text-neutral-600">
-            {p.canal === "email"
-              ? "3 appels sans réponse : on ne l'appelle plus, on le relancera par email (étape 12)."
-              : `Prochain appel prévu : ${dateCourte(p.prochain_appel)}${
-                  p.essais_sans_reponse ? ` (${p.essais_sans_reponse} essai${p.essais_sans_reponse > 1 ? "s" : ""} sans réponse sur 3)` : ""
-                }. Il apparaîtra ce jour-là dans les appels du jour.`}
-          </p>
+        <div className="mt-4">
+          <QuiJAppelle domaine={site || null} registre={reg} site={donnees.site} />
+        </div>
+        {!bloque && p.prochain_appel && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600">
+            <span>
+              Prochain appel : <span className="font-medium text-neutral-900">{dateCourte(p.prochain_appel)}</span>
+              {p.statut === "pas_de_reponse" &&
+                (p.essais_sans_reponse >= 3
+                  ? " (dernier essai, deux mois après)"
+                  : ` (${p.essais_sans_reponse} essai${p.essais_sans_reponse > 1 ? "s" : ""} sans réponse sur 3)`)}
+            </span>
+            <ChangerDate prospectId={p.id} />
+          </div>
+        )}
+        {!bloque && p.canal === "email" && (
+          <p className="mt-4 text-sm text-neutral-600">Tous les essais sont restés sans réponse : on ne l&apos;appelle plus.</p>
         )}
         {!bloque && (
+          <details className="mt-4 text-sm" open={!p.telephone}>
+            <summary className="cursor-pointer text-neutral-600">
+              {p.telephone ? "Corriger le téléphone ou le site" : "Ajouter le téléphone ou le site"}
+            </summary>
+            <FormulaireContact
+              key={`${p.telephone ?? ""}|${site}`}
+              prospectId={p.id}
+              telephone={telephoneLisible(p.telephone)}
+              site={site}
+            />
+            {(saisie.telephone || saisie.site || telTrouve) && (
+              <ul className="mt-3 text-xs text-neutral-500">
+                {saisie.telephone && <li>Téléphone : {origine(saisie.telephone)}</li>}
+                {!saisie.telephone && telTrouve && telTrouve.valeur === p.telephone && (
+                  <li>Téléphone : {origine(telTrouve)}</li>
+                )}
+                {saisie.site && <li>Site : {origine(saisie.site)}</li>}
+              </ul>
+            )}
+          </details>
+        )}
+        {jumeaux && jumeaux.length > 0 && (
+          <div className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Même téléphone ou même site que :
+            <ul className="mt-1">
+              {jumeaux.map((j) => (
+                <li key={j.id}>
+                  <Link href={`/prospects/${j.id}`} className="font-medium underline">
+                    {j.nom}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      {!bloque && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <BlocPitch prospectId={p.id} pitch={donnees.pitch} />
+          <details className="mt-6">
+            <summary className="cursor-pointer font-medium">Toutes les réponses aux objections</summary>
+            <div className="mt-3">
+              <Objections />
+            </div>
+          </details>
+        </section>
+      )}
+
+      {!bloque && (admin || !transmis) && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <h2 className="text-lg font-semibold">Résultat de l&apos;appel</h2>
           <div className="mt-4">
             <FormulaireAppel prospectId={p.id} admin={admin} />
           </div>
-        )}
-        {appels && appels.length > 0 ? (
-          <ol className="mt-5 flex flex-col gap-2 border-t border-neutral-200 pt-4 text-sm">
-            {appels.map((a) => (
-              <li key={a.id}>
-                <span className="font-medium">{STATUTS_PROSPECT[a.resultat] ?? a.resultat}</span>
-                <span className="text-neutral-500">
-                  {" "}
-                  · {dateCourte(a.cree_le)}
-                  {a.auteur_email && ` · ${a.auteur_email.split("@")[0]}`}
-                  {a.rappel_le && ` · rappel prévu le ${dateCourte(a.rappel_le)}`}
-                </span>
-                {a.note && <p className="whitespace-pre-line text-neutral-700">{a.note}</p>}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mt-4 text-sm text-neutral-500">Aucun appel noté pour l&apos;instant.</p>
-        )}
-      </section>
+          {annulable && (
+            <p className="mt-4">
+              <AnnulerAppel prospectId={p.id} />
+            </p>
+          )}
+        </section>
+      )}
+
+      {!admin && !bloque && !transmis && (
+        <section
+          id="transmettre"
+          className={`mt-6 scroll-mt-28 rounded-2xl border p-6 ${chaud ? "border-emerald-300" : "border-neutral-200"}`}
+        >
+          <details open={chaud}>
+            <summary className="cursor-pointer text-lg font-semibold">Transmettre à l&apos;équipe</summary>
+            <p className="mt-1 text-sm text-neutral-600">
+              Il est vraiment intéressé ? L&apos;équipe le rappelle et conclut, et il reste à ton nom pour ta
+              commission. Ta note évite de lui faire tout répéter.
+            </p>
+            <div className="mt-4">
+              <FormulaireRelais prospectId={p.id} resume={appels?.find((a) => a.note)?.note ?? ""} />
+            </div>
+          </details>
+        </section>
+      )}
 
       {r && (
         <section className="mt-6 rounded-2xl border border-emerald-300 p-6">
@@ -235,6 +317,28 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </section>
       )}
 
+      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+        <h2 className="text-lg font-semibold">Les appels déjà passés</h2>
+        {appels && appels.length > 0 ? (
+          <ol className="mt-4 flex flex-col gap-2 text-sm">
+            {appels.map((a) => (
+              <li key={a.id}>
+                <span className="font-medium">{STATUTS_PROSPECT[a.resultat] ?? a.resultat}</span>
+                <span className="text-neutral-500">
+                  {" "}
+                  · {dateCourte(a.cree_le)}
+                  {a.auteur_email && ` · ${a.auteur_email.split("@")[0]}`}
+                  {a.rappel_le && ` · rappel prévu le ${dateCourte(a.rappel_le)}`}
+                </span>
+                {a.note && <p className="whitespace-pre-line text-neutral-700">{a.note}</p>}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-4 text-sm text-neutral-500">Aucun appel noté pour l&apos;instant.</p>
+        )}
+      </section>
+
       <section id="conversation" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-6">
         <h2 className="text-lg font-semibold">Conversation</h2>
         <div className="mt-4">
@@ -246,52 +350,10 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </div>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
-        <h2 className="text-lg font-semibold">Mes alertes</h2>
-        {(alertes ?? []).length > 0 && (
-          <ul className="mt-3 flex flex-col gap-2 text-sm">
-            {(alertes ?? []).map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3">
-                <span>
-                  <span className="font-medium">{dateCourte(a.le)}</span>
-                  {a.note && <span className="text-neutral-600"> · {a.note}</span>}
-                </span>
-                <form action={alerteFaite}>
-                  <input type="hidden" name="id" value={a.id} />
-                  <button type="submit" className="text-neutral-500 hover:underline">
-                    Fait
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-4">
-          <FormulaireAlerte prospectId={p.id} />
-        </div>
-      </section>
-
-      {!admin && !bloque && p.statut !== "client" && (!r || r.etape === "perdu") && (
-        <section id="transmettre" className="mt-6 rounded-2xl border border-neutral-200 p-6">
-          <h2 className="text-lg font-semibold">Transmettre aux admins</h2>
-          <p className="mt-1 text-sm text-neutral-600">
-            Prospect chaud ? Ce sont les admins qui concluent, mais il reste à ton nom pour ta commission. Ta note
-            leur évite de devoir t&apos;appeler.
-          </p>
-          <div className="mt-4">
-            <FormulaireRelais prospectId={p.id} />
-          </div>
-        </section>
-      )}
-
       {p.statut === "client" && admin && <ExportClient prospectId={p.id} />}
 
-      {!bloque && (
-        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
-          <BlocPitch prospectId={p.id} pitch={donnees.pitch} />
-        </section>
-      )}
-
+      <details className="mt-6 rounded-2xl border border-neutral-200 p-6">
+        <summary className="cursor-pointer text-lg font-semibold">Toutes les infos sur l&apos;entreprise</summary>
       <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
         <section className="rounded-2xl border border-neutral-200 p-6">
           <h2 className="text-lg font-semibold">Entreprise</h2>
@@ -371,56 +433,6 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </section>
 
         <div className="flex flex-col gap-6">
-          <section className="rounded-2xl border border-neutral-200 p-6">
-            <h2 className="text-lg font-semibold">Contact</h2>
-            <p className="mt-1 text-sm text-neutral-600">
-              Trouvés tout seuls (site de l&apos;entreprise, puis Google Maps à l&apos;étape 14). Tu peux aussi les corriger à la main.
-            </p>
-            {(p.telephone || site) && (
-              <div className="mt-4 flex flex-col gap-1 text-sm">
-                {p.telephone && (
-                  <a href={`tel:${p.telephone}`} className="font-medium underline underline-offset-2">
-                    {telephoneLisible(p.telephone)}
-                  </a>
-                )}
-                {site && (
-                  <a href={urlSite(site)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                    {site}
-                  </a>
-                )}
-              </div>
-            )}
-            <FormulaireContact
-              key={`${p.telephone ?? ""}|${site}`}
-              prospectId={p.id}
-              telephone={telephoneLisible(p.telephone)}
-              site={site}
-            />
-            {(saisie.telephone || saisie.site || telTrouve) && (
-              <ul className="mt-3 text-xs text-neutral-500">
-                {saisie.telephone && <li>Téléphone : {origine(saisie.telephone)}</li>}
-                {!saisie.telephone && telTrouve && telTrouve.valeur === p.telephone && (
-                  <li>Téléphone : {origine(telTrouve)}</li>
-                )}
-                {saisie.site && <li>Site : {origine(saisie.site)}</li>}
-              </ul>
-            )}
-            {jumeaux && jumeaux.length > 0 && (
-              <div className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                Même téléphone ou même site que :
-                <ul className="mt-1">
-                  {jumeaux.map((j) => (
-                    <li key={j.id}>
-                      <Link href={`/prospects/${j.id}`} className="font-medium underline">
-                        {j.nom}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-
           <BlocSite prospectId={p.id} domaine={p.domaine} site={donnees.site} tache={tacheSite} />
 
           <section className="rounded-2xl border border-neutral-200 p-6">
@@ -448,6 +460,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           </section>
         </div>
       </div>
+      </details>
     </>
   );
 }

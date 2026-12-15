@@ -1,4 +1,4 @@
-import { dateCourte } from "@/lib/recherches";
+import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte } from "@/lib/recherches";
 
 // Une ligne de la vue liste_du_jour.
 export type LigneDuJour = {
@@ -23,7 +23,9 @@ export function motif(l: Pick<LigneDuJour, "statut" | "prochain_appel" | "essais
   if (l.statut === "a_rappeler") {
     return l.prochain_appel ? `Rappel promis (${dateCourte(l.prochain_appel)})` : "Rappel promis";
   }
+  if (STATUTS_CHAUDS.includes(l.statut)) return `${STATUTS_PROSPECT[l.statut]}, à recontacter`;
   if (l.statut === "pas_de_reponse") {
+    if (l.essais_sans_reponse >= 3) return "Dernier essai, deux mois après";
     const n = l.essais_sans_reponse + 1;
     return `Nouvel essai (${n === 1 ? "1er" : `${n}e`} appel sur 3)`;
   }
@@ -37,10 +39,12 @@ export function lirePasses(valeur: string | string[] | undefined): string[] {
   return (v ?? "").split(",").filter((id) => UUID.test(id)).slice(-200);
 }
 
-export function lienModeAppel(passes: string[], dernier?: string) {
+// chaud : avant le prospect suivant, proposer de transmettre celui qu'on vient d'appeler.
+export function lienModeAppel(passes: string[], dernier?: string, chaud = false) {
   const p = new URLSearchParams();
   if (passes.length) p.set("passe", passes.join(","));
   if (dernier) p.set("dernier", dernier);
+  if (chaud) p.set("chaud", "1");
   const s = p.toString();
   return s ? `/appels/mode?${s}` : "/appels/mode";
 }

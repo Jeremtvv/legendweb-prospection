@@ -95,13 +95,13 @@ async function Liste() {
           {(sansTel ?? 0) > 0 && (
             <li>
               {sansTel} prospect{sansTel! > 1 ? "s" : ""} sans téléphone pour l&apos;instant (pas dans la
-              liste). Le numéro sera cherché sur Google Maps à l&apos;étape 14.
+              liste). Si tu trouves leur numéro, ajoute-le sur la fiche.
             </li>
           )}
           {(parEmail ?? 0) > 0 && (
             <li>
-              {parEmail} prospect{parEmail! > 1 ? "s" : ""} sans réponse après 3 appels : on passe à
-              l&apos;email (les brouillons arrivent à l&apos;étape 12).
+              {parEmail} prospect{parEmail! > 1 ? "s" : ""} sans réponse après tous les essais : on ne
+              les appelle plus.
             </li>
           )}
         </ul>

@@ -2,11 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
-import { BoutonAppeler, FormulaireAppel } from "@/app/(app)/prospects/[id]/appels";
+import { AnnulerAppel, BoutonAppeler, FormulaireAppel } from "@/app/(app)/prospects/[id]/appels";
+import { FormulaireRelais } from "@/app/(app)/prospects/[id]/relais";
+import { Objections } from "@/components/objections";
+import { QuiJAppelle } from "@/components/qui-jappelle";
 import { BlocPitch } from "@/app/(app)/prospects/[id]/pitch";
 import { COLONNES_DU_JOUR, type LigneDuJour, lienModeAppel, lirePasses, motif } from "@/lib/appels";
-import { type AnalyseSite, type Registre, dateJour, libelleForme, urlSite } from "@/lib/fiche";
-import { STATUTS_PROSPECT, dateCourte, libelleTranche, nomPropre } from "@/lib/recherches";
+import type { AnalyseSite, Registre } from "@/lib/fiche";
+import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte, nomPropre } from "@/lib/recherches";
 import type { Pitch } from "@/lib/pitch";
 import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
@@ -46,14 +49,62 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
   const [{ data, count, error }, { data: dernier }] = await Promise.all([
     requete,
     dernierId
-      ? supabase.from("prospects").select("nom, statut").eq("id", dernierId).maybeSingle()
+      ? supabase.from("prospects").select("id, nom, statut").eq("id", dernierId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
+  // Juste après un « Intéressé » : on propose de transmettre avant de passer au suivant.
+  if (sp.chaud && dernier && !admin) {
+    const transmis = !STATUTS_CHAUDS.includes(dernier.statut);
+    const { data: appel } = await supabase
+      .from("appels")
+      .select("note")
+      .eq("prospect_id", dernier.id)
+      .not("note", "is", null)
+      .order("cree_le", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    return (
+      <section className="mt-6 rounded-2xl border border-emerald-300 p-6">
+        <h1 className="text-xl font-semibold">
+          {transmis ? `${dernier.nom} est transmis` : `Bravo, ${dernier.nom} est intéressé`}
+        </h1>
+        <p className="mt-1 text-sm text-neutral-600">
+          {transmis
+            ? "L'équipe prend la suite. Tu peux suivre où ça en est dans « Mes transmis »."
+            : "Tu peux le transmettre maintenant à l'équipe, qui le rappelle et conclut : il reste à ton nom pour ta commission. Sinon, il t'attend dans « Mes prospects chauds »."}
+        </p>
+        {!transmis && (
+          <div className="mt-5">
+            <FormulaireRelais prospectId={dernier.id} resume={appel?.note ?? ""} />
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap items-center gap-5 border-t border-neutral-200 pt-5">
+          <Link
+            href={lienModeAppel(passes, transmis ? undefined : dernier.id)}
+            className={`rounded-lg px-5 py-2.5 text-sm font-medium ${
+              transmis ? "bg-emerald-700 text-white hover:bg-emerald-800" : "border border-neutral-300 hover:bg-neutral-50"
+            }`}
+          >
+            {transmis ? "Prospect suivant" : "Plus tard, prospect suivant"}
+          </Link>
+          {!transmis && (
+            <AnnulerAppel prospectId={dernier.id} retour={lienModeAppel(passes.filter((x) => x !== dernier.id))} />
+          )}
+        </div>
+      </section>
+    );
+  }
+
   const bandeau = dernier && (
-    <p className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
-      Noté pour {dernier.nom} : {STATUTS_PROSPECT[dernier.statut] ?? dernier.statut}.
-    </p>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
+      <span>
+        Noté pour {dernier.nom} : {STATUTS_PROSPECT[dernier.statut] ?? dernier.statut}.
+      </span>
+      {dernier.statut !== "ne_plus_contacter" && (
+        <AnnulerAppel prospectId={dernier.id} retour={lienModeAppel(passes.filter((x) => x !== dernier.id))} />
+      )}
+    </div>
   );
 
   if (error) {
@@ -95,12 +146,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
       .limit(3),
   ]);
   const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; pitch?: Pitch };
-  const reg = donnees.registre ?? {};
-  const site = donnees.site;
-  const dirigeants = (reg.dirigeants ?? [])
-    .map((d) => d.denomination ?? [nomPropre(d.prenoms), nomPropre(d.nom)].filter(Boolean).join(" "))
-    .filter(Boolean)
-    .slice(0, 3);
+  const reg = donnees.registre;
   const apres = lienModeAppel([...passes, ligne.id], ligne.id);
   const restants = count ?? 1;
 
@@ -143,45 +189,18 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
           <BoutonAppeler telephone={ligne.telephone} bloque={false} />
         </div>
 
-        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-neutral-500">Dirigeant</dt>
-          <dd>{dirigeants.length ? dirigeants.join(", ") : <Vide />}</dd>
-          <dt className="text-neutral-500">Entreprise</dt>
-          <dd>
-            {[
-              libelleForme(reg.nature_juridique),
-              reg.date_creation && `créée le ${dateJour(reg.date_creation)}`,
-              reg.tranche_effectif_salarie !== undefined && libelleTranche(reg.tranche_effectif_salarie),
-            ]
-              .filter(Boolean)
-              .join(" · ") || <Vide />}
-          </dd>
-          <dt className="text-neutral-500">Site</dt>
-          <dd>
-            {p?.domaine ? (
-              <>
-                <a href={urlSite(p.domaine)} target="_blank" rel="noreferrer" className="underline">
-                  {p.domaine}
-                </a>
-                {site && !site.erreur && (
-                  <span className="text-neutral-500">
-                    {" "}
-                    · {site.cms ?? "outil inconnu"}
-                    {site.mobile === false && " · pas adapté au mobile"}
-                    {site.https === false && " · pas sécurisé (http)"}
-                    {site.vitesse?.score_mobile != null && ` · vitesse mobile ${site.vitesse.score_mobile}/100`}
-                    {site.agence && ` · fait par ${site.agence.nom}`}
-                  </span>
-                )}
-              </>
-            ) : (
-              <span className="font-medium text-amber-800">Pas de site trouvé</span>
-            )}
-          </dd>
-        </dl>
+        <div className="mt-6">
+          <QuiJAppelle domaine={p?.domaine ?? null} registre={reg} site={donnees.site} />
+        </div>
 
         <div className="mt-6 rounded-lg bg-neutral-50 p-4">
           <BlocPitch key={ligne.id} prospectId={ligne.id} pitch={donnees.pitch} auto />
+          <details className="mt-5">
+            <summary className="cursor-pointer text-sm font-medium">Toutes les réponses aux objections</summary>
+            <div className="mt-3">
+              <Objections />
+            </div>
+          </details>
         </div>
 
         {appels && appels.length > 0 && (
@@ -206,28 +225,17 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
 
       <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
         <h2 className="text-lg font-semibold">Résultat de l&apos;appel</h2>
-        <p className="mt-1 text-sm text-neutral-600">Un clic note le résultat et ouvre le prospect suivant.</p>
-        <p className="mt-2 text-xs text-neutral-500">
-          Pas de réponse ? Il reviendra dans deux jours ouvrés : l&apos;entreprise était peut-être fermée, ça vaut le coup
-          de réessayer. À rappeler ? Choisis le moment qui te va, sans trop attendre pour ne pas le perdre.
-        </p>
+        <p className="mt-1 text-sm text-neutral-600">Une fois noté, le prospect suivant s&apos;ouvre tout seul.</p>
         <div className="mt-4">
-          <FormulaireAppel key={ligne.id} prospectId={ligne.id} suivant={apres} admin={admin} />
+          <FormulaireAppel
+            key={ligne.id}
+            prospectId={ligne.id}
+            suivant={apres}
+            chaud={lienModeAppel([...passes, ligne.id], ligne.id, true)}
+            admin={admin}
+          />
         </div>
-        {!admin && (
-          <p className="mt-4 text-sm text-neutral-600">
-            Prospect chaud ?{" "}
-            <Link href={`/prospects/${ligne.id}#transmettre`} className="font-medium underline">
-              Transmets-le aux admins depuis sa fiche
-            </Link>
-            , ce sont eux qui concluent. Il reste à ton nom pour ta commission.
-          </p>
-        )}
       </section>
     </>
   );
-}
-
-function Vide() {
-  return <span className="text-neutral-400">—</span>;
 }

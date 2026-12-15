@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
-import { MesAlertes } from "@/components/alertes";
 import { telephoneLisible } from "@/lib/fiche";
-import { dateCourte, nomPropre } from "@/lib/recherches";
+import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte, nomPropre } from "@/lib/recherches";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 // Les prospects à rappeler, à part de la pile des nouveaux : rappels promis et « pas de réponse » à retenter.
@@ -14,7 +14,7 @@ export default function ARappelerPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
         <h1 className="text-2xl font-semibold">À rappeler</h1>
         <p className="mt-1 text-neutral-600">
-          Tes rappels promis et les entreprises qui n&apos;ont pas répondu, rangés par date. Aucune obligation : rappelle
+          Tes prospects chauds, tes rappels promis et les entreprises qui n&apos;ont pas répondu, rangés par date. Aucune obligation : rappelle
           quand ça t&apos;arrange, sans trop attendre pour ne pas perdre un prospect intéressé.
         </p>
         <Suspense fallback={<Squelette className="mt-6" />}>
@@ -38,20 +38,32 @@ type Ligne = {
 async function Contenu() {
   await connection();
   const supabase = await createClient();
-  const { data } = await supabase
+  const profil = await monProfil();
+  let requete = supabase
     .from("prospects")
     .select("id, nom, ville, telephone, statut, prochain_appel, essais_sans_reponse")
-    .in("statut", ["a_rappeler", "pas_de_reponse"])
+    .in("statut", ["a_rappeler", "pas_de_reponse", ...STATUTS_CHAUDS])
     .eq("canal", "telephone")
     .order("prochain_appel", { ascending: true, nullsFirst: true })
     .limit(300);
+  // Un admin voit tout : ici, seulement les siens et ceux que personne ne suit.
+  if (profil?.role === "admin") requete = requete.or(`reserve_a.is.null,reserve_a.eq."${profil.email}"`);
+  const { data } = await requete;
   const lignes = (data ?? []) as Ligne[];
+  const chauds = lignes.filter((l) => STATUTS_CHAUDS.includes(l.statut));
   const rappels = lignes.filter((l) => l.statut === "a_rappeler");
   const sansReponse = lignes.filter((l) => l.statut === "pas_de_reponse");
 
   return (
     <>
-      <MesAlertes />
+      <Bloc
+        titre={`Prospects chauds (${chauds.length})`}
+        vide="Aucun prospect chaud pour l'instant."
+        lignes={chauds}
+        detail={(l) =>
+          `${STATUTS_PROSPECT[l.statut]}${l.prochain_appel ? ` · à recontacter le ${dateCourte(l.prochain_appel)}` : ""}`
+        }
+      />
       <Bloc
         titre={`Rappels promis (${rappels.length})`}
         vide="Aucun rappel promis."
@@ -64,7 +76,7 @@ async function Contenu() {
         vide="Aucun pour l'instant."
         lignes={sansReponse}
         detail={(l) =>
-          `${l.essais_sans_reponse} essai${l.essais_sans_reponse > 1 ? "s" : ""} sur 3${
+          `${l.essais_sans_reponse >= 3 ? "Dernier essai" : `${l.essais_sans_reponse} essai${l.essais_sans_reponse > 1 ? "s" : ""} sur 3`}${
             l.prochain_appel ? ` · nouvel essai conseillé le ${dateCourte(l.prochain_appel)}` : ""
           }`
         }
