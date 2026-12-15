@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { estMembreConnecte } from "@/lib/session";
 import { FormulaireConnexion } from "./formulaire";
 
 const MESSAGES: Record<string, string> = {
@@ -20,6 +22,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           des semaines sur ce navigateur.
         </p>
         <Suspense>
+          <DejaConnecte searchParams={searchParams} />
+        </Suspense>
+        <Suspense>
           <MessageErreur searchParams={searchParams} />
         </Suspense>
         <FormulaireConnexion />
@@ -35,6 +40,14 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       </Link>
     </main>
   );
+}
+
+// Déjà connecté : pas besoin de se reconnecter, on ouvre le tableau de bord.
+// Avec un message d'erreur (base en veille…), on reste ici pour qu'il soit lu.
+async function DejaConnecte({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  const { erreur } = await searchParams;
+  if (!erreur && (await estMembreConnecte())) redirect("/tableau-de-bord");
+  return null;
 }
 
 async function MessageErreur({
