@@ -11,6 +11,7 @@ import { COLONNES_DU_JOUR, type LigneDuJour, lienModeAppel, lirePasses, motif } 
 import { type AnalyseSite, type Registre, type Saisie, sourceNumero } from "@/lib/fiche";
 import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte, nomPropre } from "@/lib/recherches";
 import type { Pitch } from "@/lib/pitch";
+import { BlocAudit } from "@/components/bloc-audit";
 import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
@@ -137,7 +138,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
     );
   }
 
-  const [{ data: p }, { data: appels }] = await Promise.all([
+  const [{ data: p }, { data: appels }, { data: tacheSite }] = await Promise.all([
     supabase.from("prospects").select("*").eq("id", ligne.id).maybeSingle(),
     supabase
       .from("appels")
@@ -145,7 +146,16 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
       .eq("prospect_id", ligne.id)
       .order("cree_le", { ascending: false })
       .limit(3),
+    supabase
+      .from("taches")
+      .select("statut, erreur, progression")
+      .eq("prospect_id", ligne.id)
+      .eq("type", "site")
+      .order("cree_le", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
+  const auditEnCours = tacheSite?.statut === "en_attente" || tacheSite?.statut === "en_cours";
   const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; saisie?: { telephone?: Saisie }; sources?: { telephone?: Saisie }; pitch?: Pitch };
   const reg = donnees.registre;
   const apres = lienModeAppel([...passes, ligne.id], ligne.id);
@@ -194,8 +204,12 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
           <QuiJAppelle domaine={p?.domaine ?? null} registre={reg} site={donnees.site} numero={sourceNumero(ligne.telephone, donnees)} />
         </div>
 
+        <div className="mt-6 rounded-lg border border-amber-300 p-4">
+          <BlocAudit key={ligne.id} prospectId={ligne.id} domaine={p?.domaine ?? null} site={donnees.site} tache={tacheSite} />
+        </div>
+
         <div className="mt-6 rounded-lg bg-neutral-50 p-4">
-          <BlocPitch key={ligne.id} prospectId={ligne.id} pitch={donnees.pitch} auto />
+          <BlocPitch key={ligne.id} prospectId={ligne.id} pitch={donnees.pitch} auditLe={donnees.site?.date} auto={!auditEnCours} />
           <details className="mt-5">
             <summary className="cursor-pointer text-sm font-medium">Toutes les réponses aux objections</summary>
             <div className="mt-3">

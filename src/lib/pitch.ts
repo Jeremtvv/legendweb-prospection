@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { pointsAudit } from "@/lib/audit";
 import { type AnalyseSite, type Registre, dateJour, libelleForme } from "@/lib/fiche";
 import { libelleTranche, nomPropre } from "@/lib/recherches";
 
@@ -62,28 +63,13 @@ export function faitsDeLaFiche(p: Prospect): Fait[] {
     if (site?.erreur) faits.push({ texte: `Le site n'a pas pu être lu : ${site.erreur}`, source: "Analyse du site" });
     return faits;
   }
-  const analyse = `Analyse du site${site.date ? ` le ${dateJour(site.date)}` : ""}`;
+  const analyse = `Audit du site${site.date ? ` le ${dateJour(site.date)}` : ""}`;
   faits.push({ texte: `Site internet : ${p.domaine}`, source: analyse });
-  if (site.https === false) faits.push({ texte: "Le site n'est pas sécurisé (pas de https)", source: analyse });
-  if (site.mobile === false) faits.push({ texte: "Le site n'est pas adapté au téléphone (pas de balise viewport)", source: analyse });
+  if (site.audit?.pages_lues) faits.push({ texte: `Pages lues pendant l'audit : ${site.audit.pages_lues}`, source: analyse });
+  // Les mêmes points que ceux affichés à l'appelant, du plus parlant au moins parlant.
+  for (const point of pointsAudit(site)) faits.push({ texte: `Problème vu, ${point.titre} : ${point.aDire}`, source: analyse });
   if (site.cms) faits.push({ texte: `Site fait avec ${site.cms}`, source: analyse });
-  if (site.annee_copyright) faits.push({ texte: `Année affichée en bas du site : ${site.annee_copyright}`, source: analyse });
-  if (site.dernier_contenu) faits.push({ texte: `Dernière mise à jour du contenu connue : ${dateJour(site.dernier_contenu)}`, source: `${analyse} (plan du site)` });
   if (site.agence) faits.push({ texte: `Site réalisé par : ${site.agence.nom}`, source: `${analyse} (pied de page)` });
-  if (site.donnees_structurees && site.donnees_structurees.length === 0) {
-    faits.push({ texte: "Aucune donnée structurée pour Google (schema.org) sur la page d'accueil", source: analyse });
-  }
-  if (site.robots_ia_bloques?.length) {
-    faits.push({ texte: `Le site bloque ces robots d'IA : ${site.robots_ia_bloques.join(", ")}`, source: `${analyse} (robots.txt)` });
-  }
-  if (!site.description) faits.push({ texte: "Pas de description pour Google sur la page d'accueil", source: analyse });
-  const v = site.vitesse;
-  if (v?.score_mobile != null) {
-    faits.push({
-      texte: `Score de vitesse sur mobile : ${v.score_mobile}/100` + (v.lcp ? `, affichage du contenu principal en ${v.lcp}` : ""),
-      source: "Google PageSpeed Insights",
-    });
-  }
   if (site.reseaux && Object.keys(site.reseaux).length) {
     faits.push({ texte: `Réseaux liés au site : ${Object.keys(site.reseaux).join(", ")}`, source: analyse });
   }
@@ -96,14 +82,13 @@ const SYSTEME =
   "et présence dans les réponses des IA comme ChatGPT et Gemini (GEO), avec un suivi de cette visibilité. " +
   "Legend Web optimise le site du client de l'intérieur, pour que Google et les IA comme ChatGPT le comprennent mieux et le trouvent " +
   "plus facilement ; rien ne change sans l'accord du client. Décris l'offre ainsi, sans la réduire à « quelques modifications » ou " +
-  "« des titres ». Si le prospect demande le détail : l'audit le montre, puis un responsable l'explique. Legend Web ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
-  "Les constats servent à montrer ce qui empêche l'entreprise d'être bien trouvée. L'appelant ne vend pas : " +
-  "n'écris jamais de prix, de forfait, de remise ni de durée d'engagement. Si le prospect demande le prix, l'appelant répond que les prix sont affichés " +
-  "sur legendweb.fr, où il peut aussi lancer son audit gratuit. " +
-  "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +
-  "la présence en ligne). On ne vend pas pendant ce premier appel. " +
-  "L'audit, c'est le client qui le lance lui-même sur legendweb.fr (bouton « Audit gratuit ») avec l'adresse de son site et son email ; " +
-  "il reçoit le rapport sous 24 h. L'appelant lui donne le lien : ne dis jamais qu'on lui envoie un audit déjà fait. " +
+  "« des titres ». Legend Web ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
+  "L'audit du site est déjà fait : l'appelant l'a sous les yeux. Il dit qu'on a regardé le site de l'entreprise, puis donne 2 ou 3 problèmes vus, " +
+  "choisis parmi les faits « Problème vu », les plus parlants pour ce métier. S'il n'y a aucun « Problème vu », n'en annonce aucun et ne dis pas qu'on a fait un audit : pars d'une question. " +
+  "L'appelant montre le problème, jamais la solution : n'explique pas comment corriger. L'appelant ne vend pas et ne conseille pas : " +
+  "n'écris jamais de prix, de forfait, de remise ni de durée d'engagement. Si le prospect demande le prix, l'appelant répond que les prix sont affichés sur legendweb.fr. " +
+  "L'appel vise une seule chose : savoir si ça intéresse l'entreprise qu'un responsable de Legend Web la rappelle pour lui expliquer (sans site : un échange sur " +
+  "sa présence en ligne). Ne demande jamais au prospect de lancer un audit lui-même et ne dis pas qu'il va recevoir un rapport. " +
   "Règles strictes : n'utilise que les faits fournis, n'invente aucun chiffre, aucun nom, aucune position Google, " +
   "aucun concurrent, aucun avis client. Ne promets aucun résultat ni aucune place sur Google. " +
   "Chaque constat reprend un fait fourni et recopie sa source telle quelle. S'il y a moins de 3 faits utiles, " +
@@ -117,7 +102,7 @@ const SCHEMA = {
     accroche: { type: "string", description: "1 à 2 phrases d'ouverture, avec le prénom du dirigeant s'il est connu" },
     constats: {
       type: "array",
-      description: "Au plus 3 constats concrets tirés des faits, chiffrés quand le fait l'est",
+      description: "2 ou 3 problèmes vus pendant l'audit, tirés des faits « Problème vu », en mots simples à dire au téléphone. Vide s'il n'y en a pas",
       items: {
         type: "object",
         properties: { texte: { type: "string" }, source: { type: "string" } },
@@ -126,7 +111,7 @@ const SCHEMA = {
       },
     },
     question: { type: "string", description: "Une question d'ouverture qui fait parler le prospect" },
-    objectif: { type: "string", description: "La phrase pour proposer l'audit gratuit et lui donner le lien (sans site : pour proposer un échange)" },
+    objectif: { type: "string", description: "La phrase pour proposer qu'un responsable rappelle et explique, avec un moment précis" },
     objections: {
       type: "array",
       description: "3 objections probables et la réponse à chacune",

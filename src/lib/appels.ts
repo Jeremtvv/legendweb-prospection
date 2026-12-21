@@ -1,3 +1,4 @@
+import type { AnalyseSite } from "@/lib/fiche";
 import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte } from "@/lib/recherches";
 
 // Une ligne de la vue liste_du_jour.
@@ -13,10 +14,12 @@ export type LigneDuJour = {
   essais_sans_reponse: number;
   cree_le: string;
   rang: number;
+  domaine: string | null;
+  site: AnalyseSite | null;
 };
 
 export const COLONNES_DU_JOUR =
-  "id, nom, metier, ville, code_postal, telephone, statut, prochain_appel, essais_sans_reponse, cree_le, rang";
+  "id, nom, metier, ville, code_postal, telephone, statut, prochain_appel, essais_sans_reponse, cree_le, rang, domaine, site";
 
 // Pourquoi ce prospect est dans la liste du jour.
 export function motif(l: Pick<LigneDuJour, "statut" | "prochain_appel" | "essais_sans_reponse">) {

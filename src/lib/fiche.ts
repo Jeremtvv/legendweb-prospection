@@ -1,3 +1,5 @@
+import type { AuditPages } from "@/lib/audit";
+
 // Données du registre gardées sur chaque prospect (donnees.registre, écrites par le worker).
 export type Dirigeant = { nom?: string; prenoms?: string; denomination?: string; qualite?: string };
 export type Registre = {
@@ -95,6 +97,7 @@ export type AnalyseSite = {
   agence?: { nom: string; lien: string | null; url?: string };
   reseaux?: Record<string, string>;
   pages_lues?: string[];
+  audit?: AuditPages;
   vitesse?: { score_mobile?: number | null; lcp?: string; cls?: string; erreur?: string };
 };
 

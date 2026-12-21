@@ -261,3 +261,12 @@ Attend le lancement : DataForSEO, serveur pour le programme de recherche, nom de
 - `/postuler` demande un CV en PDF (obligatoire, 4 Mo au plus). Pas de lettre de motivation : le texte « Pourquoi ça t'intéresse ? » suffit.
 - Gérer → Candidatures : bouton « Voir le CV ». Supprimer une candidature supprime aussi son CV.
 - Les fichiers sont dans l'espace privé `cv` de Supabase : seuls les responsables les lisent, par un lien valable une minute. Un visiteur ne peut déposer que le CV de la candidature qu'il vient d'envoyer.
+
+## L'audit avant l'appel (21/12/2026, demande de Jerem et Kylian)
+
+- L'appelant ne demande plus au prospect de lancer un audit : l'audit est déjà sur la fiche et en mode appel quand il appelle.
+- Il se lance tout seul dès qu'un site est renseigné, ou avec « Faire l'audit ». Le programme (`worker/prospection_worker/audit.py`) lit jusqu'à 40 pages en moins d'une minute, sans IA ni service payant. Le résultat reste dans `prospects.donnees.site.audit`.
+- `src/lib/audit.ts` écrit les phrases à dire : le problème vu, jamais la solution, ni prix ni promesse. Le pitch part des mêmes points.
+- Appels du jour : colonne « Audit » (prêt, à faire, site à trouver).
+- L'audit de legendweb.fr n'est pas utilisé ici : 5 par mois et par email, rapport envoyé 1 à 2 h après. Il reste proposé au client qui veut un rapport écrit.
+- Tests : `npm test`, et `python -m unittest test_audit` dans `worker/`.

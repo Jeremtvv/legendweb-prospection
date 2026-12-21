@@ -79,7 +79,7 @@ export const GUIDES: Guide[] = [
           },
           {
             encadre:
-              "La phrase à retenir : « On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. » Legend Web ne refait pas le site à neuf, et rien ne change sans l'accord du client. L'audit gratuit, le client le lance lui-même sur legendweb.fr. Si on te demande les prix, dis qu'ils sont affichés sur legendweb.fr. Tu ne conseilles pas de forfait et tu ne fais pas de remise : un responsable s'en occupe.",
+              "La phrase à retenir : « On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. » Legend Web ne refait pas le site à neuf, et rien ne change sans l'accord du client. L'audit du site est fait avant ton appel : il est sur la fiche. Si on te demande les prix, dis qu'ils sont affichés sur legendweb.fr. Tu ne conseilles pas de forfait et tu ne fais pas de remise : un responsable s'en occupe.",
           },
         ],
       },

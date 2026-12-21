@@ -19,7 +19,7 @@ const CHOIX: { cle: Choix; texte: string; style: string }[] = [
 
 const CHAUDS = [
   { valeur: "interesse", texte: "Intéressé", aide: "Il veut en savoir plus" },
-  { valeur: "audit_envoye", texte: "Lien d'audit envoyé", aide: "Il lance ou regarde son audit" },
+  { valeur: "audit_envoye", texte: "Lien d'audit envoyé", aide: "Il veut d'abord voir son rapport par écrit" },
   { valeur: "rendez_vous", texte: "Rendez-vous", aide: "Un moment précis est fixé" },
 ];
 

@@ -8,11 +8,11 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« J'ai déjà quelqu'un pour mon site. »",
-    r: "Très bien, vous pouvez le garder, on travaille en complément. On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. Rien ne change sans votre accord. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
+    r: "Très bien, vous pouvez le garder, on travaille en complément. On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. Rien ne change sans votre accord. Un responsable peut vous rappeler et vous montrer ce qu'on a vu, et vous en parlerez à votre prestataire si vous voulez.",
   },
   {
     q: "« Concrètement, vous faites quoi sur mon site ? »",
-    r: "On l'optimise de l'intérieur, pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. Ce qu'il faut faire dépend de votre site : l'audit gratuit le montre, et un responsable vous explique ensuite le détail. (Ne promets jamais une place précise.)",
+    r: "On l'optimise de l'intérieur, pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. Moi, je vous dis ce qu'on a vu sur votre site ; la solution, c'est un responsable qui vous l'explique. Il peut vous rappeler quand ? (N'explique pas comment corriger et ne promets jamais une place précise.)",
   },
   {
     q: "« Je n'ai pas de site. »",
@@ -24,15 +24,15 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Envoyez-moi un mail. »",
-    r: "Avec plaisir. Je vous envoie le lien de l'audit gratuit : vous entrez l'adresse de votre site et votre email, et vous recevez le rapport sous 24 h. À quelle adresse ?",
+    r: "Avec plaisir. Le plus simple, c'est qu'un responsable vous rappelle cinq minutes pour vous montrer ce qu'on a vu. (S'il préfère vraiment un écrit, donne-lui le lien qui est sur la fiche : il entre l'adresse de son site et son email, et reçoit son rapport.)",
   },
   {
     q: "« Ça coûte combien ? »",
-    r: "Les prix sont affichés sur legendweb.fr. Vous pouvez les regarder et lancer votre audit gratuit en même temps. (Ne conseille pas de forfait et ne propose jamais de remise : un responsable s'en occupe.)",
+    r: "Les prix sont affichés sur legendweb.fr. Un responsable peut vous rappeler pour en parler. (Ne conseille pas de forfait et ne propose jamais de remise : un responsable s'en occupe.)",
   },
   {
     q: "« C'est trop cher. »",
-    r: "Je comprends, et ce n'est pas à décider aujourd'hui. Regardez d'abord l'audit gratuit : vous verrez si le sujet en vaut la peine pour vous.",
+    r: "Je comprends, et ce n'est pas à décider aujourd'hui. Un responsable vous explique d'abord ce qu'on a vu sur votre site, et vous voyez si le sujet en vaut la peine pour vous.",
   },
   {
     q: "« J'ai assez de clients. »",
@@ -40,11 +40,11 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« On m'a déjà promis la première place sur Google. »",
-    r: "Et vous avez raison de vous méfier : personne ne peut la garantir, et je ne vous la promets pas. L'audit vous montre simplement où vous apparaissez aujourd'hui.",
+    r: "Et vous avez raison de vous méfier : personne ne peut la garantir, et je ne vous la promets pas. On a simplement regardé votre site, et je vous dis ce qu'on y a vu.",
   },
   {
     q: "« Je dois en parler à mon associé. »",
-    r: "Bien sûr. Je vous envoie le lien de l'audit gratuit : vous le lancez, vous regardez le rapport ensemble, et je vous rappelle quand ?",
+    r: "Bien sûr. Le mieux, c'est qu'un responsable vous explique ce qu'on a vu quand vous êtes tous les deux là. Quel jour vous arrange ?",
   },
   {
     q: "« Vous êtes un robot ? »",
@@ -56,7 +56,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« C'est une arnaque ? »",
-    r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et il ne vous engage à rien. Vous pouvez aller voir le site de Legend Web.",
+    r: "Je comprends la méfiance. On a regardé votre site gratuitement, et ça ne vous engage à rien. Vous pouvez aller voir legendweb.fr, et vérifier vous-même ce que je viens de vous dire.",
   },
 ];
 
@@ -80,7 +80,7 @@ export const GUIDE_APPEL: Guide = {
             "Beaucoup d'appels sans réponse : un artisan est sur un chantier, un commerçant est avec un client.",
             "Des refus rapides, parfois secs. Ils arrivent souvent avant même que tu aies expliqué quoi que ce soit.",
             "Quelques vraies conversations, où la personne t'écoute et pose des questions.",
-            "De temps en temps, un « oui » pour l'audit gratuit. C'est pour celui-là que tu appelles.",
+            "De temps en temps, un « oui, qu'on me rappelle pour m'expliquer ». C'est pour celui-là que tu appelles.",
           ],
         },
         {
@@ -129,7 +129,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           texte:
-            "Puis, pour chaque entreprise, prends une minute sur sa fiche. Lis le pitch préparé, choisis un seul constat à donner et repère le nom du dirigeant. Un bon constat vaut mieux que cinq : tu appelles avec un vrai sujet, pas avec un discours tout fait.",
+            "Puis, pour chaque entreprise, prends une minute sur sa fiche. Vérifie que l'audit est fait (sinon, clique « Faire l'audit » : c'est prêt en moins d'une minute), lis le pitch, choisis 2 ou 3 points à donner et repère le nom du dirigeant. Deux points bien choisis valent mieux que dix : tu appelles avec un vrai sujet, pas avec un discours tout fait.",
         },
         {
           texte: "Pense aussi à son métier pour choisir l'heure :",
@@ -174,15 +174,15 @@ export const GUIDE_APPEL: Guide = {
       titre: "Le déroulé d'un appel",
       blocs: [
         {
-          encadre: "L'objectif d'un premier appel est d'obtenir un « oui » pour l'audit gratuit, pas de vendre ni de faire signer.",
+          encadre: "L'audit est déjà fait quand tu appelles. L'objectif : que l'entreprise accepte qu'un responsable la rappelle pour lui expliquer, pas de vendre ni de faire signer.",
         },
         {
           liste: [
             "L'ouverture : qui tu es, pour qui tu appelles, et pourquoi.",
-            "Le constat : une chose concrète et vraie sur son entreprise, tirée de la fiche.",
+            "Le constat : 2 ou 3 choses concrètes et vraies vues sur son site, tirées de l'audit de la fiche.",
             "La question : tu le fais parler de la façon dont ses clients le trouvent.",
             "L'écoute : tu le laisses finir et tu notes ses mots.",
-            "La proposition : l'audit gratuit de son site. Tu lui donnes le lien, il le lance lui-même sur legendweb.fr.",
+            "La proposition : un responsable le rappelle pour lui expliquer ce qu'on a vu. Tu fixes un jour et une heure.",
             "La fin : tu répètes ce qui est convenu, tu remercies et tu notes le résultat.",
           ],
         },
@@ -193,12 +193,12 @@ export const GUIDE_APPEL: Guide = {
             { qui: "Client", dit: "Oui, c'est pour quoi ?" },
             {
               qui: "Toi",
-              dit: "C'est un appel commercial, je vous le dis tout de suite. J'ai regardé comment on trouve votre entreprise sur internet et j'ai vu quelque chose qui peut vous servir. Vous avez une minute ?",
+              dit: "C'est un appel commercial, je vous le dis tout de suite. On a regardé votre site, et on y a vu deux choses qui peuvent vous gêner. Vous avez une minute ?",
             },
             { qui: "Client", dit: "Une minute, alors." },
             {
               qui: "Toi",
-              dit: "Merci. Votre site bloque les robots de ChatGPT : quand quelqu'un lui demande un plombier à Bordeaux, il peut difficilement parler de vous. Aujourd'hui, vos nouveaux clients vous trouvent comment ?",
+              dit: "Merci. D'abord, trois liens de votre site mènent à des pages qui n'existent plus : le visiteur tombe sur une erreur. Ensuite, votre site interdit l'accès aux robots de ChatGPT : il a plus de mal à parler de vous. Aujourd'hui, vos nouveaux clients vous trouvent comment ?",
             },
             { qui: "Client", dit: "Surtout par le bouche-à-oreille. Un peu Google." },
             {
@@ -208,13 +208,13 @@ export const GUIDE_APPEL: Guide = {
             { qui: "Client", dit: "Plus, ce serait bien, oui." },
             {
               qui: "Toi",
-              dit: "Alors je vous propose un audit gratuit : vous allez sur legendweb.fr, vous cliquez sur « Audit gratuit », vous entrez l'adresse de votre site et votre email. Vous recevez sous 24 h ce qui vous freine sur Google et dans les IA. Ça ne vous engage à rien. Je vous envoie le lien par mail ?",
+              dit: "Alors est-ce que ça vous intéresse qu'un responsable vous rappelle pour vous expliquer ce qu'on a vu ? Ça ne vous engage à rien. Jeudi vers 15 h, ça vous va ?",
             },
           ],
         },
         {
           encadre:
-            "Le lien de l'audit est sur la fiche de l'entreprise, avec un bouton pour le copier. Le constat de cet exemple est inventé. Au téléphone, ne donne que des constats écrits sur la fiche de l'entreprise.",
+            "Les constats de cet exemple sont inventés. Au téléphone, ne donne que des points écrits dans l'audit de la fiche. Tu montres le problème, pas la solution : si on te demande comment corriger, c'est le responsable qui explique.",
         },
       ],
     },
@@ -325,7 +325,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           liste: [
-            "Ne te juge pas sur un appel. Regarde plutôt ta semaine : appels passés, vraies conversations, audits acceptés.",
+            "Ne te juge pas sur un appel. Regarde plutôt ta semaine : appels passés, vraies conversations, entreprises d'accord pour être rappelées.",
             "Fixe-toi un but que tu maîtrises, comme un nombre d'appels, plutôt qu'un nombre de « oui ».",
             "Après un appel désagréable, lève-toi, respire, bois un verre d'eau. Ne rappelle pas tout de suite, énervé : le suivant l'entendrait.",
             "Après un bon appel, enchaîne : c'est là que ta voix est la meilleure.",
@@ -340,7 +340,7 @@ export const GUIDE_APPEL: Guide = {
           questions: [
             { q: "On raccroche dès les premières secondes", r: "Travaille ton ouverture : plus lente, plus courte, avec la raison de l'appel tout de suite." },
             { q: "On t'écoute, puis « pas intéressé »", r: "Ton constat n'est pas assez concret. Choisis-en un qui touche ses clients, pas la technique." },
-            { q: "La conversation est bonne, mais pas d'audit", r: "Tu oublies peut-être de le proposer clairement. Pose la question, puis tais-toi." },
+            { q: "La conversation est bonne, mais il ne veut pas être rappelé", r: "Tu oublies peut-être de le proposer clairement. Pose la question, puis tais-toi." },
             { q: "Ça ne répond jamais", r: "Change d'heure ou de métier avant de changer de discours." },
           ],
         },
@@ -363,7 +363,7 @@ export const GUIDE_APPEL: Guide = {
             "Note-le tout de suite : clique « À rappeler », choisis la date, puis « Enregistrer ».",
             "Écris deux lignes : le prénom, ce qui l'intéresse, ce que tu as promis.",
             "Rappelle à l'heure dite, et commence par ça : « Vous m'aviez dit de vous rappeler aujourd'hui. »",
-            "Après l'envoi du lien de l'audit, rappelle deux ou trois jours plus tard : « Vous avez pu le lancer ? Qu'est-ce qui vous a le plus surpris ? »",
+            "S'il a voulu son rapport par écrit, rappelle deux ou trois jours plus tard : « Vous avez pu le regarder ? Qu'est-ce qui vous a le plus surpris ? »",
             "Si la personne repousse plusieurs fois, demande-lui simplement si tu dois arrêter de la rappeler. Tu seras fixé.",
           ],
         },
@@ -379,7 +379,8 @@ export const GUIDE_APPEL: Guide = {
           liste: [
             "Recherches : lance une recherche par métier et par ville, dans ta zone.",
             "À prendre : des entreprises déjà repérées par les responsables, que tu peux t'attribuer.",
-            "Appels du jour : ta liste, avec les rappels promis en premier. Le mode appel te les présente un par un, avec le pitch.",
+            "Appels du jour : ta liste, avec les rappels promis en premier. Le mode appel te les présente un par un, avec l'audit et le pitch.",
+            "Audit : il se lance tout seul dès que le site de l'entreprise est sur la fiche, ou avec « Faire l'audit ». Il reste sur la fiche : pas besoin de le refaire à chaque appel.",
             "Résultat de l'appel : écris ta note d'abord, puis choisis ce qui s'est passé. Une erreur de clic ? « Je me suis trompé, annuler », pendant 10 minutes.",
             "Réservation : une entreprise que tu trouves ou que tu appelles est à toi pendant 15 jours, et chaque appel noté relance ces 15 jours. Sans rien faire, elle redevient libre.",
             "Mes prospects chauds : sur ton accueil, tous ceux qui sont intéressés, avec la prochaine date.",
@@ -390,7 +391,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           texte:
-            "Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, renvoie vers ceux de legendweb.fr. Ton travail : donner envie, envoyer le lien de l'audit, puis transmettre le prospect. Il voit dans son rapport ce qui freine son site, un responsable le recontacte et conclut. S'il signe, tu es prévenu dans tes messages et ta commission arrive dans ta cagnotte, 14 jours après la signature. S'il s'inscrit tout seul après son audit, un responsable peut le rattacher à toi : note donc bien chaque appel.",
+            "Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, renvoie vers ceux de legendweb.fr. Ton travail : dire ce que l'audit a montré, donner envie d'en savoir plus, puis transmettre le prospect. Un responsable le rappelle, explique les solutions et conclut. S'il signe, tu es prévenu dans tes messages et ta commission arrive dans ta cagnotte, 14 jours après la signature. S'il s'inscrit tout seul sur legendweb.fr, un responsable peut le rattacher à toi : note donc bien chaque appel.",
         },
         {
           encadre:
@@ -405,7 +406,7 @@ export const GUIDE_APPEL: Guide = {
           liste: [
             "Promettre la première place sur Google, ou un nombre de clients.",
             "Dire ou laisser croire que tu appelles de la part de Google.",
-            "Conseiller un forfait, proposer une remise ou conclure la vente : c'est le travail des responsables.",
+            "Expliquer comment corriger, conseiller un forfait, proposer une remise ou conclure la vente : c'est le travail des responsables.",
             "Inventer un problème, un chiffre ou un concurrent pour faire peur.",
             "Dire que Legend Web refait les sites à neuf : on les optimise de l'intérieur, pour qu'ils soient mieux trouvés.",
             "Rappeler quelqu'un qui a demandé à ne plus être appelé.",
@@ -419,10 +420,10 @@ export const GUIDE_APPEL: Guide = {
       blocs: [
         {
           liste: [
-            "Avant : la fiche lue, un constat choisi, le sourire.",
+            "Avant : l'audit lu, 2 ou 3 points choisis, le sourire.",
             "Au début : mon prénom, Legend Web, pourquoi j'appelle.",
             "Pendant : une question, puis j'écoute.",
-            "Le but : un « oui » pour l'audit gratuit.",
+            "Le but : « oui, qu'un responsable me rappelle ».",
             "Si c'est non : une relance au plus, merci, bonne journée.",
             "Après : la note, le résultat, le rappel. Puis l'appel suivant.",
           ],

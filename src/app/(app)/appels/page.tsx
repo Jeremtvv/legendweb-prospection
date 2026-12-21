@@ -4,6 +4,7 @@ import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
 import { COLONNES_DU_JOUR, type LigneDuJour, motif } from "@/lib/appels";
+import { type EtatAudit, etatAudit } from "@/lib/audit";
 import { telephoneLisible } from "@/lib/fiche";
 import { nomPropre } from "@/lib/recherches";
 import { monProfil } from "@/lib/profil";
@@ -11,6 +12,14 @@ import { createClient } from "@/lib/supabase/server";
 import { partager, remettreDuJour, retirerDuJour } from "@/app/(app)/liste-partagee/actions";
 
 const MAX = 200;
+
+const STYLE_AUDIT: Record<EtatAudit, string> = {
+  pret: "bg-emerald-100 text-emerald-900",
+  a_faire: "bg-amber-100 text-amber-900",
+  sans_site: "bg-neutral-100 text-neutral-700",
+  illisible: "bg-neutral-100 text-neutral-700",
+  rien_vu: "bg-neutral-100 text-neutral-700",
+};
 
 export default function AppelsPage() {
   return (
@@ -71,6 +80,9 @@ async function Liste() {
   }
   const lignes = (data ?? []) as LigneDuJour[];
   const total = count ?? lignes.length;
+  const etats = lignes.map((l) => etatAudit(l).etat);
+  const prets = etats.filter((e) => e === "pret").length;
+  const sansSite = etats.filter((e) => e === "sans_site").length;
 
   return (
     <>
@@ -90,6 +102,17 @@ async function Liste() {
           </Link>
         )}
       </div>
+
+      {lignes.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-amber-300 p-5 text-sm">
+          <p className="font-semibold">L&apos;audit avant l&apos;appel</p>
+          <p className="mt-1 text-neutral-700">
+            Pour {prets} entreprise{prets > 1 ? "s" : ""} sur {lignes.length}, l&apos;audit est prêt : tu sais déjà ce qui ne va pas sur le site.
+            {sansSite > 0 &&
+              ` Il manque le site de ${sansSite} entreprise${sansSite > 1 ? "s" : ""} : cherche-le et ajoute-le sur la fiche, l'audit se lance tout seul.`}
+          </p>
+        </div>
+      )}
 
       {((sansTel ?? 0) > 0 || (parEmail ?? 0) > 0) && (
         <ul className="mt-4 flex flex-col gap-1 text-sm text-neutral-600">
@@ -124,6 +147,7 @@ async function Liste() {
                 <th className="py-2 pr-4 font-normal">Entreprise</th>
                 <th className="py-2 pr-4 font-normal">Ville</th>
                 <th className="py-2 pr-4 font-normal">Téléphone</th>
+                <th className="py-2 pr-4 font-normal">Audit</th>
                 <th className="py-2 font-normal">Pourquoi aujourd&apos;hui</th>
                 {admin && <th className="py-2 font-normal" />}
               </tr>
@@ -139,6 +163,14 @@ async function Liste() {
                   </td>
                   <td className="py-2 pr-4">{nomPropre(l.ville) || "—"}</td>
                   <td className="py-2 pr-4 whitespace-nowrap">{telephoneLisible(l.telephone)}</td>
+                  <td className="py-2 pr-4 whitespace-nowrap">
+                    <Link
+                      href={`/prospects/${l.id}#audit`}
+                      className={`rounded-full px-2 py-0.5 text-xs hover:underline ${STYLE_AUDIT[etatAudit(l).etat]}`}
+                    >
+                      {etatAudit(l).texte}
+                    </Link>
+                  </td>
                   <td className="py-2">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${

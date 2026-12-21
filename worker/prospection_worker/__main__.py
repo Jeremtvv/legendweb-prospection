@@ -17,7 +17,7 @@ from . import config, entreprises, site
 from .base import Base
 
 log = logging.getLogger("prospection")
-VERSION = "etape-8"
+VERSION = "audit-1"
 BATTEMENT = 30  # secondes entre deux signaux « en vie »
 
 
@@ -77,7 +77,7 @@ def analyse_site(base: Base, tache: dict, avancer) -> dict:
     saisi = (((p.get("donnees") or {}).get("saisie") or {}).get("site") or {}).get("valeur")
     # L'adresse saisie (avec son chemin) si elle correspond encore au domaine, sinon le domaine seul.
     adresse = saisi if saisi and p["domaine"] in saisi.lower() else p["domaine"]
-    resultat = site.analyser(adresse, avancer)
+    resultat = site.analyser(adresse, avancer, garder=lambda r: base.rpc("enregistrer_site", prospect_=p["id"], site_=r))
     base.rpc("enregistrer_site", prospect_=p["id"], site_=resultat)
     if resultat.get("erreur"):
         return {"message": resultat["erreur"]}
