@@ -8,7 +8,7 @@ import { estMembreConnecte } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Legend Web — Devenir appelant",
-  description: "L'espace des appelants de Legend Web : appelle des entreprises, propose un audit gratuit, touche une commission.",
+  description: "L'espace des appelants de Legend Web : appelle des entreprises, dis-leur ce qui freine leur site, touche une commission.",
   robots: ROBOTS_PAGE_PUBLIQUE,
 };
 
@@ -48,8 +48,8 @@ function Hero() {
           Fais connaître Legend Web aux entreprises, <span className="text-[#c3e99f]">gagne une commission</span> à chaque client
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-pretty text-neutral-600">
-          Tu appelles des entreprises (artisans, commerces, cabinets…), tu leur proposes un audit gratuit de leur
-          visibilité sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois où il reste abonné.
+          Tu appelles des entreprises (artisans, commerces, cabinets…), tu leur dis ce qui empêche leur site
+          d&apos;être bien trouvé sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois où il reste abonné.
         </p>
         <div className="mt-9">
           <BoutonsAction centre />
@@ -134,11 +134,11 @@ function Etapes() {
     },
     {
       titre: "Tu appelles",
-      texte: "Tu présentes Legend Web et donnes le lien de l'audit gratuit, que l'entreprise lance elle-même sur legendweb.fr. Pour chaque entreprise, un pitch sur mesure t'aide à trouver les bons mots.",
+      texte: "L'audit de son site est déjà fait : tu as devant toi les points qui ne vont pas, en mots simples, et un pitch sur mesure pour en parler.",
     },
     {
       titre: "On conclut, tu es payé",
-      texte: "Quand une entreprise est intéressée, tu la transmets à l'équipe, qui la recontacte après son audit et s'occupe de la signature. Le client reste le tien : la commission est pour toi.",
+      texte: "Quand une entreprise est intéressée, tu la transmets à l'équipe, qui la rappelle, lui explique les solutions et s'occupe de la signature. Le client reste le tien : la commission est pour toi.",
     },
   ];
   return (
@@ -236,8 +236,8 @@ function Conseils() {
       texte: "Présente-toi en une phrase, puis donne un constat concret : « Votre site empêche ChatGPT de le lire, donc il ne peut pas vous recommander. »",
     },
     {
-      titre: "Vise l'audit gratuit, pas la vente",
-      texte: "Le but d'un premier appel, c'est un « oui » pour l'audit gratuit. La signature, l'équipe s'en occupe ensuite.",
+      titre: "Vise le rappel, pas la vente",
+      texte: "Le but d'un premier appel, c'est un « oui » pour qu'un responsable rappelle et explique. La signature, l'équipe s'en occupe ensuite.",
     },
     {
       titre: "Note tout et rappelle",

@@ -46,12 +46,13 @@ export async function enregistrerContact(
   return { statut: "ok" };
 }
 
-// Bouton « Analyser le site » : met une tâche « site » dans la file du worker.
+// Bouton « Faire l'audit » : met une tâche « site » dans la file du worker.
 export async function lancerAnalyseSite(prospectId: string, _etat: string | null): Promise<string | null> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("analyser_site", { prospect_: prospectId });
   if (error) return `Impossible : ${error.message}`;
   revalidatePath(`/prospects/${prospectId}`);
+  revalidatePath("/appels/mode");
   return null;
 }
 
@@ -131,7 +132,7 @@ export async function noterAppel(
   return { statut: "ok", resultat };
 }
 
-// Client signé, rattaché à la main à son appelant (même s'il s'est inscrit seul après son audit).
+// Client signé, rattaché à la main à son appelant (même s'il s'est inscrit seul sur legendweb.fr).
 export async function signerClient(prospectId: string, _e: EtatRelais, formData: FormData): Promise<EtatRelais> {
   const profil = await monProfil();
   if (profil?.role !== "admin") return { statut: "erreur", message: "Accès refusé." };

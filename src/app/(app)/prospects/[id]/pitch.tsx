@@ -7,19 +7,20 @@ import { type EtatPitch, preparerPitch } from "./actions";
 
 const ETAT_INITIAL: EtatPitch = { statut: "vide" };
 
-// auto : en mode appel, le pitch se prépare tout seul quand il manque.
-export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: string; pitch?: Pitch; auto?: boolean }) {
+// auto : en mode appel, le pitch se prépare tout seul quand il manque ou qu'il date d'avant l'audit.
+export function BlocPitch({ prospectId, pitch, auditLe, auto = false }: { prospectId: string; pitch?: Pitch; auditLe?: string; auto?: boolean }) {
   const [etat, action, enCours] = useActionState(
     (precedent: EtatPitch) => preparerPitch(prospectId, precedent),
     ETAT_INITIAL,
   );
+  const depasse = !!pitch && !!auditLe && new Date(pitch.date) < new Date(auditLe);
   const lance = useRef(false);
   useEffect(() => {
-    if (auto && !pitch && !lance.current) {
+    if (auto && (!pitch || depasse) && !lance.current) {
       lance.current = true;
       startTransition(() => action());
     }
-  }, [auto, pitch, action]);
+  }, [auto, pitch, depasse, action]);
 
   return (
     <div>
@@ -36,11 +37,14 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
         </form>
       </div>
       {etat.statut === "erreur" && !enCours && <p className="mt-3 text-sm text-red-700">{etat.message}</p>}
+      {depasse && !enCours && (
+        <p className="mt-3 text-sm text-amber-800">Ce pitch date d&apos;avant l&apos;audit : clique sur « Refaire le pitch ».</p>
+      )}
       {!pitch ? (
         <p className="mt-3 text-sm text-neutral-500">
           {enCours
             ? "Quelques secondes…"
-            : "Prépare ton pitch sur mesure pour cette entreprise, à partir de sa fiche (registre et analyse du site)."}
+            : "Prépare ton pitch sur mesure pour cette entreprise, à partir de sa fiche (registre et audit du site)."}
         </p>
       ) : (
         <div className={`mt-4 flex flex-col gap-4 text-sm ${enCours ? "opacity-50" : ""}`}>
@@ -58,7 +62,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
             </Partie>
           )}
           <Partie titre="Question d'ouverture">{pitch.question}</Partie>
-          <Partie titre="Objectif : l'audit gratuit">{pitch.objectif}</Partie>
+          <Partie titre="Objectif : qu'un responsable le rappelle">{pitch.objectif}</Partie>
           {pitch.objections.length > 0 && (
             <Partie titre="Objections">
               <dl className="flex flex-col gap-2">

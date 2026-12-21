@@ -25,6 +25,7 @@ import {
   nomPropre,
 } from "@/lib/recherches";
 import type { Pitch } from "@/lib/pitch";
+import { BlocAudit } from "@/components/bloc-audit";
 import { createClient } from "@/lib/supabase/server";
 import { AnnulerAppel, BoutonAppeler, FormulaireAppel } from "./appels";
 import { ChangerDate, FormulaireRelais } from "./relais";
@@ -205,7 +206,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         </p>
       )}
 
-      {/* Dans l'ordre d'un appel : qui j'appelle, ce que je dis, ce que je réponds, le résultat. */}
+      {/* Dans l'ordre d'un appel : qui j'appelle, ce qui ne va pas sur son site, ce que je dis, ce que je réponds, le résultat. */}
       <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h2 className="text-lg font-semibold">Qui j&apos;appelle</h2>
@@ -268,8 +269,14 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       </section>
 
       {!bloque && (
+        <section id="audit" className="mt-6 scroll-mt-28 rounded-2xl border border-amber-300 p-6">
+          <BlocAudit prospectId={p.id} domaine={p.domaine} site={donnees.site} tache={tacheSite} />
+        </section>
+      )}
+
+      {!bloque && (
         <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
-          <BlocPitch prospectId={p.id} pitch={donnees.pitch} />
+          <BlocPitch prospectId={p.id} pitch={donnees.pitch} auditLe={donnees.site?.date} />
           <details className="mt-6">
             <summary className="cursor-pointer font-medium">Toutes les réponses aux objections</summary>
             <div className="mt-3">
@@ -304,7 +311,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           ) : (
             <>
               <p className="mt-1 mb-4 text-sm text-neutral-600">
-                À remplir quand l&apos;entreprise a signé, même si elle s&apos;est inscrite seule après son audit.
+                À remplir quand l&apos;entreprise a signé, même si elle s&apos;est inscrite seule sur legendweb.fr.
                 L&apos;appelant est prévenu, et sa commission va dans sa cagnotte.
               </p>
               <FormulaireSignature prospectId={p.id} appelants={appelants} propose={propose} plans={plans ?? []} />

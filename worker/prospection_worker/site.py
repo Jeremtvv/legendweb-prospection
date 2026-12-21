@@ -1,5 +1,5 @@
-"""Analyse rapide du site d'une entreprise, pour la fiche prospect : quelques pages seulement (accueil,
-mentions légales, contact), pas un crawl complet.
+"""Analyse du site d'une entreprise, pour la fiche prospect : accueil, mentions légales et contact ici, puis
+l'audit d'une quarantaine de pages (audit.py).
 
 Repris de Legend Web (workers/crawler.py et analyse.py) : liste des robots des IA, lecture de robots.txt
 et des sitemaps. Le HTML est lu avec la bibliothèque standard, sans navigateur.
@@ -311,7 +311,11 @@ def lien_interne(lecteur: Lecteur, base: str, hote: str, motif: re.Pattern) -> s
     return None
 
 
-def analyser(site: str, avancer=lambda fait, total, etape: None, avec_vitesse: bool = True) -> dict:
+def analyser(site: str, avancer=lambda fait, total, etape: None, avec_vitesse: bool = True,
+             garder=lambda resultat: None) -> dict:
+    """garder : appelé dès que l'audit est prêt, sans attendre la mesure de vitesse de Google (souvent 30 s)."""
+    from .audit import auditer  # ici : audit.py se sert du lecteur de ce fichier
+
     depart = site if re.match(r"https?://", site, re.I) else f"https://{site}"
     domaine = urlsplit(depart).netloc.lower().removeprefix("www.")
     resultat: dict = {"date": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "Analyse du site", "domaine": domaine}
@@ -406,8 +410,10 @@ def analyser(site: str, avancer=lambda fait, total, etape: None, avec_vitesse: b
         resultat["robots_ia_bloques"] = sorted(b for b in ROBOTS_IA if robots and not robots.can_fetch(b, f"{origine}/"))
         resultat["dernier_contenu"] = dernier_contenu(
             client, sitemaps or [f"{origine}/sitemap.xml", f"{origine}/sitemap_index.xml"])
+        resultat["audit"] = auditer(client, final, robots, avancer)
 
     if avec_vitesse:
+        garder(resultat)
         avancer(3, 4, "Mesure de la vitesse (Google PageSpeed)")
         resultat["vitesse"] = vitesse(final)
     return resultat

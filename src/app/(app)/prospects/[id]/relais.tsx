@@ -36,7 +36,7 @@ export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: stri
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Ce qui a été convenu
-        <textarea name="convenu" rows={2} required placeholder="Il a lancé son audit, il attend votre appel jeudi après-midi…" className={CHAMP} />
+        <textarea name="convenu" rows={2} required placeholder="Il veut comprendre son audit, il attend votre appel jeudi après-midi…" className={CHAMP} />
       </label>
       <label className="flex flex-col gap-1 text-sm sm:w-72">
         Meilleur moment pour le rappeler (facultatif)

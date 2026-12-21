@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { lancerAnalyseSite } from "./actions";
 
-// Relance l'analyse du site (par exemple après une refonte du site de l'entreprise).
+// Fait l'audit du site. Le résultat reste sur la fiche : à refaire seulement si le site a changé.
 export function BoutonAnalyse({ prospectId, dejaFait }: { prospectId: string; dejaFait: boolean }) {
   const [erreur, action, enCours] = useActionState(lancerAnalyseSite.bind(null, prospectId), null);
   return (
@@ -14,7 +14,7 @@ export function BoutonAnalyse({ prospectId, dejaFait }: { prospectId: string; de
         disabled={enCours}
         className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50 disabled:opacity-40"
       >
-        {dejaFait ? "Analyser à nouveau" : "Analyser le site"}
+        {dejaFait ? "Refaire l'audit" : "Faire l'audit"}
       </button>
     </form>
   );
