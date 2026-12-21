@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { annulerDemande, enregistrerFacturation } from "@/app/(app)/gains/actions";
-import { DemandeVersement } from "@/app/(app)/gains/formulaire";
+import { annulerDemande } from "@/app/(app)/gains/actions";
+import { DemandeVersement, FormulaireFacturation } from "@/app/(app)/gains/formulaire";
 import { Gains } from "@/components/gains";
 import { ProgressionBonus } from "@/components/progression-bonus";
 import {
@@ -15,8 +15,6 @@ import {
   dateFr,
   eur,
 } from "@/lib/commissions";
-
-const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm";
 
 export type Coordonnees = { nom_legal: string | null; siret: string | null; adresse: string | null; iban: string | null } | null;
 
@@ -107,31 +105,7 @@ export function VueCagnotte({
           </Link>
           .
         </p>
-        <form action={enregistrerFacturation}>
-          <fieldset disabled={lectureSeule} className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
-            Nom et prénom (ou nom de l&apos;entreprise)
-            <input name="nom_legal" defaultValue={f?.nom_legal ?? ""} className={CHAMP} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            SIRET (14 chiffres)
-            <input name="siret" defaultValue={f?.siret ?? ""} inputMode="numeric" className={CHAMP} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-            Adresse
-            <input name="adresse" defaultValue={f?.adresse ?? ""} className={CHAMP} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-            IBAN (pour recevoir les virements)
-            <input name="iban" defaultValue={f?.iban ?? ""} className={CHAMP} />
-          </label>
-          <div>
-            <button type="submit" className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-50">
-              Enregistrer
-            </button>
-          </div>
-          </fieldset>
-        </form>
+        <FormulaireFacturation f={f} lectureSeule={lectureSeule} />
       </section>
     </>
   );

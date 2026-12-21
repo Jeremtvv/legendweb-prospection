@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { estMembreConnecte } from "@/lib/session";
 import { FormulaireConnexion } from "./formulaire";
@@ -45,6 +46,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 // Déjà connecté : pas besoin de se reconnecter, on ouvre le tableau de bord.
 // Avec un message d'erreur (base en veille…), on reste ici pour qu'il soit lu.
 async function DejaConnecte({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  await connection();
   const { erreur } = await searchParams;
   if (!erreur && (await estMembreConnecte())) redirect("/tableau-de-bord");
   return null;

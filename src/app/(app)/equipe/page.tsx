@@ -10,7 +10,25 @@ import { FormulaireAjout } from "./formulaire";
 
 type Membre = { email: string; nom: string; role: string; zone: string | null; actif: boolean; cree_le: string };
 
-export default function EquipePage() {
+const ECHECS: Record<string, string> = {
+  membre: "Le changement n'a pas pu être enregistré. Réessaie.",
+  plan: "Le plan n'a pas pu être enregistré. Réessaie.",
+  palier: "Le palier n'a pas été enregistré : indique un nombre de clients et un bonus.",
+  palier_double: "Il y a déjà un palier pour ce nombre de clients : modifie celui qui existe.",
+};
+
+async function Echec({ searchParams }: Pick<PageProps<"/equipe">, "searchParams">) {
+  const { echec } = await searchParams;
+  const message = typeof echec === "string" ? ECHECS[echec] : undefined;
+  if (!message) return null;
+  return (
+    <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+      {message}
+    </p>
+  );
+}
+
+export default function EquipePage({ searchParams }: PageProps<"/equipe">) {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
@@ -28,6 +46,9 @@ export default function EquipePage() {
         <p className="mt-1 text-neutral-600">
           Les responsables voient tout. Un appelant ne voit que ses recherches, ses prospects et ses appels.
         </p>
+        <Suspense>
+          <Echec searchParams={searchParams} />
+        </Suspense>
         <Suspense>
           <Demandes />
         </Suspense>

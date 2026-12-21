@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eur } from "@/lib/commissions";
+import { jourDeParis } from "@/lib/heure";
 import { prevenirAppelant } from "@/lib/notifications";
 import { nomPropre } from "@/lib/recherches";
 import { monProfil } from "@/lib/profil";
@@ -47,7 +48,7 @@ export async function signerRelais(formData: FormData) {
       plan_nom: plan.nom,
       commission_premier_mois: plan.commission_premier_mois,
       commission_mensuelle: plan.commission_mensuelle,
-      signe_le: /^\d{4}-\d{2}-\d{2}$/.test(signe) ? signe : new Date().toISOString().slice(0, 10),
+      signe_le: /^\d{4}-\d{2}-\d{2}$/.test(signe) ? signe : jourDeParis(),
     })
     .select("id")
     .single();

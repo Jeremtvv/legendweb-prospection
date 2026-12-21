@@ -106,7 +106,11 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
           {echec === "contrat"
             ? "Cette entreprise a déjà un contrat en cours : rien n'a été enregistré."
-            : "Le client n'a pas pu être enregistré. Réessaie."}
+            : echec === "versement"
+              ? "Le versement n'a pas pu être enregistré. Réessaie."
+              : echec === "resiliation"
+                ? "La résiliation n'a pas pu être enregistrée. Réessaie."
+                : "Le client n'a pas pu être enregistré. Réessaie."}
         </p>
       )}
 

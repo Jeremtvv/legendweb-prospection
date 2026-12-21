@@ -243,7 +243,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           texte:
-            "Clique ensuite « Pas de réponse ». L'entreprise revient toute seule deux jours ouvrés plus tard, et sort de ta liste d'appels après trois essais. Essaie à une autre heure à chaque fois.",
+            "Clique ensuite « Pas de réponse ». L'entreprise revient toute seule deux jours ouvrés plus tard, et sort de ta liste d'appels après trois essais (elle revient une dernière fois deux mois plus tard). Essaie à une autre heure à chaque fois.",
         },
       ],
     },

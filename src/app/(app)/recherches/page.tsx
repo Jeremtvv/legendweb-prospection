@@ -50,6 +50,7 @@ async function MaZone() {
 
 async function Historique() {
   await connection();
+  const admin = (await monProfil())?.role === "admin";
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("recherches")
@@ -91,7 +92,7 @@ async function Historique() {
             <th className="py-2 pr-4 text-right font-medium">Nouveaux</th>
             <th className="py-2 pr-4 text-right font-medium">Déjà connus</th>
             <th className="py-2 pr-4 text-right font-medium">Appelées</th>
-            <th className="py-2 pr-4 text-right font-medium">Coût</th>
+            {admin && <th className="py-2 pr-4 text-right font-medium">Coût</th>}
             <th className="py-2 font-medium">Statut</th>
           </tr>
         </thead>
@@ -122,9 +123,11 @@ async function Historique() {
                 <td className="py-2 pr-4 text-right whitespace-nowrap">
                   {b ? `${b.appelees} / ${b.total}` : "—"}
                 </td>
-                <td className="py-2 pr-4 text-right">
-                  {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
-                </td>
+                {admin && (
+                  <td className="py-2 pr-4 text-right">
+                    {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
+                  </td>
+                )}
                 <td className="py-2">
                   <Link href={`/recherches/${r.id}`} className={r.statut === "echouee" ? "text-red-700" : undefined}>
                     {STATUTS_RECHERCHE[r.statut] ?? r.statut}
