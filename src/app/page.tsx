@@ -49,7 +49,7 @@ function Hero() {
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-pretty text-neutral-600">
           Tu appelles des entreprises (artisans, commerces, cabinets…), tu leur proposes un audit gratuit de leur
-          visibilité sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois tant qu&apos;il reste abonné.
+          visibilité sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois où il reste abonné.
         </p>
         <div className="mt-9">
           <BoutonsAction centre />
@@ -138,7 +138,7 @@ function Etapes() {
     },
     {
       titre: "On conclut, tu es payé",
-      texte: "Quand une entreprise est intéressée, tu la transmets à l'équipe, qui s'occupe de la signature. Le client reste le tien : la commission est pour toi.",
+      texte: "Quand une entreprise est intéressée, tu la transmets à l'équipe, qui la recontacte après son audit et s'occupe de la signature. Le client reste le tien : la commission est pour toi.",
     },
   ];
   return (
@@ -193,7 +193,7 @@ function Avantages() {
     },
     {
       titre: "Payé à la commission",
-      texte: "Une commission pour chaque client signé, puis une autre chaque mois tant qu'il reste abonné.",
+      texte: "Une commission pour chaque client signé, puis une autre chaque mois où il reste abonné.",
       icone: (
         <>
           <path d="M17 6.5a7 7 0 1 0 0 11" />
@@ -285,7 +285,7 @@ function Questions() {
     },
     {
       q: "Combien je gagne ?",
-      r: "Une commission sur chaque client signé, qui dépend de l'offre qu'il choisit, puis une commission chaque mois tant qu'il reste abonné. Des bonus s'ajoutent par paliers. Tout s'additionne dans ta cagnotte, dans l'outil, et les montants exacts te sont donnés avant de commencer.",
+      r: "Une commission sur chaque client signé, qui dépend de l'offre qu'il choisit, puis une commission chaque mois tant qu'il reste abonné : pendant 12 mois même si ton contrat s'arrête, puis aussi longtemps que tu travailles avec nous. Des bonus s'ajoutent par paliers. Tout s'additionne dans ta cagnotte, dans l'outil, et les montants exacts te sont donnés avant de commencer.",
     },
     {
       q: "Et après ma candidature ?",

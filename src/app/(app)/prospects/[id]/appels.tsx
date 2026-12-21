@@ -216,19 +216,6 @@ export function FormulaireAppel({
         </div>
       )}
 
-      {admin && (
-        <button
-          type="submit"
-          name="resultat"
-          value="client"
-          formNoValidate
-          disabled={enCours}
-          className="w-fit text-sm text-emerald-800 underline disabled:opacity-40"
-        >
-          Marquer comme client signé
-        </button>
-      )}
-
       {etat?.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
       {etat?.statut === "ok" && !enCours && (
         <p role="status" className="text-sm text-green-700">

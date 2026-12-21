@@ -1,4 +1,3 @@
-import { avecPrix, lirePrix } from "@/lib/offres";
 import Anthropic from "@anthropic-ai/sdk";
 import { type AnalyseSite, type Registre, dateJour, libelleForme } from "@/lib/fiche";
 import { libelleTranche, nomPropre } from "@/lib/recherches";
@@ -98,8 +97,9 @@ const SYSTEME =
   "Legend Web optimise le site du client de l'intérieur, pour que Google et les IA comme ChatGPT le comprennent mieux et le trouvent " +
   "plus facilement ; rien ne change sans l'accord du client. Décris l'offre ainsi, sans la réduire à « quelques modifications » ou " +
   "« des titres ». Si le prospect demande le détail : l'audit le montre, puis un responsable l'explique. Legend Web ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
-  "Les constats servent à montrer ce qui empêche l'entreprise d'être bien trouvée. Formules : Essentiel {prix:Essentiel} € HT " +
-  "par mois (1 site), Pro {prix:Pro} € HT (3 sites), Agence {prix:Agence} € HT (10 sites). " +
+  "Les constats servent à montrer ce qui empêche l'entreprise d'être bien trouvée. L'appelant ne vend pas : " +
+  "n'écris jamais de prix, de forfait, de remise ni de durée d'engagement. Si le prospect demande le prix, l'appelant répond que les prix sont affichés " +
+  "sur legendweb.fr, où il peut aussi lancer son audit gratuit. " +
   "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +
   "la présence en ligne). On ne vend pas pendant ce premier appel. " +
   "L'audit, c'est le client qui le lance lui-même sur legendweb.fr (bouton « Audit gratuit ») avec l'adresse de son site et son email ; " +
@@ -161,7 +161,7 @@ export async function ecrirePitch(p: Prospect): Promise<Pitch> {
     r = await client.messages.create({
       model: MODELE_PITCH,
       max_tokens: 4000,
-      system: avecPrix(SYSTEME, await lirePrix()),
+      system: SYSTEME,
       messages: [{ role: "user", content: consigne }],
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
     });

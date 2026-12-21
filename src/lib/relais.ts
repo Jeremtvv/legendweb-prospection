@@ -22,4 +22,4 @@ export const ETAPES: { cle: string; libelle: string }[] = [
   { cle: "signe", libelle: "Signé" },
 ];
 
-export const CHALEURS: Record<Relais["chaleur"], string> = { chaud: "Prospect chaud", a_negocier: "À négocier" };
+export const CHALEURS: Record<Relais["chaleur"], string> = { chaud: "Prospect chaud", a_negocier: "À convaincre" };

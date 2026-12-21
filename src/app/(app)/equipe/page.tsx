@@ -5,10 +5,11 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DemandesEnAttente } from "@/components/demandes";
 import { type Demande, type Plan } from "@/lib/commissions";
+import { jourDeParis } from "@/lib/heure";
 import { enregistrerPalier, enregistrerPlan, modifierMembre } from "./actions";
 import { FormulaireAjout } from "./formulaire";
 
-type Membre = { email: string; nom: string; role: string; zone: string | null; actif: boolean; cree_le: string };
+type Membre = { email: string; nom: string; role: string; zone: string | null; fin_contrat: string | null; actif: boolean; cree_le: string };
 
 const ECHECS: Record<string, string> = {
   membre: "Le changement n'a pas pu être enregistré. Réessaie.",
@@ -71,7 +72,7 @@ async function Liste() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("equipe")
-    .select("email, nom, role, zone, actif, cree_le")
+    .select("email, nom, role, zone, fin_contrat, actif, cree_le")
     .order("role")
     .order("nom");
   if (error) {
@@ -86,6 +87,7 @@ async function Liste() {
             <th className="py-2 pr-4 font-medium">Nom</th>
             <th className="py-2 pr-4 font-medium">Rôle</th>
             <th className="py-2 pr-4 font-medium">Zone</th>
+            <th className="py-2 pr-4 font-medium">Fin de contrat</th>
             <th className="py-2 pr-4 font-medium">Accès</th>
           </tr>
         </thead>
@@ -123,6 +125,26 @@ async function Liste() {
               </td>
               <td className="py-3 pr-4">
                 {m.role === "appelant" ? (
+                  <form action={modifierMembre} className="flex gap-2">
+                    <input type="hidden" name="email" value={m.email} />
+                    <input
+                      type="date"
+                      name="fin_contrat"
+                      aria-label={`Fin de contrat de ${m.nom}`}
+                      defaultValue={m.fin_contrat ?? ""}
+                      className="rounded-lg border border-neutral-300 bg-transparent px-2 py-1"
+                    />
+                    <button type="submit" className="rounded-lg border border-neutral-300 px-2 py-1 hover:bg-neutral-50">
+                      OK
+                    </button>
+                  </form>
+                ) : (
+                  <span className="text-neutral-500">Aucune</span>
+                )}
+                {finContrat(m.fin_contrat)}
+              </td>
+              <td className="py-3 pr-4">
+                {m.role === "appelant" ? (
                   <form action={modifierMembre}>
                     <input type="hidden" name="email" value={m.email} />
                     <input type="hidden" name="actif" value={String(!m.actif)} />
@@ -138,7 +160,23 @@ async function Liste() {
           ))}
         </tbody>
       </table>
+      <p className="mt-3 text-sm text-neutral-500">
+        Après sa fin de contrat, un appelant ne peut plus appeler ni chercher, mais il garde sa cagnotte pour être payé. S&apos;il
+        continue, change la date. « Désactiver » lui retire tout accès, cagnotte comprise.
+      </p>
     </div>
+  );
+}
+
+// Prévenir avant la fin d'un contrat court : il faut en signer un nouveau pour continuer.
+function finContrat(fin: string | null) {
+  if (!fin) return null;
+  const jours = Math.round((Date.parse(fin) - Date.parse(jourDeParis())) / 86_400_000);
+  if (jours > 14) return null;
+  return (
+    <span className={`mt-1 block text-xs ${jours < 0 ? "text-red-700" : "text-amber-700"}`}>
+      {jours < 0 ? "Contrat terminé" : jours === 0 ? "Se termine aujourd'hui" : `Se termine dans ${jours} jour${jours > 1 ? "s" : ""}`}
+    </span>
   );
 }
 
@@ -165,7 +203,7 @@ async function Plans() {
       <h2 className="font-semibold">Plans et commissions</h2>
       <p className="mt-1 text-sm text-neutral-500">
         L&apos;appelant touche la commission du 1er mois 14 jours après la signature, puis la commission mensuelle
-        tant que le client reste abonné. Un changement ici ne touche pas les clients déjà signés.
+        tant que le client reste abonné (12 mois garantis par client, puis seulement s&apos;il travaille encore avec vous). Un changement ici ne touche pas les clients déjà signés.
       </p>
       <div className="mt-4 overflow-x-auto">
         <div className="min-w-[40rem] text-sm">

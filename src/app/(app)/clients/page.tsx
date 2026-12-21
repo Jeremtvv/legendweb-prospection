@@ -13,7 +13,7 @@ export default function ClientsPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 p-8">
         <h1 className="text-2xl font-semibold">Clients</h1>
         <p className="mt-1 text-neutral-600">
-          Les prospects passés en « Client » après un appel, à saisir dans Legend Web.
+          Les entreprises qui ont signé, à saisir dans Legend Web.
         </p>
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Liste />
@@ -39,7 +39,7 @@ async function Liste() {
   if (!clients.length) {
     return (
       <p className="mt-6 text-neutral-500">
-        Pas encore de client. Quand un appel se termine par « Client », l&apos;entreprise apparaît ici avec sa fiche
+        Pas encore de client. Quand une signature est enregistrée, l&apos;entreprise apparaît ici avec sa fiche
         prête à saisir dans Legend Web.
       </p>
     );

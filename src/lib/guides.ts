@@ -26,7 +26,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "seo-geo",
     titre: "Le SEO et le GEO expliqués simplement",
-    resume: "Ce que Legend Web vend, avec des mots simples, pour savoir de quoi tu parles au téléphone.",
+    resume: "Ce que propose Legend Web, avec des mots simples, pour savoir de quoi tu parles au téléphone.",
     minutes: 6,
     sections: [
       {
@@ -72,14 +72,14 @@ export const GUIDES: Guide[] = [
           },
           {
             liste: [
-              "Essentiel, {prix:Essentiel} € HT par mois : 1 site suivi chaque semaine, fiche Google suivie avec alerte à chaque nouvel avis, rapport mensuel.",
-              "Pro, {prix:Pro} € HT par mois : tout Essentiel pour 3 sites, plus la position sur Google Maps et la visibilité dans les IA.",
-              "Agence, {prix:Agence} € HT par mois : pour 10 sites, à la marque de l'agence. Plutôt pour les agences web.",
+              "Essentiel : 1 site suivi chaque semaine, fiche Google suivie avec alerte à chaque nouvel avis, rapport mensuel.",
+              "Pro : tout Essentiel pour 3 sites, plus la position sur Google Maps et la visibilité dans les IA.",
+              "Agence : pour 10 sites, à la marque de l'agence. Plutôt pour les agences web.",
             ],
           },
           {
             encadre:
-              "La phrase à retenir : « On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. » Legend Web ne refait pas le site à neuf, et rien ne change sans l'accord du client. L'audit gratuit, le client le lance lui-même sur legendweb.fr. Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
+              "La phrase à retenir : « On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. » Legend Web ne refait pas le site à neuf, et rien ne change sans l'accord du client. L'audit gratuit, le client le lance lui-même sur legendweb.fr. Si on te demande les prix, dis qu'ils sont affichés sur legendweb.fr. Tu ne conseilles pas de forfait et tu ne fais pas de remise : un responsable s'en occupe.",
           },
         ],
       },

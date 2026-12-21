@@ -15,6 +15,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const nom = String(formData.get("nom") ?? "").trim();
   const zone = String(formData.get("zone") ?? "").trim() || null;
+  const fin_contrat = String(formData.get("fin_contrat") ?? "") || null;
   const role = formData.get("role") === "admin" ? "admin" : "appelant";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { statut: "erreur", message: "Adresse email invalide." };
   if (!nom) return { statut: "erreur", message: "Indique son prénom." };
@@ -24,7 +25,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("equipe").insert({ email, nom, zone, role });
+  const { error } = await supabase.from("equipe").insert({ email, nom, zone, role, fin_contrat: role === "appelant" ? fin_contrat : null });
   if (error) {
     return {
       statut: "erreur",
@@ -39,8 +40,18 @@ export async function modifierMembre(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   const valeurs: Record<string, unknown> = {};
   if (formData.has("zone")) valeurs.zone = String(formData.get("zone")).trim() || null;
-  if (formData.has("actif")) valeurs.actif = formData.get("actif") === "true";
+  if (formData.has("fin_contrat")) valeurs.fin_contrat = String(formData.get("fin_contrat")) || null;
   const supabase = await createClient();
+  if (formData.has("actif")) {
+    valeurs.actif = formData.get("actif") === "true";
+    // Désactivé : il ne travaille plus avec nous à partir d'aujourd'hui, ce qui compte pour ses commissions.
+    // Réactivé : une date de fin passée ne vaut plus.
+    const { data } = await supabase.from("equipe").select("fin_contrat").eq("email", email).maybeSingle();
+    const fin = data?.fin_contrat as string | null | undefined;
+    const jour = jourDeParis();
+    if (!valeurs.actif && (!fin || fin > jour)) valeurs.fin_contrat = jour;
+    if (valeurs.actif && fin && fin <= jour) valeurs.fin_contrat = null;
+  }
   const { error } = await supabase.from("equipe").update(valeurs).eq("email", email);
   if (error) redirect("/equipe?echec=membre");
   revalidatePath("/equipe");
@@ -65,27 +76,6 @@ export async function enregistrerPlan(formData: FormData) {
     : await supabase.from("plans").insert({ ...valeurs, ordre: 99 });
   if (error) redirect("/equipe?echec=plan");
   revalidatePath("/equipe");
-}
-
-// Un client signé, rapporté par un appelant : les commissions du plan sont recopiées.
-export async function ajouterContrat(formData: FormData) {
-  const appelant = String(formData.get("appelant") ?? "");
-  const prospect = String(formData.get("prospect") ?? "");
-  const planId = String(formData.get("plan") ?? "");
-  const supabase = await createClient();
-  const { data: plan } = await supabase.from("plans").select("*").eq("id", planId).single();
-  if (!plan || !prospect) return;
-  const { error } = await supabase.from("contrats").insert({
-    prospect_id: prospect,
-    appelant_email: appelant,
-    plan_id: plan.id,
-    plan_nom: plan.nom,
-    commission_premier_mois: plan.commission_premier_mois,
-    commission_mensuelle: plan.commission_mensuelle,
-    signe_le: dateOuAujourdhui(formData.get("signe_le")),
-  });
-  if (error) redirect(`/equipe/${encodeURIComponent(appelant)}?echec=${error.code === "23505" ? "contrat" : "autre"}`);
-  revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
 }
 
 export async function resilierContrat(formData: FormData) {

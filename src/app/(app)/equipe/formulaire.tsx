@@ -37,7 +37,7 @@ export function FormulaireAjout() {
     <form
       action={action}
       onSubmit={avantEnvoi}
-      className="mt-4 grid gap-3 sm:grid-cols-2 sm:items-end xl:grid-cols-[1fr_1fr_1fr_auto_auto]"
+      className="mt-4 grid gap-3 sm:grid-cols-2 sm:items-end xl:grid-cols-3"
     >
       <label className="flex flex-col gap-1 text-sm">
         Prénom
@@ -63,6 +63,12 @@ export function FormulaireAjout() {
         Zone attribuée
         <input name="zone" className={CHAMP} placeholder="Bordeaux" />
       </label>
+      {role === "appelant" && (
+        <label className="flex flex-col gap-1 text-sm">
+          Fin de contrat
+          <input name="fin_contrat" type="date" className={CHAMP} />
+        </label>
+      )}
       <label className="flex flex-col gap-1 text-sm">
         Rôle
         <select
@@ -90,14 +96,14 @@ export function FormulaireAjout() {
       )}
 
       {role === "admin" && !confirmer && (
-        <p className="text-sm text-red-400 sm:col-span-2 xl:col-span-5">
+        <p className="text-sm text-red-400 sm:col-span-2 xl:col-span-3">
           Attention : un responsable voit et modifie tout (équipe, commissions, clients, versements). Pour un appelant, laisse
           « Appelant ».
         </p>
       )}
 
       {confirmer && (
-        <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-4 text-sm sm:col-span-2 xl:col-span-5">
+        <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-4 text-sm sm:col-span-2 xl:col-span-3">
           <p className="font-semibold">Es-tu sûr de vouloir ajouter {email.trim() || "cette personne"} comme responsable ?</p>
           <p className="mt-1 text-neutral-600">
             Elle aura accès à tout : l&apos;équipe, les commissions, les clients et les versements. Pour confirmer,
@@ -134,9 +140,9 @@ export function FormulaireAjout() {
         </div>
       )}
 
-      {etat.statut === "erreur" && <p className="text-sm text-red-700 sm:col-span-2 xl:col-span-5">{etat.message}</p>}
+      {etat.statut === "erreur" && <p className="text-sm text-red-700 sm:col-span-2 xl:col-span-3">{etat.message}</p>}
       {etat.statut === "ok" && (
-        <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 sm:col-span-2 xl:col-span-5">
+        <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 sm:col-span-2 xl:col-span-3">
           {etat.email} est ajouté{etat.admin ? " comme responsable" : ""}. Dis-lui d&apos;aller sur le site, de cliquer sur
           « Première connexion », de taper son email puis de choisir son mot de passe avec le lien reçu.
         </p>

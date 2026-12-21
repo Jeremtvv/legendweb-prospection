@@ -261,3 +261,28 @@ test("appels du jour : à rang égal, l'entreprise dont le site a un problème p
   const lignes = await comme(BILAL, "select id, priorite from liste_du_jour where id in ($1, $2) order by rang, priorite desc", [vide, riche]);
   assert.deepEqual(lignes.map((l) => [l.id, l.priorite]), [[riche, 7], [vide, 0]]);
 });
+
+test("contrat terminé : plus d'appels ni de recherches, mais la cagnotte et les clients signés restent", async () => {
+  const PARTI = { id: uuid(9), email: "parti@test.fr" };
+  await sql("insert into auth.users (id, email) values ($1, $2)", [PARTI.id, PARTI.email]);
+  await sql("insert into equipe (email, nom, role) values ($1, 'Parti', 'appelant')", [PARTI.email]);
+  const [libre, signe] = [await entreprise(), await entreprise()];
+  await recherche(PARTI, [libre, signe]);
+  await sql(
+    "insert into contrats (prospect_id, appelant_email, plan_nom, commission_premier_mois, commission_mensuelle, signe_le) values ($1, $2, 'Pro', 120, 25, current_date - 20)",
+    [signe, PARTI.email],
+  );
+  const vus = async () => (await comme(PARTI, "select id from prospects order by id")).map((x) => x.id);
+  assert.deepEqual(await vus(), [libre, signe]);
+  await sql("update equipe set fin_contrat = current_date - 2 where email = $1", [PARTI.email]);
+  assert.deepEqual(await vus(), [signe]);
+  await refuse(noter(PARTI, libre, "refus"), /ne fait pas partie des tiens/);
+  await refuse(recherche(PARTI, []), /contrat est terminé/);
+  await noter(BILAL, libre, "a_rappeler", dans(2)).catch(() => {});
+  await recherche(BILAL, [libre]);
+  assert.equal((await fiche(libre)).reserve_a, BILAL.email); // la réservation s'est libérée
+  await sql("insert into facturation (email, nom_legal, siret, adresse, iban) values ($1, 'Parti', '12345678900012', 'Bordeaux', 'FR76')", [PARTI.email]);
+  await comme(PARTI, "select demander_versement(120)");
+  await refuse(comme(PARTI, "select demander_versement(1)"), /au plus/);
+  await refuse(comme(PARTI, "update equipe set fin_contrat = null where email = $1 returning email", [PARTI.email]).then((r) => assert.ok(r.length)));
+});

@@ -28,7 +28,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Ça coûte combien ? »",
-    r: "L'audit est gratuit. Ensuite l'abonnement commence à {prix:Essentiel} € HT par mois, sans engagement.",
+    r: "Les prix sont affichés sur legendweb.fr. Vous pouvez les regarder et lancer votre audit gratuit en même temps. (Ne conseille pas de forfait et ne propose jamais de remise : un responsable s'en occupe.)",
   },
   {
     q: "« C'est trop cher. »",
@@ -56,7 +56,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« C'est une arnaque ? »",
-    r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et l'abonnement est sans engagement. Vous pouvez aller voir le site de Legend Web.",
+    r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et il ne vous engage à rien. Vous pouvez aller voir le site de Legend Web.",
   },
 ];
 
@@ -174,7 +174,7 @@ export const GUIDE_APPEL: Guide = {
       titre: "Le déroulé d'un appel",
       blocs: [
         {
-          encadre: "L'objectif d'un premier appel est d'obtenir un « oui » pour l'audit gratuit, pas de faire signer.",
+          encadre: "L'objectif d'un premier appel est d'obtenir un « oui » pour l'audit gratuit, pas de vendre ni de faire signer.",
         },
         {
           liste: [
@@ -390,7 +390,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           texte:
-            "Tu n'as pas à négocier ni à faire signer : dès qu'un prospect est vraiment intéressé, transmets-le. Les responsables concluent, et il reste à ton nom pour ta commission.",
+            "Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, renvoie vers ceux de legendweb.fr. Ton travail : donner envie, envoyer le lien de l'audit, puis transmettre le prospect. Il voit dans son rapport ce qui freine son site, un responsable le recontacte et conclut. S'il signe, tu es prévenu dans tes messages et ta commission arrive dans ta cagnotte, 14 jours après la signature. S'il s'inscrit tout seul après son audit, un responsable peut le rattacher à toi : note donc bien chaque appel.",
         },
         {
           encadre:
@@ -405,6 +405,7 @@ export const GUIDE_APPEL: Guide = {
           liste: [
             "Promettre la première place sur Google, ou un nombre de clients.",
             "Dire ou laisser croire que tu appelles de la part de Google.",
+            "Conseiller un forfait, proposer une remise ou conclure la vente : c'est le travail des responsables.",
             "Inventer un problème, un chiffre ou un concurrent pour faire peur.",
             "Dire que Legend Web refait les sites à neuf : on les optimise de l'intérieur, pour qu'ils soient mieux trouvés.",
             "Rappeler quelqu'un qui a demandé à ne plus être appelé.",

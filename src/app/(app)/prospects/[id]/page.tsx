@@ -39,7 +39,9 @@ import { ExportClient } from "./export";
 import { monProfil } from "@/lib/profil";
 import { ActionsAdminProspect } from "@/app/(app)/liste-partagee/actions-prospect";
 import { BlocPitch } from "./pitch";
+import { FormulaireSignature } from "./signature";
 import { BlocSite } from "./site";
+import { dateFr } from "@/lib/commissions";
 
 type RechercheLiee = {
   id: string;
@@ -99,10 +101,20 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   const admin = profil?.role === "admin";
   const r = relais as Relais | null;
   // La conversation d'un prospect se tient avec l'appelant qui le suit.
-  const [{ data: dernierMessage }, { data: membres }] = await Promise.all([
+  const [{ data: dernierMessage }, { data: membres }, { data: plans }, { data: contrat }] = await Promise.all([
     supabase.from("messages").select("appelant_email").eq("prospect_id", id).order("cree_le", { ascending: false }).limit(1).maybeSingle(),
-    admin ? supabase.from("equipe").select("email, nom").order("nom") : Promise.resolve({ data: [] }),
+    admin ? supabase.from("equipe").select("email, nom, role").order("nom") : Promise.resolve({ data: [] }),
+    admin ? supabase.from("plans").select("id, nom, prix_mensuel").eq("actif", true).order("ordre") : Promise.resolve({ data: [] }),
+    admin
+      ? supabase.from("contrats").select("id, appelant_email, plan_nom, signe_le").eq("prospect_id", id).is("resilie_le", null).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  // La commission va à l'appelant qui a transmis, sinon au dernier qui a appelé l'entreprise.
+  const appelants = (membres ?? []).filter((m) => m.role === "appelant");
+  const propose =
+    [r?.appelant_email, ...(appels ?? []).map((a) => a.auteur_email)]
+      .map((e) => e?.toLowerCase())
+      .find((e) => appelants.some((m) => m.email === e)) ?? "";
   const appelantDuProspect = r?.appelant_email ?? dernierMessage?.appelant_email ?? null;
 
   if (error) {
@@ -277,6 +289,26 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
             <p className="mt-4">
               <AnnulerAppel prospectId={p.id} />
             </p>
+          )}
+        </section>
+      )}
+
+      {admin && !bloque && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <h2 className="text-lg font-semibold">Client signé</h2>
+          {contrat ? (
+            <p className="mt-2 text-sm text-neutral-600">
+              Plan {contrat.plan_nom}, signé le {dateFr(contrat.signe_le)}. Commission pour{" "}
+              {appelants.find((m) => m.email === contrat.appelant_email.toLowerCase())?.nom ?? contrat.appelant_email}.
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 mb-4 text-sm text-neutral-600">
+                À remplir quand l&apos;entreprise a signé, même si elle s&apos;est inscrite seule après son audit.
+                L&apos;appelant est prévenu, et sa commission va dans sa cagnotte.
+              </p>
+              <FormulaireSignature prospectId={p.id} appelants={appelants} propose={propose} plans={plans ?? []} />
+            </>
           )}
         </section>
       )}

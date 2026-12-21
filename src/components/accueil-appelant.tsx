@@ -4,7 +4,8 @@ import { Objectif } from "@/app/(app)/tableau-de-bord/objectif";
 import { ProgressionBonus } from "@/components/progression-bonus";
 import { ProspectsChauds } from "@/components/prospects-chauds";
 import { chargerBonus } from "@/lib/bonus";
-import { type Contrat, type Demande, type Versement, cagnotte, clientsValides, eur } from "@/lib/commissions";
+import { type Contrat, type Demande, type Versement, avecFin, cagnotte, clientsValides, dateFr, eur } from "@/lib/commissions";
+import { jourDeParis } from "@/lib/heure";
 import { nombreARappeler } from "@/lib/messages";
 import type { Profil } from "@/lib/profil";
 import { STATUTS_CHAUDS } from "@/lib/recherches";
@@ -35,7 +36,8 @@ export async function AccueilAppelant({ profil, lundi, date }: { profil: Profil;
   const appels = semaine.data ?? [];
   const joints = appels.filter((a) => a.resultat !== "pas_de_reponse").length;
   const interesses = appels.filter((a) => STATUTS_CHAUDS.includes(a.resultat)).length;
-  const mesContrats = (contrats.data ?? []) as Contrat[];
+  const mesContrats = avecFin(contrats.data as Contrat[] | null, profil.fin_contrat);
+  const fini = !!profil.fin_contrat && profil.fin_contrat < jourDeParis();
   const k = cagnotte(
     mesContrats,
     (versements.data ?? []) as Versement[],
@@ -65,7 +67,16 @@ export async function AccueilAppelant({ profil, lundi, date }: { profil: Profil;
       )}
 
       <section className="mt-6 rounded-2xl border border-emerald-300 bg-emerald-50 p-6">
-        {aAppeler > 0 ? (
+        {fini ? (
+          <p>
+            Ton contrat s&apos;est terminé le {dateFr(profil.fin_contrat!)} : tu ne peux plus appeler ni lancer de recherche. Tu
+            gardes ta cagnotte et tes commissions. Pour reprendre,{" "}
+            <Link href="/messages" className="underline">
+              écris à un responsable
+            </Link>
+            .
+          </p>
+        ) : aAppeler > 0 ? (
           <>
             <p className="text-lg">
               <span className="font-semibold text-emerald-700">{aAppeler}</span> entreprise{aAppeler > 1 ? "s" : ""} à
@@ -105,9 +116,9 @@ export async function AccueilAppelant({ profil, lundi, date }: { profil: Profil;
         )}
       </section>
 
-      {reste > 0 && <BienDemarrer etapes={etapes} reste={reste} />}
+      {reste > 0 && !fini && <BienDemarrer etapes={etapes} reste={reste} />}
 
-      <ProspectsChauds admin={false} />
+      {!fini && <ProspectsChauds admin={false} />}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-neutral-200 p-5">
