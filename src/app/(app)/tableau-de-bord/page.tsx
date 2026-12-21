@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
+import { lundiDeParis } from "@/lib/heure";
 import { ProspectsChauds } from "@/components/prospects-chauds";
 import { AccueilAppelant } from "@/components/accueil-appelant";
 import { monProfil } from "@/lib/profil";
@@ -20,25 +21,18 @@ export default function TableauDeBord() {
   );
 }
 
-function debutDeSemaine() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.toISOString();
-}
-
 async function Contenu() {
   await connection();
   const profil = await monProfil();
   if (!profil) return null;
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
-  if (profil.role !== "admin") return <AccueilAppelant profil={profil} lundi={debutDeSemaine()} date={date} />;
+  if (profil.role !== "admin") return <AccueilAppelant profil={profil} lundi={lundiDeParis()} date={date} />;
 
   const supabase = await createClient();
   const [duJour, rappels, semaine, clients, recherches, derniersAppels] = await Promise.all([
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }),
     supabase.from("liste_du_jour").select("id", { count: "exact", head: true }).eq("rang", 1),
-    supabase.from("appels").select("id", { count: "exact", head: true }).gte("cree_le", debutDeSemaine()),
+    supabase.from("appels").select("id", { count: "exact", head: true }).gte("cree_le", lundiDeParis()),
     supabase.from("prospects").select("id", { count: "exact", head: true }).eq("statut", "client"),
     supabase
       .from("recherches")

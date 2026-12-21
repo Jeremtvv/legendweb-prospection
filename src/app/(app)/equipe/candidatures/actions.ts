@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { type Candidature, DELAIS_REFUS, MOTIFS_REFUS, STATUTS_CANDIDATURE, emailRefus } from "@/lib/candidatures";
 import { ESPACE_CV } from "@/lib/cv";
 import { envoyerEmail } from "@/lib/email";
+import { dansDesMois } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
 
 // La RLS ne laisse faire que les admins : un appelant ne change rien.
@@ -82,15 +83,13 @@ export async function refuserCandidature(formData: FormData) {
   const motif = choix === "autre" ? precision : [MOTIFS_REFUS[choix], precision].filter(Boolean).join(" ");
   if (!motif || !(delai in DELAIS_REFUS)) redirect(`/equipe/candidatures?refuser=${id}&manque=1#c-${id}`);
 
-  const jour = new Date();
-  jour.setMonth(jour.getMonth() + Number(delai));
   const { supabase, email } = await admin();
   const { data: c } = await supabase
     .from("candidatures")
     .update({
       statut: "refusee",
       motif_refus: motif,
-      retenter_apres: Number(delai) > 0 ? jour.toISOString().slice(0, 10) : null,
+      retenter_apres: Number(delai) > 0 ? dansDesMois(Number(delai)) : null,
       email_refus_le: null,
       traite_par: email,
       traite_le: new Date().toISOString(),

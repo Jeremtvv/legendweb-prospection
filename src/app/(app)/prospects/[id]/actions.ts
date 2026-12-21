@@ -8,7 +8,10 @@ import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
 import { heureDeParis } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
 
-export type EtatContact = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };
+export type EtatContact =
+  | { statut: "vide" }
+  | { statut: "ok" }
+  | { statut: "erreur"; message: string; telephone: string; site: string };
 
 // Téléphone et site saisis à la main sur la fiche (la recherche automatique ne trouve pas tout).
 export async function enregistrerContact(
@@ -22,11 +25,11 @@ export async function enregistrerContact(
   if (telephone) {
     const chiffres = telephone.replace(/\D/g, "").replace(/^(0033|33)0?/, "0");
     if (!/^0[1-9]\d{8}$/.test(chiffres)) {
-      return { statut: "erreur", message: "Téléphone invalide : 10 chiffres, par exemple 01 23 45 67 89." };
+      return { statut: "erreur", telephone, site, message: "Téléphone invalide : 10 chiffres, par exemple 01 23 45 67 89." };
     }
   }
   if (site && !/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(site)) {
-    return { statut: "erreur", message: "Site invalide : par exemple www.exemple.fr." };
+    return { statut: "erreur", telephone, site, message: "Site invalide : par exemple www.exemple.fr." };
   }
 
   const supabase = await createClient();
@@ -35,7 +38,7 @@ export async function enregistrerContact(
     telephone_: telephone,
     site_: site,
   });
-  if (error) return { statut: "erreur", message: `Enregistrement impossible : ${error.message}` };
+  if (error) return { statut: "erreur", telephone, site, message: `Enregistrement impossible : ${error.message}` };
 
   revalidatePath(`/prospects/${prospectId}`);
   return { statut: "ok" };

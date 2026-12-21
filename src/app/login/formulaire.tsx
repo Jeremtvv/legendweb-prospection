@@ -22,7 +22,14 @@ function ConnexionMotDePasse({ versLien }: { versLien: () => void }) {
     <form action={action} className="mt-6 flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm font-medium">
         Email
-        <input name="email" type="email" required autoComplete="email" className={CHAMP} />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          defaultValue={etat.statut === "erreur" ? etat.email : undefined}
+          className={CHAMP}
+        />
       </label>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Mot de passe
@@ -62,7 +69,14 @@ function DemandeLien({ versMotDePasse }: { versMotDePasse: () => void }) {
       </p>
       <label className="flex flex-col gap-1 text-sm font-medium">
         Email
-        <input name="email" type="email" required autoComplete="email" className={CHAMP} />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          defaultValue={etat.statut === "erreur" ? etat.email : undefined}
+          className={CHAMP}
+        />
       </label>
       <button type="submit" disabled={enCours} className={BOUTON}>
         {enCours ? "Envoi…" : "Recevoir le lien"}

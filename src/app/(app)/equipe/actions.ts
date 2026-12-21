@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { jourDeParis } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatAjout =
@@ -40,13 +41,14 @@ export async function modifierMembre(formData: FormData) {
   if (formData.has("zone")) valeurs.zone = String(formData.get("zone")).trim() || null;
   if (formData.has("actif")) valeurs.actif = formData.get("actif") === "true";
   const supabase = await createClient();
-  await supabase.from("equipe").update(valeurs).eq("email", email);
+  const { error } = await supabase.from("equipe").update(valeurs).eq("email", email);
+  if (error) redirect("/equipe?echec=membre");
   revalidatePath("/equipe");
 }
 
 const nombre = (v: FormDataEntryValue | null) => Number(String(v ?? "").replace(",", ".")) || 0;
 const dateOuAujourdhui = (v: FormDataEntryValue | null) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : new Date().toISOString().slice(0, 10);
+  /^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : jourDeParis();
 
 // Plans d'abonnement et leurs commissions.
 export async function enregistrerPlan(formData: FormData) {
@@ -58,8 +60,10 @@ export async function enregistrerPlan(formData: FormData) {
     commission_mensuelle: nombre(formData.get("commission_mensuelle")),
   };
   const supabase = await createClient();
-  if (id) await supabase.from("plans").update(valeurs).eq("id", id);
-  else await supabase.from("plans").insert({ ...valeurs, ordre: 99 });
+  const { error } = id
+    ? await supabase.from("plans").update(valeurs).eq("id", id)
+    : await supabase.from("plans").insert({ ...valeurs, ordre: 99 });
+  if (error) redirect("/equipe?echec=plan");
   revalidatePath("/equipe");
 }
 
@@ -88,7 +92,8 @@ export async function resilierContrat(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const appelant = String(formData.get("appelant") ?? "");
   const supabase = await createClient();
-  await supabase.from("contrats").update({ resilie_le: dateOuAujourdhui(formData.get("le")) }).eq("id", id);
+  const { error } = await supabase.from("contrats").update({ resilie_le: dateOuAujourdhui(formData.get("le")) }).eq("id", id);
+  if (error) redirect(`/equipe/${encodeURIComponent(appelant)}?echec=resiliation`);
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
 }
 
@@ -97,12 +102,13 @@ export async function ajouterVersement(formData: FormData) {
   const montant = nombre(formData.get("montant"));
   if (montant <= 0) return;
   const supabase = await createClient();
-  await supabase.from("versements").insert({
+  const { error } = await supabase.from("versements").insert({
     appelant_email: appelant,
     montant,
     verse_le: dateOuAujourdhui(formData.get("verse_le")),
     note: String(formData.get("note") ?? "").trim() || null,
   });
+  if (error) redirect(`/equipe/${encodeURIComponent(appelant)}?echec=versement`);
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
 }
 
@@ -117,9 +123,11 @@ export async function virementFait(formData: FormData) {
     .insert({ appelant_email: d.appelant_email, montant: d.montant, note: `Facture ${d.numero}` })
     .select("id")
     .single();
+  // Versement pas enregistré : la demande reste en attente.
+  if (!v) redirect(`/equipe/${encodeURIComponent(d.appelant_email)}?echec=versement`);
   await supabase
     .from("demandes_versement")
-    .update({ statut: "payee", versement_id: v?.id ?? null, traitee_le: new Date().toISOString() })
+    .update({ statut: "payee", versement_id: v.id, traitee_le: new Date().toISOString() })
     .eq("id", id);
   revalidatePath("/equipe");
   revalidatePath(`/equipe/${encodeURIComponent(d.appelant_email)}`);
@@ -134,8 +142,10 @@ export async function enregistrerPalier(formData: FormData) {
   if (formData.get("supprimer")) {
     if (id) await supabase.from("paliers").delete().eq("id", id);
   } else if (clients > 0 && bonus > 0) {
-    if (id) await supabase.from("paliers").update({ clients, bonus }).eq("id", id);
-    else await supabase.from("paliers").insert({ clients, bonus });
-  }
+    const { error } = id
+      ? await supabase.from("paliers").update({ clients, bonus }).eq("id", id)
+      : await supabase.from("paliers").insert({ clients, bonus });
+    if (error) redirect(`/equipe?echec=${error.code === "23505" ? "palier_double" : "palier"}`);
+  } else redirect("/equipe?echec=palier");
   revalidatePath("/equipe");
 }

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { type Demande, dateFr, eur } from "@/lib/commissions";
+import { monProfil } from "@/lib/profil";
 import { nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { BoutonImprimer } from "./imprimer";
@@ -22,12 +23,13 @@ async function Facture({ params }: Pick<PageProps<"/factures/[id]">, "params">) 
   const supabase = await createClient();
   const { data } = await supabase.from("demandes_versement").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
-  const { facture: f, statut } = data as Demande;
+  const { facture: f, statut, appelant_email } = data as Demande;
+  const admin = (await monProfil())?.role === "admin";
 
   return (
     <div className="mx-auto my-8 w-full max-w-3xl rounded-xl p-10 print:my-0" style={{ background: "#fff", color: "#111" }}>
       <div className="mb-8 flex justify-between print:hidden">
-        <a href="/gains" className="text-sm underline" style={{ color: "#555" }}>
+        <a href={admin ? `/equipe/${encodeURIComponent(appelant_email)}` : "/gains"} className="text-sm underline" style={{ color: "#555" }}>
           ← Retour
         </a>
         <BoutonImprimer />

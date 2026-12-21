@@ -21,14 +21,14 @@ const BASE_EN_VEILLE = "La base de données se réveille. Réessaie dans une ou 
 export type EtatConnexion =
   | { statut: "vide" }
   | { statut: "envoye"; email: string }
-  | { statut: "erreur"; message: string };
+  | { statut: "erreur"; message: string; email?: string };
 
 // Connexion habituelle : email et mot de passe. La session dure ensuite des semaines.
 export async function seConnecter(_etat: EtatConnexion, formData: FormData): Promise<EtatConnexion> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const motDePasse = String(formData.get("mot_de_passe") ?? "");
   if (!email.includes("@") || !motDePasse) {
-    return { statut: "erreur", message: "Saisis ton email et ton mot de passe." };
+    return { statut: "erreur", email, message: "Saisis ton email et ton mot de passe." };
   }
   if (!(await aAcces(email))) {
     return { statut: "erreur", message: "Cette adresse n'a pas accès à l'outil de prospection." };
@@ -38,6 +38,7 @@ export async function seConnecter(_etat: EtatConnexion, formData: FormData): Pro
   if (error) {
     return {
       statut: "erreur",
+      email,
       message:
         error.code === "invalid_credentials"
           ? "Email ou mot de passe incorrect. Pas encore de mot de passe ? Utilise « Première connexion » ci-dessous."

@@ -17,6 +17,7 @@ const CHAMPS = ["prenom", "nom", "email", "telephone", "ville", "situation", "di
 export async function postuler(_etat: EtatCandidature, formData: FormData): Promise<EtatCandidature> {
   const v: Valeurs = Object.fromEntries(CHAMPS.map((c) => [c, String(formData.get(c) ?? "").trim()]));
   v.email = v.email.toLowerCase();
+  v.accord = formData.get("accord") === "on" ? "on" : "";
   const erreur = (message: string): EtatCandidature => ({ statut: "erreur", message, valeurs: v });
 
   // Pièges à robots : un champ caché rempli, ou un formulaire envoyé en moins de 3 secondes.

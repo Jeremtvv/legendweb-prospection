@@ -24,7 +24,7 @@ export function FormulaireContact({
           <input
             type="tel"
             name="telephone"
-            defaultValue={telephone}
+            defaultValue={etat.statut === "erreur" ? etat.telephone : telephone}
             placeholder="01 23 45 67 89"
             className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
           />
@@ -34,7 +34,7 @@ export function FormulaireContact({
           <input
             type="text"
             name="site"
-            defaultValue={site}
+            defaultValue={etat.statut === "erreur" ? etat.site : site}
             placeholder="www.exemple.fr"
             className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
           />
