@@ -23,12 +23,12 @@ export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: stri
           <input type="radio" name="chaleur" value="chaud" defaultChecked /> Prospect chaud
         </label>
         <label className="flex items-center gap-2">
-          <input type="radio" name="chaleur" value="a_negocier" /> À négocier
+          <input type="radio" name="chaleur" value="a_negocier" /> À convaincre
         </label>
       </div>
       <label className="flex flex-col gap-1 text-sm">
         Pourquoi il est chaud
-        <textarea name="pourquoi" rows={2} required placeholder="Il n'a pas de site, il perd des clients face au concurrent d'à côté…" className={CHAMP} />
+        <textarea name="pourquoi" rows={2} required placeholder="Son site sort mal sur Google, il veut plus de clients dans sa ville…" className={CHAMP} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Résumé de l&apos;appel
@@ -36,7 +36,7 @@ export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: stri
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Ce qui a été convenu
-        <textarea name="convenu" rows={2} required placeholder="Il attend votre appel, il veut le plan Pro, budget évoqué…" className={CHAMP} />
+        <textarea name="convenu" rows={2} required placeholder="Il a lancé son audit, il attend votre appel jeudi après-midi…" className={CHAMP} />
       </label>
       <label className="flex flex-col gap-1 text-sm sm:w-72">
         Meilleur moment pour le rappeler (facultatif)

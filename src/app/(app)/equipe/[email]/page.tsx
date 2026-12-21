@@ -6,10 +6,10 @@ import { connection } from "next/server";
 import { Gains } from "@/components/gains";
 import { chargerBonus } from "@/lib/bonus";
 import { DemandesEnAttente } from "@/components/demandes";
-import { type Contrat, type Demande, type Plan, type Versement, dateFr, eur } from "@/lib/commissions";
+import { type Contrat, type Demande, type Versement, avecFin, dateFr, eur } from "@/lib/commissions";
 import { STATUTS_PROSPECT, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
-import { ajouterContrat, ajouterVersement, resilierContrat } from "../actions";
+import { ajouterVersement, resilierContrat } from "../actions";
 
 const JOURS = 14;
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm";
@@ -40,15 +40,13 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
   const supabase = await createClient();
   const depuis = ilYaJours(JOURS);
 
-  const [membre, recherches, appels, pitchs, contrats, versements, plans, clientsAppeles, demandes] = await Promise.all([
-    supabase.from("equipe").select("email, nom, role, zone, actif").eq("email", email).maybeSingle(),
+  const [membre, recherches, appels, pitchs, contrats, versements, demandes] = await Promise.all([
+    supabase.from("equipe").select("email, nom, role, zone, actif, fin_contrat").eq("email", email).maybeSingle(),
     supabase.from("recherches").select("id, metier, ville, nb_nouveaux, cree_le").ilike("auteur_email", email).gte("cree_le", depuis).order("cree_le", { ascending: false }),
     supabase.from("appels").select("id, resultat, cree_le, prospect_id, prospects(nom)").ilike("auteur_email", email).gte("cree_le", depuis).order("cree_le", { ascending: false }),
     supabase.from("prospects").select("id, nom, pitch:donnees->pitch->>date").eq("donnees->pitch->>par", email),
     supabase.from("contrats").select("*, prospects(nom)").ilike("appelant_email", email).order("signe_le", { ascending: false }),
     supabase.from("versements").select("*").ilike("appelant_email", email).order("verse_le", { ascending: false }),
-    supabase.from("plans").select("*").eq("actif", true).order("ordre"),
-    supabase.from("appels").select("prospect_id, prospects(nom)").ilike("auteur_email", email).eq("resultat", "client"),
     supabase.from("demandes_versement").select("*").ilike("appelant_email", email).eq("statut", "en_attente").order("cree_le"),
   ]);
   if (!membre.data) notFound();
@@ -75,14 +73,7 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
   }
   const total = { appels: appels.data?.length ?? 0, recherches: recherches.data?.length ?? 0, pitchs: pitchs.data?.length ?? 0 };
 
-  const listeContrats = (contrats.data ?? []) as Contrat[];
-  const dejaSous = new Set(listeContrats.map((c) => c.prospect_id));
-  const aSigner = new Map<string, string>();
-  for (const a of clientsAppeles.data ?? []) {
-    const p = a.prospects as unknown as { nom: string } | null;
-    if (!dejaSous.has(a.prospect_id)) aSigner.set(a.prospect_id, nomPropre(p?.nom) || "Prospect");
-  }
-
+  const listeContrats = avecFin(contrats.data as Contrat[] | null, m.fin_contrat);
   return (
     <>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -94,6 +85,7 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
           <p className="mt-1 text-sm text-neutral-500">
             {m.email} · {m.role === "admin" ? "Responsable" : "Appelant"}
             {m.zone ? ` · Zone : ${m.zone}` : ""}
+            {m.fin_contrat && ` · Fin de contrat : ${dateFr(m.fin_contrat)}`}
             {!m.actif && " · Désactivé"}
           </p>
         </div>
@@ -104,13 +96,9 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
 
       {echec && (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-          {echec === "contrat"
-            ? "Cette entreprise a déjà un contrat en cours : rien n'a été enregistré."
-            : echec === "versement"
-              ? "Le versement n'a pas pu être enregistré. Réessaie."
-              : echec === "resiliation"
-                ? "La résiliation n'a pas pu être enregistrée. Réessaie."
-                : "Le client n'a pas pu être enregistré. Réessaie."}
+          {echec === "versement"
+            ? "Le versement n'a pas pu être enregistré. Réessaie."
+            : "La résiliation n'a pas pu être enregistrée. Réessaie."}
         </p>
       )}
 
@@ -151,7 +139,8 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Clients rapportés et commissions</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          Le 1er mois est dû 14 jours après la signature, puis la commission mensuelle tant que le client reste abonné.
+          Le 1er mois est dû 14 jours après la signature, puis la commission mensuelle tant que le client reste abonné :
+          12 mois garantis par client, puis seulement si l&apos;appelant travaille encore avec vous.
         </p>
         <div className="mt-4">
           <Gains
@@ -172,37 +161,9 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
           />
         </div>
 
-        <form action={ajouterContrat} className="mt-6 flex flex-wrap items-end gap-3 border-t border-neutral-200 pt-5">
-          <input type="hidden" name="appelant" value={email} />
-          <label className="flex flex-col gap-1 text-sm">
-            Client signé
-            <select name="prospect" required className={CHAMP}>
-              {aSigner.size === 0 && <option value="">Aucun appel « Client » à valider</option>}
-              {[...aSigner].map(([id, nom]) => (
-                <option key={id} value={id}>
-                  {nom}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Plan
-            <select name="plan" required className={CHAMP}>
-              {((plans.data ?? []) as Plan[]).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nom} ({eur(Number(p.prix_mensuel))}/mois)
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Signé le
-            <input type="date" name="signe_le" className={CHAMP} />
-          </label>
-          <button type="submit" disabled={aSigner.size === 0} className={`${BOUTON} disabled:opacity-50`}>
-            Valider le client
-          </button>
-        </form>
+        <p className="mt-6 border-t border-neutral-200 pt-5 text-sm text-neutral-600">
+          Un nouveau client ? Ouvre la fiche de l&apos;entreprise, puis « Client signé » : tu y choisis l&apos;appelant.
+        </p>
       </section>
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">

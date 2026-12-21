@@ -19,7 +19,7 @@ const CHOIX: { cle: Choix; texte: string; style: string }[] = [
 
 const CHAUDS = [
   { valeur: "interesse", texte: "Intéressé", aide: "Il veut en savoir plus" },
-  { valeur: "audit_envoye", texte: "Audit envoyé", aide: "Il attend ou regarde son audit" },
+  { valeur: "audit_envoye", texte: "Lien d'audit envoyé", aide: "Il lance ou regarde son audit" },
   { valeur: "rendez_vous", texte: "Rendez-vous", aide: "Un moment précis est fixé" },
 ];
 
@@ -214,19 +214,6 @@ export function FormulaireAppel({
             </button>
           ))}
         </div>
-      )}
-
-      {admin && (
-        <button
-          type="submit"
-          name="resultat"
-          value="client"
-          formNoValidate
-          disabled={enCours}
-          className="w-fit text-sm text-emerald-800 underline disabled:opacity-40"
-        >
-          Marquer comme client signé
-        </button>
       )}
 
       {etat?.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}

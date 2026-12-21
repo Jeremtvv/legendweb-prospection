@@ -1,6 +1,7 @@
 // Calcul des commissions des appelants (apporteurs d'affaires).
 // 1er mois : acquis 14 jours après la signature (délai de rétractation).
-// Ensuite : la commission mensuelle à chaque date anniversaire, tant que le client est abonné.
+// Ensuite : la commission mensuelle à chaque date anniversaire, tant que le client est abonné. Elle est due
+// 12 mois par client, même si le contrat de l'appelant s'arrête ; au-delà, seulement s'il travaille encore avec nous.
 
 export type Plan = {
   id: string;
@@ -21,12 +22,18 @@ export type Contrat = {
   commission_mensuelle: number;
   signe_le: string; // AAAA-MM-JJ
   resilie_le: string | null;
+  fin_appelant?: string | null; // fin du contrat de l'appelant, s'il y en a une
   prospects?: { nom: string } | null;
 };
 
 export type Versement = { id: string; appelant_email: string; montant: number; verse_le: string; note: string | null };
 
 export const RETRACTATION_JOURS = 14;
+export const MOIS_GARANTIS = 12;
+
+// Les contrats d'un appelant, avec la date de fin du sien (elle compte après les 12 mois garantis).
+export const avecFin = (contrats: Contrat[] | null, fin: string | null | undefined) =>
+  (contrats ?? []).map((c) => ({ ...c, fin_appelant: fin ?? null }));
 
 function jour(iso: string) {
   const [a, m, j] = iso.slice(0, 10).split("-").map(Number);
@@ -49,6 +56,7 @@ export type Ligne = { date: Date; libelle: string; montant: number };
 export function lignesContrat(c: Contrat, aujourdhui = new Date()) {
   const signe = jour(c.signe_le);
   const fin = c.resilie_le ? jour(c.resilie_le) : null;
+  const depart = c.fin_appelant ? jour(c.fin_appelant) : null;
   const acquises: Ligne[] = [];
   let prochaine: Ligne | null = null;
 
@@ -63,6 +71,7 @@ export function lignesContrat(c: Contrat, aujourdhui = new Date()) {
   for (let k = 1; k < 600 && !prochaine; k++) {
     const d = plusMois(signe, k);
     if (fin && d >= fin) break;
+    if (k >= MOIS_GARANTIS && depart && d > depart) break;
     const l = { date: d, libelle: `Mois ${k + 1}`, montant: Number(c.commission_mensuelle) };
     if (d <= aujourdhui) acquises.push(l);
     else prochaine = l;

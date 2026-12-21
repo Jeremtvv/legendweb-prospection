@@ -6,6 +6,8 @@ import { nomPropre } from "@/lib/recherches";
 import { prevenirResponsables } from "@/lib/notifications";
 import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
 import { heureDeParis } from "@/lib/heure";
+import { monProfil } from "@/lib/profil";
+import { enregistrerSignature } from "@/lib/signature";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatContact =
@@ -55,7 +57,7 @@ export async function lancerAnalyseSite(prospectId: string, _etat: string | null
 
 const RESULTATS = [
   "pas_de_reponse", "a_rappeler", "interesse", "audit_envoye", "rendez_vous",
-  "client", "refus", "hors_cible", "ne_plus_contacter",
+  "refus", "hors_cible", "ne_plus_contacter",
 ];
 
 // Ces résultats appellent toujours une suite : la date est obligatoire.
@@ -87,7 +89,7 @@ export async function transmettreProspect(prospectId: string, _e: EtatRelais, fo
   const { data: p } = await supabase.from("prospects").select("nom").eq("id", prospectId).maybeSingle();
   const nom = nomPropre(p?.nom) || "Une entreprise";
   await prevenirResponsables(
-    `Prospect ${chaleur === "chaud" ? "chaud" : "à négocier"} : ${nom}`,
+    `Prospect ${chaleur === "chaud" ? "chaud" : "à convaincre"} : ${nom}`,
     `${nom} vient d'être transmis.\n\nPourquoi : ${pourquoi}\nCe qui est convenu : ${convenu}`,
     "/a-conclure",
   );
@@ -127,6 +129,32 @@ export async function noterAppel(
   revalidatePath(`/prospects/${prospectId}`);
   if (suivant?.startsWith("/appels/mode")) redirect(suivant);
   return { statut: "ok", resultat };
+}
+
+// Client signé, rattaché à la main à son appelant (même s'il s'est inscrit seul après son audit).
+export async function signerClient(prospectId: string, _e: EtatRelais, formData: FormData): Promise<EtatRelais> {
+  const profil = await monProfil();
+  if (profil?.role !== "admin") return { statut: "erreur", message: "Accès refusé." };
+  const appelant = String(formData.get("appelant") ?? "").toLowerCase();
+  if (!appelant) return { statut: "erreur", message: "Choisis l'appelant qui touche la commission." };
+  const echec = await enregistrerSignature({
+    prospectId,
+    appelant,
+    planId: String(formData.get("plan") ?? ""),
+    signeLe: String(formData.get("signe_le") ?? ""),
+    auteur: profil.email,
+  });
+  if (echec) {
+    return {
+      statut: "erreur",
+      message: echec === "contrat" ? "Cette entreprise a déjà un contrat en cours." : "Le client n'a pas pu être enregistré. Réessaie.",
+    };
+  }
+  revalidatePath(`/prospects/${prospectId}`);
+  revalidatePath("/a-conclure");
+  revalidatePath("/messages", "layout");
+  revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
+  return { statut: "ok" };
 }
 
 export type EtatPitch = { statut: "vide" } | { statut: "ok" } | { statut: "erreur"; message: string };

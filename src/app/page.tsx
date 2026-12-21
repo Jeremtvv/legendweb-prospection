@@ -49,7 +49,7 @@ function Hero() {
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-pretty text-neutral-600">
           Tu appelles des entreprises (artisans, commerces, cabinets…), tu leur proposes un audit gratuit de leur
-          visibilité sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois tant qu&apos;il reste abonné.
+          visibilité sur Google et dans les IA, et tu touches une commission sur chaque client signé, puis chaque mois où il reste abonné.
         </p>
         <div className="mt-9">
           <BoutonsAction centre />
@@ -96,7 +96,8 @@ function LegendWeb() {
           <p className="mt-4 text-neutral-600">
             Aujourd&apos;hui, beaucoup de gens cherchent un plombier, un restaurant ou un avocat sur Google, ou le
             demandent directement à ChatGPT. Une entreprise mal référencée perd ces clients sans même le savoir. Legend
-            Web ne refait pas son site : il l&apos;aide à être trouvée et recommandée.
+            Web optimise son site de l&apos;intérieur, pour que Google et les IA le comprennent mieux et la trouvent plus
+            facilement.
           </p>
           <a
             href="https://legendweb.fr/"
@@ -133,11 +134,11 @@ function Etapes() {
     },
     {
       titre: "Tu appelles",
-      texte: "Tu présentes Legend Web et proposes un audit gratuit de leur visibilité sur Google et dans les IA. Pour chaque entreprise, un pitch sur mesure t'aide à trouver les bons mots.",
+      texte: "Tu présentes Legend Web et donnes le lien de l'audit gratuit, que l'entreprise lance elle-même sur legendweb.fr. Pour chaque entreprise, un pitch sur mesure t'aide à trouver les bons mots.",
     },
     {
       titre: "On conclut, tu es payé",
-      texte: "Quand une entreprise est intéressée, tu la transmets à l'équipe, qui s'occupe de la signature. Le client reste le tien : la commission est pour toi.",
+      texte: "Quand une entreprise est intéressée, tu la transmets à l'équipe, qui la recontacte après son audit et s'occupe de la signature. Le client reste le tien : la commission est pour toi.",
     },
   ];
   return (
@@ -192,7 +193,7 @@ function Avantages() {
     },
     {
       titre: "Payé à la commission",
-      texte: "Une commission pour chaque client signé, puis une autre chaque mois tant qu'il reste abonné.",
+      texte: "Une commission pour chaque client signé, puis une autre chaque mois où il reste abonné.",
       icone: (
         <>
           <path d="M17 6.5a7 7 0 1 0 0 11" />
@@ -284,7 +285,7 @@ function Questions() {
     },
     {
       q: "Combien je gagne ?",
-      r: "Une commission sur chaque client signé, qui dépend de l'offre qu'il choisit, puis une commission chaque mois tant qu'il reste abonné. Des bonus s'ajoutent par paliers. Tout s'additionne dans ta cagnotte, dans l'outil, et les montants exacts te sont donnés avant de commencer.",
+      r: "Une commission sur chaque client signé, qui dépend de l'offre qu'il choisit, puis une commission chaque mois tant qu'il reste abonné : pendant 12 mois même si ton contrat s'arrête, puis aussi longtemps que tu travailles avec nous. Des bonus s'ajoutent par paliers. Tout s'additionne dans ta cagnotte, dans l'outil, et les montants exacts te sont donnés avant de commencer.",
     },
     {
       q: "Et après ma candidature ?",

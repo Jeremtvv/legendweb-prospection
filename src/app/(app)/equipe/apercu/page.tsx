@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { type Coordonnees, VueCagnotte } from "@/components/vue-cagnotte";
-import { type Contrat, type Demande, type Versement, cagnotte, eur } from "@/lib/commissions";
+import { type Contrat, type Demande, type Versement, cagnotte, eur, avecFin } from "@/lib/commissions";
 import { chargerBonus } from "@/lib/bonus";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,7 +65,7 @@ async function Apercu({ searchParams }: Pick<PageProps<"/equipe/apercu">, "searc
   let vue: { nom: string; c: Contrat[]; v: Versement[]; d: Demande[]; f: Coordonnees } = demo();
   if (qui !== "demo") {
     const [membre, contrats, versements, demandes, fact] = await Promise.all([
-      supabase.from("equipe").select("nom").eq("email", qui).maybeSingle(),
+      supabase.from("equipe").select("nom, fin_contrat").eq("email", qui).maybeSingle(),
       supabase.from("contrats").select("*, prospects(nom)").ilike("appelant_email", qui).order("signe_le", { ascending: false }),
       supabase.from("versements").select("*").ilike("appelant_email", qui),
       supabase.from("demandes_versement").select("*").ilike("appelant_email", qui).order("cree_le", { ascending: false }),
@@ -73,7 +73,7 @@ async function Apercu({ searchParams }: Pick<PageProps<"/equipe/apercu">, "searc
     ]);
     vue = {
       nom: (membre.data?.nom as string) ?? qui,
-      c: (contrats.data ?? []) as Contrat[],
+      c: avecFin(contrats.data as Contrat[] | null, membre.data?.fin_contrat),
       v: (versements.data ?? []) as Versement[],
       d: (demandes.data ?? []) as Demande[],
       f: fact.data as Coordonnees,
