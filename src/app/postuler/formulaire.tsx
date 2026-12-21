@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { DISPONIBILITES, SITUATIONS } from "@/lib/candidatures-libelles";
+import { erreurCv } from "@/lib/cv";
 import { type EtatCandidature, postuler } from "./actions";
 
 const ETAT_INITIAL: EtatCandidature = { statut: "vide" };
@@ -23,7 +24,22 @@ function Champ({ label, aide, children }: { label: string; aide?: string; childr
 }
 
 export function FormulaireCandidature() {
-  const [etat, action, enCours] = useActionState(postuler, ETAT_INITIAL);
+  // Le CV est gardé ici : après une erreur, le navigateur vide le champ, mais pas besoin de le remettre.
+  const [cv, setCv] = useState<File | null>(null);
+  const [erreurDuCv, setErreurDuCv] = useState<string | null>(null);
+  const [etat, action, enCours] = useActionState((precedent: EtatCandidature, formData: FormData) => {
+    if (cv) formData.set("cv", cv);
+    return postuler(precedent, formData);
+  }, ETAT_INITIAL);
+  async function choisirCv(e: React.ChangeEvent<HTMLInputElement>) {
+    const champ = e.target;
+    const fichier = champ.files?.[0];
+    if (!fichier) return;
+    const souci = await erreurCv(fichier);
+    setErreurDuCv(souci);
+    setCv(souci ? null : fichier);
+    if (souci) champ.value = "";
+  }
   // L'heure d'ouverture du formulaire : un robot l'envoie trop vite.
   const ouvertLe = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -48,6 +64,7 @@ export function FormulaireCandidature() {
     );
   }
 
+  // Les listes ont une « key » : sans elle, React oublie le choix de la personne après une erreur.
   const v = etat.statut === "erreur" ? etat.valeurs : {};
   return (
     <form action={action} className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-neutral-50/50 p-6 md:p-8">
@@ -68,7 +85,7 @@ export function FormulaireCandidature() {
           <input name="ville" required maxLength={120} autoComplete="address-level2" defaultValue={v.ville} className={CHAMP} />
         </Champ>
         <Champ label="Ta situation">
-          <select name="situation" required defaultValue={v.situation ?? ""} className={CHAMP}>
+          <select key={v.situation} name="situation" required defaultValue={v.situation ?? ""} className={CHAMP}>
             <option value="" disabled>
               Choisir…
             </option>
@@ -80,7 +97,7 @@ export function FormulaireCandidature() {
           </select>
         </Champ>
         <Champ label="Le temps que tu peux y passer">
-          <select name="disponibilite" required defaultValue={v.disponibilite ?? ""} className={CHAMP}>
+          <select key={v.disponibilite} name="disponibilite" required defaultValue={v.disponibilite ?? ""} className={CHAMP}>
             <option value="" disabled>
               Choisir…
             </option>
@@ -92,7 +109,7 @@ export function FormulaireCandidature() {
           </select>
         </Champ>
         <Champ label="Comment tu nous as connus" aide="(facultatif)">
-          <select name="source" defaultValue={v.source ?? ""} className={CHAMP}>
+          <select key={v.source} name="source" defaultValue={v.source ?? ""} className={CHAMP}>
             <option value="">Choisir…</option>
             {SOURCES.map((s) => (
               <option key={s} value={s}>
@@ -108,6 +125,23 @@ export function FormulaireCandidature() {
       <Champ label="Pourquoi ça t'intéresse ?">
         <textarea name="motivation" rows={4} required minLength={10} maxLength={3000} defaultValue={v.motivation} className={CHAMP} />
       </Champ>
+
+      <div className="flex flex-col gap-1.5">
+        <Champ label="Ton CV" aide="(PDF, 4 Mo au maximum)">
+          <input
+            name="cv"
+            type="file"
+            accept="application/pdf,.pdf"
+            required={!cv}
+            onChange={choisirCv}
+            aria-describedby="etat-cv"
+            className={`${CHAMP} file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#c3e99f] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[#07130e]`}
+          />
+        </Champ>
+        <p id="etat-cv" aria-live="polite" className={`text-sm ${erreurDuCv ? "text-red-800" : "text-neutral-600"}`}>
+          {erreurDuCv ?? (cv && `CV prêt à être envoyé : ${cv.name}`)}
+        </p>
+      </div>
 
       {/* Piège à robots : invisible pour les humains. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">

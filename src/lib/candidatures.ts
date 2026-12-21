@@ -28,6 +28,7 @@ export type Candidature = {
   motif_refus: string | null;
   retenter_apres: string | null;
   email_refus_le: string | null;
+  cv_chemin: string | null;
 };
 
 // Les motifs de refus proposés (la phrase est reprise telle quelle dans l'email).

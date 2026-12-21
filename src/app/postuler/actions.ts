@@ -2,6 +2,7 @@
 
 import { DISPONIBILITES, SITUATIONS } from "@/lib/candidatures-libelles";
 import { dateLongue } from "@/lib/candidatures";
+import { ESPACE_CV, erreurCv } from "@/lib/cv";
 import { createClient } from "@/lib/supabase/server";
 
 export type Valeurs = Record<string, string>;
@@ -33,10 +34,13 @@ export async function postuler(_etat: EtatCandidature, formData: FormData): Prom
   if (!(v.disponibilite in DISPONIBILITES)) return erreur("Choisis le temps que tu peux y consacrer.");
   if (v.motivation.length < 10) return erreur("Dis-nous en quelques mots pourquoi ça t'intéresse.");
   if (v.motivation.length > 3000 || v.experience.length > 2000 || v.source.length > 200) return erreur("Un de tes textes est trop long.");
+  const cv = formData.get("cv");
+  const souciCv = await erreurCv(cv);
+  if (souciCv) return erreur(souciCv);
   if (formData.get("accord") !== "on") return erreur("Coche la case pour qu'on puisse garder ta candidature.");
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("postuler", {
+  const { data, error } = await supabase.rpc("postuler_avec_cv", {
     prenom_: v.prenom,
     nom_: v.nom,
     email_: v.email,
@@ -49,9 +53,18 @@ export async function postuler(_etat: EtatCandidature, formData: FormData): Prom
     source_: v.source,
   });
   if (error) return erreur("L'envoi n'a pas marché. Vérifie tes réponses et réessaie.");
-  if (data === "trop") return erreur("Beaucoup de candidatures arrivent en ce moment. Réessaie dans une heure.");
-  if (typeof data === "string" && data.startsWith("attendre ")) {
-    return erreur(`Ta dernière candidature n'a pas été retenue. Tu pourras repostuler à partir du ${dateLongue(data.slice(9))}.`);
+  const { reponse, chemin } = data as { reponse: string; chemin?: string };
+  if (reponse === "trop") return erreur("Beaucoup de candidatures arrivent en ce moment. Réessaie dans une heure.");
+  if (reponse.startsWith("attendre ")) {
+    return erreur(`Ta dernière candidature n'a pas été retenue. Tu pourras repostuler à partir du ${dateLongue(reponse.slice(9))}.`);
   }
-  return { statut: "envoye", prenom: v.prenom, deja: data === "deja" };
+  if (chemin) {
+    const { error: echec } = await supabase.storage.from(ESPACE_CV).upload(chemin, cv as File, { contentType: "application/pdf" });
+    if (echec) {
+      // Sans son CV, la candidature est retirée : la personne peut la renvoyer tout de suite.
+      await supabase.rpc("annuler_candidature_sans_cv", { chemin_: chemin });
+      return erreur("Ton CV n'a pas pu être envoyé. Réessaie dans un instant.");
+    }
+  }
+  return { statut: "envoye", prenom: v.prenom, deja: reponse === "deja" };
 }

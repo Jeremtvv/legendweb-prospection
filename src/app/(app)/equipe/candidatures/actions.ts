@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type Candidature, DELAIS_REFUS, MOTIFS_REFUS, STATUTS_CANDIDATURE, emailRefus } from "@/lib/candidatures";
+import { ESPACE_CV } from "@/lib/cv";
 import { envoyerEmail } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,6 +35,12 @@ export async function changerStatut(formData: FormData) {
 export async function supprimerCandidature(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const { supabase } = await admin();
+  // Le CV d'abord : s'il reste, la candidature reste aussi, pour ne pas garder un fichier que plus personne ne voit.
+  const { data: c } = await supabase.from("candidatures").select("cv_chemin").eq("id", id).maybeSingle();
+  if (c?.cv_chemin) {
+    const { error } = await supabase.storage.from(ESPACE_CV).remove([c.cv_chemin]);
+    if (error) redirect(`/equipe/candidatures?garde=${id}`);
+  }
   await supabase.from("candidatures").delete().eq("id", id);
   revalidatePath("/equipe/candidatures");
 }
