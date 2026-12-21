@@ -101,7 +101,7 @@ export const STATUTS_PROSPECT: Record<string, string> = {
   pas_de_reponse: "Pas de réponse",
   a_rappeler: "À rappeler",
   interesse: "Intéressé",
-  audit_envoye: "Audit envoyé",
+  audit_envoye: "Lien d'audit envoyé",
   rendez_vous: "Rendez-vous",
   a_conclure: "Transmis, à conclure",
   conclu: "Conclu",

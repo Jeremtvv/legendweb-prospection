@@ -8,7 +8,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« J'ai déjà quelqu'un pour mon site. »",
-    r: "Très bien, on ne touche pas au site. Nous, on aide votre entreprise à être trouvée sur Google et recommandée par les IA. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
+    r: "Très bien, gardez-le : on ne refait pas votre site. On améliore seulement ce qui aide Google et les IA à le trouver, comme les titres des pages, et rien ne change sans votre accord. L'audit gratuit vous montre ce qui est à corriger, et vous pourrez le montrer à votre prestataire.",
   },
   {
     q: "« Je n'ai pas de site. »",
@@ -20,7 +20,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Envoyez-moi un mail. »",
-    r: "Avec plaisir. Pour vous envoyer quelque chose d'utile : c'est plutôt Google, Google Maps ou les IA comme ChatGPT qui vous intéressent ?",
+    r: "Avec plaisir. Je vous envoie le lien de l'audit gratuit : vous entrez l'adresse de votre site et votre email, et vous recevez le rapport sous 24 h. À quelle adresse ?",
   },
   {
     q: "« Ça coûte combien ? »",
@@ -40,7 +40,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Je dois en parler à mon associé. »",
-    r: "Bien sûr. Je vous envoie l'audit pour que vous le regardiez ensemble, et je vous rappelle quand ?",
+    r: "Bien sûr. Je vous envoie le lien de l'audit gratuit : vous le lancez, vous regardez le rapport ensemble, et je vous rappelle quand ?",
   },
   {
     q: "« Vous êtes un robot ? »",
@@ -178,7 +178,7 @@ export const GUIDE_APPEL: Guide = {
             "Le constat : une chose concrète et vraie sur son entreprise, tirée de la fiche.",
             "La question : tu le fais parler de la façon dont ses clients le trouvent.",
             "L'écoute : tu le laisses finir et tu notes ses mots.",
-            "La proposition : l'audit gratuit de sa visibilité sur Google et dans les IA.",
+            "La proposition : l'audit gratuit de son site. Tu lui donnes le lien, il le lance lui-même sur legendweb.fr.",
             "La fin : tu répètes ce qui est convenu, tu remercies et tu notes le résultat.",
           ],
         },
@@ -204,13 +204,13 @@ export const GUIDE_APPEL: Guide = {
             { qui: "Client", dit: "Plus, ce serait bien, oui." },
             {
               qui: "Toi",
-              dit: "Alors je vous propose un audit gratuit : vous verrez où vous apparaissez sur Google et dans les IA, et ce qui vous freine. Ça ne vous engage à rien. À quelle adresse mail je peux vous l'envoyer ?",
+              dit: "Alors je vous propose un audit gratuit : vous allez sur legendweb.fr, vous cliquez sur « Audit gratuit », vous entrez l'adresse de votre site et votre email. Vous recevez sous 24 h ce qui vous freine sur Google et dans les IA. Ça ne vous engage à rien. Je vous envoie le lien par mail ?",
             },
           ],
         },
         {
           encadre:
-            "Le constat de cet exemple est inventé. Au téléphone, ne donne que des constats écrits sur la fiche de l'entreprise.",
+            "Le lien de l'audit est sur la fiche de l'entreprise, avec un bouton pour le copier. Le constat de cet exemple est inventé. Au téléphone, ne donne que des constats écrits sur la fiche de l'entreprise.",
         },
       ],
     },
@@ -359,7 +359,7 @@ export const GUIDE_APPEL: Guide = {
             "Note-le tout de suite : clique « À rappeler », choisis la date, puis « Enregistrer ».",
             "Écris deux lignes : le prénom, ce qui l'intéresse, ce que tu as promis.",
             "Rappelle à l'heure dite, et commence par ça : « Vous m'aviez dit de vous rappeler aujourd'hui. »",
-            "Après l'envoi d'un audit, rappelle quelques jours plus tard : « Qu'est-ce qui vous a le plus surpris ? »",
+            "Après l'envoi du lien de l'audit, rappelle deux ou trois jours plus tard : « Vous avez pu le lancer ? Qu'est-ce qui vous a le plus surpris ? »",
             "Si la personne repousse plusieurs fois, demande-lui simplement si tu dois arrêter de la rappeler. Tu seras fixé.",
           ],
         },
@@ -402,7 +402,7 @@ export const GUIDE_APPEL: Guide = {
             "Promettre la première place sur Google, ou un nombre de clients.",
             "Dire ou laisser croire que tu appelles de la part de Google.",
             "Inventer un problème, un chiffre ou un concurrent pour faire peur.",
-            "Dire que Legend Web refait ou répare les sites : on aide l'entreprise à être trouvée.",
+            "Dire que Legend Web refait les sites : on améliore des éléments précis (titres, descriptions, liens cassés…) pour que le site soit mieux trouvé.",
             "Rappeler quelqu'un qui a demandé à ne plus être appelé.",
             "Improviser une réponse : « Je vérifie et je reviens vers vous » est toujours une bonne réponse.",
           ],

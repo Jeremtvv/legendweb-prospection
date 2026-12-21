@@ -1,5 +1,9 @@
+import { BoutonCopier } from "@/components/bouton-copier";
 import { type AnalyseSite, type Registre, dateJour, libelleForme, urlSite } from "@/lib/fiche";
 import { libelleTranche, nomPropre } from "@/lib/recherches";
+
+// Le client lance lui-même son audit ici ; l'appelant lui donne le lien.
+const LIEN_AUDIT = "https://legendweb.fr/audit-seo-gratuit";
 
 // L'essentiel à savoir avant de composer le numéro : le nom à demander, l'entreprise, son site.
 // Le même bloc sert à la fiche et au mode appel.
@@ -58,6 +62,17 @@ export function QuiJAppelle({
           <span className="font-medium text-amber-800">Pas de site trouvé</span>
         )}
       </dd>
+      {domaine && (
+        <>
+          <dt className="text-neutral-500">Audit gratuit</dt>
+          <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <a href={LIEN_AUDIT} target="_blank" rel="noreferrer" className="underline">
+              {LIEN_AUDIT.replace("https://", "")}
+            </a>
+            <BoutonCopier texte={LIEN_AUDIT} />
+          </dd>
+        </>
+      )}
       {numero && (
         <>
           <dt className="text-neutral-500">Numéro trouvé</dt>

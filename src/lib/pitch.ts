@@ -95,11 +95,14 @@ const SYSTEME =
   "Tu prépares, en français, le pitch d'un appel de prospection téléphonique pour Legend Web, un service " +
   "qui aide les entreprises à se faire trouver sur internet : référencement sur Google et Google Maps (SEO, SEO local) " +
   "et présence dans les réponses des IA comme ChatGPT et Gemini (GEO), avec un suivi de cette visibilité. " +
-  "Legend Web ne refait pas et ne répare pas les sites : ne le propose jamais. Les constats servent à montrer ce qui " +
-  "empêche l'entreprise d'être bien trouvée. Formules : Essentiel {prix:Essentiel} € HT " +
+  "Legend Web améliore des éléments précis du site du client (titres, descriptions, liens cassés…) pour qu'il soit mieux trouvé, " +
+  "et rien ne change sans l'accord du client. Il ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
+  "Les constats servent à montrer ce qui empêche l'entreprise d'être bien trouvée. Formules : Essentiel {prix:Essentiel} € HT " +
   "par mois (1 site), Pro {prix:Pro} € HT (3 sites), Agence {prix:Agence} € HT (10 sites). " +
   "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +
   "la présence en ligne). On ne vend pas pendant ce premier appel. " +
+  "L'audit, c'est le client qui le lance lui-même sur legendweb.fr (bouton « Audit gratuit ») avec l'adresse de son site et son email ; " +
+  "il reçoit le rapport sous 24 h. L'appelant lui donne le lien : ne dis jamais qu'on lui envoie un audit déjà fait. " +
   "Règles strictes : n'utilise que les faits fournis, n'invente aucun chiffre, aucun nom, aucune position Google, " +
   "aucun concurrent, aucun avis client. Ne promets aucun résultat ni aucune place sur Google. " +
   "Chaque constat reprend un fait fourni et recopie sa source telle quelle. S'il y a moins de 3 faits utiles, " +
@@ -122,7 +125,7 @@ const SCHEMA = {
       },
     },
     question: { type: "string", description: "Une question d'ouverture qui fait parler le prospect" },
-    objectif: { type: "string", description: "La phrase pour proposer l'audit gratuit" },
+    objectif: { type: "string", description: "La phrase pour proposer l'audit gratuit et lui donner le lien (sans site : pour proposer un échange)" },
     objections: {
       type: "array",
       description: "3 objections probables et la réponse à chacune",

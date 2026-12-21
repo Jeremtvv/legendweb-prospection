@@ -79,7 +79,7 @@ export const GUIDES: Guide[] = [
           },
           {
             encadre:
-              "Legend Web ne refait pas et ne répare pas les sites : il travaille la visibilité de l'entreprise. Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
+              "Legend Web ne refait pas le site : il corrige ce qui l'empêche d'être bien trouvé (titres, descriptions, liens cassés…), et rien ne change sans l'accord du client. L'audit gratuit, le client le lance lui-même sur legendweb.fr. Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
           },
         ],
       },
