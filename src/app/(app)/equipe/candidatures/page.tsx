@@ -65,9 +65,11 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
   const origine = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 
   const branche = emailBranche();
-  const cible = toutes.find((c) => c.id === (params.ajoute ?? params.deja ?? params.echec ?? params.refusee));
+  const cible = toutes.find((c) => c.id === (params.ajoute ?? params.deja ?? params.echec ?? params.garde ?? params.refusee));
   const bandeau = cible
-    ? params.refusee
+    ? params.garde
+      ? `La candidature de ${cible.prenom} ${cible.nom} n'a pas pu être supprimée. Réessaie dans un instant.`
+      : params.refusee
       ? params.email === "ok"
         ? `Candidature de ${cible.prenom} ${cible.nom} refusée. L'email lui a été envoyé.`
         : branche
@@ -97,7 +99,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
       {bandeau && (
         <p
           className={`mt-4 rounded-lg px-4 py-3 text-sm ${
-            params.echec || (params.refusee && params.email !== "ok") ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
+            params.echec || params.garde || (params.refusee && params.email !== "ok") ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"
           }`}
         >
           {bandeau}
@@ -211,6 +213,20 @@ function Carte({ c, refuser, ajouter, manque, origine, branche }: PropsCarte) {
         <Info terme="Temps disponible">{DISPONIBILITES[c.disponibilite] ?? c.disponibilite}</Info>
         {c.source && <Info terme="Nous a connus par">{c.source}</Info>}
       </dl>
+      <div className="mt-4 text-sm">
+        {c.cv_chemin ? (
+          <a
+            href={`/equipe/candidatures/cv/${c.id}`}
+            target="_blank"
+            rel="noopener"
+            className="inline-block rounded-lg border border-neutral-300 px-3 py-2 font-medium hover:bg-neutral-50"
+          >
+            Voir le CV
+          </a>
+        ) : (
+          <p className="text-neutral-500">Pas de CV : candidature envoyée avant qu&apos;il soit demandé.</p>
+        )}
+      </div>
       {c.experience && <Texte titre="Expérience">{c.experience}</Texte>}
       <Texte titre="Pourquoi ça l'intéresse">{c.motivation}</Texte>
       {c.statut === "refusee" && <InfosRefus c={c} origine={origine} branche={branche} />}

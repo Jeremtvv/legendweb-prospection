@@ -11,7 +11,7 @@ const CONTACT = (
 
 export default function Confidentialite() {
   return (
-    <PageTexte titre="Confidentialité" maj="16 décembre 2026">
+    <PageTexte titre="Confidentialité" maj="21 décembre 2026">
       <Partie titre="Qui est responsable">
         <p>
           Kylian Guillermier, entrepreneur individuel exerçant sous le nom commercial Legend Web, SIREN 108 858 622, 80
@@ -21,7 +21,7 @@ export default function Confidentialite() {
       <Partie titre="Tu postules pour devenir appelant">
         <p>
           Nous gardons ce que tu écris dans le formulaire : prénom, nom, email, téléphone, ville, situation,
-          disponibilité, expérience et motivation. Cela sert seulement à étudier ta candidature et à te répondre, avec
+          disponibilité, expérience et motivation, ainsi que ton CV, que seuls les responsables peuvent ouvrir. Cela sert seulement à étudier ta candidature et à te répondre, avec
           ton accord. Ces informations sont gardées deux ans au plus après notre dernier échange.
         </p>
       </Partie>

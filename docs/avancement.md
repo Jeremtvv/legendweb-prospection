@@ -255,3 +255,9 @@ Livré en deux PR :
 - Tests : `npm test` (droits, réservation, horaires, commissions), sur une base en mémoire qui rejoue toutes les migrations.
 
 Attend le lancement : DataForSEO, serveur pour le programme de recherche, nom de domaine, Supabase Pro.
+
+## CV des candidats (21/12/2026, demande de Jerem)
+
+- `/postuler` demande un CV en PDF (obligatoire, 4 Mo au plus). Pas de lettre de motivation : le texte « Pourquoi ça t'intéresse ? » suffit.
+- Gérer → Candidatures : bouton « Voir le CV ». Supprimer une candidature supprime aussi son CV.
+- Les fichiers sont dans l'espace privé `cv` de Supabase : seuls les responsables les lisent, par un lien valable une minute. Un visiteur ne peut déposer que le CV de la candidature qu'il vient d'envoyer.

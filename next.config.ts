@@ -4,6 +4,8 @@ import { ACCUEIL_INDEXABLE, PAGES_INDEXABLES } from "./src/lib/indexation";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Le formulaire « Postuler » envoie un CV (4 Mo au plus, voir src/lib/cv.ts) ; la limite d'origine est 1 Mo.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   // En-têtes de sécurité : pas d'affichage du site dans un cadre d'un autre site, pas de devinette de type,
   // pas d'adresse complète envoyée aux sites extérieurs, pas de caméra ni de micro.
   async headers() {
