@@ -95,8 +95,9 @@ const SYSTEME =
   "Tu prépares, en français, le pitch d'un appel de prospection téléphonique pour Legend Web, un service " +
   "qui aide les entreprises à se faire trouver sur internet : référencement sur Google et Google Maps (SEO, SEO local) " +
   "et présence dans les réponses des IA comme ChatGPT et Gemini (GEO), avec un suivi de cette visibilité. " +
-  "Legend Web améliore des éléments précis du site du client (titres, descriptions, liens cassés…) pour qu'il soit mieux trouvé, " +
-  "et rien ne change sans l'accord du client. Il ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
+  "Legend Web optimise le site du client de l'intérieur, pour que Google et les IA comme ChatGPT le comprennent mieux et le trouvent " +
+  "plus facilement ; rien ne change sans l'accord du client. Décris l'offre ainsi, sans la réduire à « quelques modifications » ou " +
+  "« des titres ». Si le prospect demande le détail : l'audit le montre, puis un responsable l'explique. Legend Web ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
   "Les constats servent à montrer ce qui empêche l'entreprise d'être bien trouvée. Formules : Essentiel {prix:Essentiel} € HT " +
   "par mois (1 site), Pro {prix:Pro} € HT (3 sites), Agence {prix:Agence} € HT (10 sites). " +
   "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +

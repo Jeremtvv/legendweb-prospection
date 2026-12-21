@@ -79,7 +79,7 @@ export const GUIDES: Guide[] = [
           },
           {
             encadre:
-              "Legend Web ne refait pas le site : il corrige ce qui l'empêche d'être bien trouvé (titres, descriptions, liens cassés…), et rien ne change sans l'accord du client. L'audit gratuit, le client le lance lui-même sur legendweb.fr. Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
+              "La phrase à retenir : « On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. » Legend Web ne refait pas le site à neuf, et rien ne change sans l'accord du client. L'audit gratuit, le client le lance lui-même sur legendweb.fr. Les offres sont sans engagement. Les prix peuvent changer : en cas de doute, renvoie vers le site de Legend Web plutôt que d'inventer.",
           },
         ],
       },

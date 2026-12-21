@@ -8,7 +8,11 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« J'ai déjà quelqu'un pour mon site. »",
-    r: "Très bien, gardez-le : on ne refait pas votre site. On améliore seulement ce qui aide Google et les IA à le trouver, comme les titres des pages, et rien ne change sans votre accord. L'audit gratuit vous montre ce qui est à corriger, et vous pourrez le montrer à votre prestataire.",
+    r: "Très bien, vous pouvez le garder, on travaille en complément. On optimise votre site de l'intérieur pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. Rien ne change sans votre accord. L'audit gratuit vous montre où vous en êtes, et vous pourrez le montrer à votre prestataire.",
+  },
+  {
+    q: "« Concrètement, vous faites quoi sur mon site ? »",
+    r: "On l'optimise de l'intérieur, pour que Google et les IA comme ChatGPT le comprennent mieux et vous trouvent plus facilement. Ce qu'il faut faire dépend de votre site : l'audit gratuit le montre, et un responsable vous explique ensuite le détail. (Ne promets jamais une place précise.)",
   },
   {
     q: "« Je n'ai pas de site. »",
@@ -402,7 +406,7 @@ export const GUIDE_APPEL: Guide = {
             "Promettre la première place sur Google, ou un nombre de clients.",
             "Dire ou laisser croire que tu appelles de la part de Google.",
             "Inventer un problème, un chiffre ou un concurrent pour faire peur.",
-            "Dire que Legend Web refait les sites : on améliore des éléments précis (titres, descriptions, liens cassés…) pour que le site soit mieux trouvé.",
+            "Dire que Legend Web refait les sites à neuf : on les optimise de l'intérieur, pour qu'ils soient mieux trouvés.",
             "Rappeler quelqu'un qui a demandé à ne plus être appelé.",
             "Improviser une réponse : « Je vérifie et je reviens vers vous » est toujours une bonne réponse.",
           ],

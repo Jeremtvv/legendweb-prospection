@@ -96,8 +96,8 @@ function LegendWeb() {
           <p className="mt-4 text-neutral-600">
             Aujourd&apos;hui, beaucoup de gens cherchent un plombier, un restaurant ou un avocat sur Google, ou le
             demandent directement à ChatGPT. Une entreprise mal référencée perd ces clients sans même le savoir. Legend
-            Web ne refait pas son site : il y améliore ce qu&apos;il faut, comme les titres des pages, pour qu&apos;elle soit mieux
-            trouvée et recommandée.
+            Web optimise son site de l&apos;intérieur, pour que Google et les IA le comprennent mieux et la trouvent plus
+            facilement.
           </p>
           <a
             href="https://legendweb.fr/"
