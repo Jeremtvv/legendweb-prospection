@@ -11,7 +11,7 @@ function reglages() {
   return {
     utilisateur,
     motDePasse,
-    nom: process.env.SMTP_NOM?.trim() || "Kylian - Legend Web",
+    nom: process.env.SMTP_NOM?.trim() || "Jérémy - Legend Web",
     serveur: process.env.SMTP_SERVEUR?.trim() || "ssl0.ovh.net",
     port: Number(process.env.SMTP_PORT) || 465,
   };

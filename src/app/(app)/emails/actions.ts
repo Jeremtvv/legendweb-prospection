@@ -95,7 +95,7 @@ export async function supprimerEmail(formData: FormData) {
   retour(error ? "echec" : "supprime");
 }
 
-// Le numéro de Kylian, mis d'un coup dans tous les brouillons à la place de [téléphone].
+// Le numéro de la signature, mis d'un coup dans tous les brouillons à la place de [téléphone].
 export async function remplirTelephone(formData: FormData) {
   const numero = champ(formData, "numero");
   if (!/^\+?[\d .]{10,20}$/.test(numero)) retour("numero");
