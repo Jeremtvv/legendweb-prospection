@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { virementFait } from "@/app/(app)/equipe/actions";
+import { BoutonConfirme } from "@/components/avis";
 import { type Demande, dateFr, eur } from "@/lib/commissions";
 
 // Demandes de versement en attente, côté admins : faire le virement, puis « Virement fait ».
@@ -25,12 +26,15 @@ export function DemandesEnAttente({ demandes, avecNom }: { demandes: Demande[]; 
             <Link href={`/factures/${d.id}`} className="underline">
               Facture {d.numero}
             </Link>
-            <form action={virementFait}>
-              <input type="hidden" name="id" value={d.id} />
-              <button type="submit" className="rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800">
-                Virement fait
-              </button>
-            </form>
+            <BoutonConfirme
+              action={virementFait.bind(null, d.id)}
+              libelle="Virement fait"
+              titre={`Noter le virement de ${eur(Number(d.montant))} comme fait ?`}
+              oui="Oui, il est fait"
+              className="rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800"
+            >
+              <p>Fais-le seulement si le virement est vraiment parti de ta banque : le site ne l&apos;envoie pas.</p>
+            </BoutonConfirme>
           </span>
         </li>
       ))}

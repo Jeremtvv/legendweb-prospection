@@ -9,11 +9,10 @@ import { DemandesEnAttente } from "@/components/demandes";
 import { type Contrat, type Demande, type Versement, avecFin, dateFr, eur } from "@/lib/commissions";
 import { STATUTS_PROSPECT, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
-import { ajouterVersement, resilierContrat } from "../actions";
+import { Avis } from "@/components/avis";
+import { BoutonResilier, FormulaireVersement } from "../membre";
 
 const JOURS = 14;
-const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm";
-const BOUTON = "rounded-lg border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-50";
 
 export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
   return (
@@ -23,8 +22,9 @@ export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
           ← Équipe
         </Link>
         <Suspense fallback={<Squelette className="mt-6" />}>
-          <Contenu params={props.params} searchParams={props.searchParams} />
+          <Contenu params={props.params} />
         </Suspense>
+        <Avis />
       </main>
     </div>
   );
@@ -33,9 +33,8 @@ export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
 const ilYaJours = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const jourParis = (iso: string) => new Date(iso).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
 
-async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
+async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">) {
   await connection();
-  const { echec } = await searchParams;
   const email = decodeURIComponent((await params).email).toLowerCase();
   const supabase = await createClient();
   const depuis = ilYaJours(JOURS);
@@ -94,14 +93,6 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
         </p>
       </div>
 
-      {echec && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-          {echec === "versement"
-            ? "Le versement n'a pas pu être enregistré. Réessaie."
-            : "La résiliation n'a pas pu être enregistrée. Réessaie."}
-        </p>
-      )}
-
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Activité jour par jour</h2>
         <div className="mt-3 overflow-x-auto">
@@ -149,13 +140,7 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
             bonus={bonus}
             actionsContrat={(c) =>
               !c.resilie_le && (
-                <form action={resilierContrat}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <input type="hidden" name="appelant" value={email} />
-                  <button type="submit" className="text-xs text-red-700 hover:underline">
-                    Résilié aujourd&apos;hui
-                  </button>
-                </form>
+                <BoutonResilier id={c.id} appelant={email} client={nomPropre(c.prospects?.nom) || "ce client"} />
               )
             }
           />
@@ -186,24 +171,7 @@ async function Contenu({ params, searchParams }: PageProps<"/equipe/[email]">) {
             ))}
           </ul>
         )}
-        <form action={ajouterVersement} className="mt-4 flex flex-wrap items-end gap-3">
-          <input type="hidden" name="appelant" value={email} />
-          <label className="flex flex-col gap-1 text-sm">
-            Montant (€)
-            <input name="montant" inputMode="decimal" required className={`${CHAMP} w-28`} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Versé le
-            <input type="date" name="verse_le" className={CHAMP} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Note
-            <input name="note" placeholder="Virement facture n°…" className={CHAMP} />
-          </label>
-          <button type="submit" className={BOUTON}>
-            Noter le versement
-          </button>
-        </form>
+        <FormulaireVersement appelant={email} nom={m.nom} />
       </section>
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
