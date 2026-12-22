@@ -3,33 +3,17 @@ import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { Avis } from "@/components/avis";
 import { DemandesEnAttente } from "@/components/demandes";
-import { type Demande, type Plan } from "@/lib/commissions";
+import { type Demande, type Palier, type Plan } from "@/lib/commissions";
 import { jourDeParis } from "@/lib/heure";
-import { enregistrerPalier, enregistrerPlan, modifierMembre } from "./actions";
 import { FormulaireAjout } from "./formulaire";
+import { AccesMembre, FinContratMembre, ZoneMembre } from "./membre";
+import { ListePaliers, ListePlans } from "./reglages";
 
 type Membre = { email: string; nom: string; role: string; zone: string | null; fin_contrat: string | null; actif: boolean; cree_le: string };
 
-const ECHECS: Record<string, string> = {
-  membre: "Le changement n'a pas pu être enregistré. Réessaie.",
-  plan: "Le plan n'a pas pu être enregistré. Réessaie.",
-  palier: "Le palier n'a pas été enregistré : indique un nombre de clients et un bonus.",
-  palier_double: "Il y a déjà un palier pour ce nombre de clients : modifie celui qui existe.",
-};
-
-async function Echec({ searchParams }: Pick<PageProps<"/equipe">, "searchParams">) {
-  const { echec } = await searchParams;
-  const message = typeof echec === "string" ? ECHECS[echec] : undefined;
-  if (!message) return null;
-  return (
-    <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-      {message}
-    </p>
-  );
-}
-
-export default function EquipePage({ searchParams }: PageProps<"/equipe">) {
+export default function EquipePage() {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
@@ -48,9 +32,6 @@ export default function EquipePage({ searchParams }: PageProps<"/equipe">) {
           Les responsables voient tout. Un appelant ne voit que ses recherches, ses prospects et ses appels.
         </p>
         <Suspense>
-          <Echec searchParams={searchParams} />
-        </Suspense>
-        <Suspense>
           <Demandes />
         </Suspense>
         <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
@@ -62,6 +43,7 @@ export default function EquipePage({ searchParams }: PageProps<"/equipe">) {
           <Plans />
           <Paliers />
         </Suspense>
+        <Avis />
       </main>
     </div>
   );
@@ -107,37 +89,14 @@ async function Liste() {
               <td className="py-3 pr-4">{m.role === "admin" ? "Responsable" : "Appelant"}</td>
               <td className="py-3 pr-4">
                 {m.role === "appelant" ? (
-                  <form action={modifierMembre} className="flex gap-2">
-                    <input type="hidden" name="email" value={m.email} />
-                    <input
-                      name="zone"
-                      defaultValue={m.zone ?? ""}
-                      placeholder="Aucune"
-                      className="w-36 rounded-lg border border-neutral-300 bg-transparent px-2 py-1"
-                    />
-                    <button type="submit" className="rounded-lg border border-neutral-300 px-2 py-1 hover:bg-neutral-50">
-                      OK
-                    </button>
-                  </form>
+                  <ZoneMembre key={m.zone} email={m.email} nom={m.nom} zone={m.zone} />
                 ) : (
                   <span className="text-neutral-500">Tout</span>
                 )}
               </td>
               <td className="py-3 pr-4">
                 {m.role === "appelant" ? (
-                  <form action={modifierMembre} className="flex gap-2">
-                    <input type="hidden" name="email" value={m.email} />
-                    <input
-                      type="date"
-                      name="fin_contrat"
-                      aria-label={`Fin de contrat de ${m.nom}`}
-                      defaultValue={m.fin_contrat ?? ""}
-                      className="rounded-lg border border-neutral-300 bg-transparent px-2 py-1"
-                    />
-                    <button type="submit" className="rounded-lg border border-neutral-300 px-2 py-1 hover:bg-neutral-50">
-                      OK
-                    </button>
-                  </form>
+                  <FinContratMembre key={m.fin_contrat} email={m.email} nom={m.nom} fin={m.fin_contrat} />
                 ) : (
                   <span className="text-neutral-500">Aucune</span>
                 )}
@@ -145,13 +104,7 @@ async function Liste() {
               </td>
               <td className="py-3 pr-4">
                 {m.role === "appelant" ? (
-                  <form action={modifierMembre}>
-                    <input type="hidden" name="email" value={m.email} />
-                    <input type="hidden" name="actif" value={String(!m.actif)} />
-                    <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
-                      {m.actif ? "Désactiver" : "Réactiver"}
-                    </button>
-                  </form>
+                  <AccesMembre email={m.email} nom={m.nom} actif={m.actif} />
                 ) : (
                   <span className="text-neutral-500">Actif</span>
                 )}
@@ -180,23 +133,18 @@ function finContrat(fin: string | null) {
   );
 }
 
-const GRILLE = "grid grid-cols-[minmax(8rem,1fr)_7rem_7rem_7rem_6.5rem] items-center gap-3";
-const CASE = "w-full rounded-lg border border-neutral-300 bg-transparent px-2 py-1";
-
-function Euros({ name, valeur }: { name: string; valeur?: number }) {
-  return (
-    <span className="relative">
-      <input name={name} defaultValue={valeur ?? ""} inputMode="decimal" className={`${CASE} pr-6 text-right`} />
-      <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-neutral-500">€</span>
-    </span>
-  );
-}
+const erreurLecture = (quoi: string) => (
+  <p role="alert" className="mt-10 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+    {quoi} : la lecture n&apos;a pas marché. Recharge la page.
+  </p>
+);
 
 // Les plans d'abonnement et la commission de l'appelant sur chacun.
 async function Plans() {
   await connection();
   const supabase = await createClient();
-  const { data } = await supabase.from("plans").select("*").order("ordre");
+  const { data, error } = await supabase.from("plans").select("*").order("ordre").order("cree_le");
+  if (error) return erreurLecture("Plans et commissions");
   const plans = (data ?? []) as Plan[];
   return (
     <section className="mt-10 rounded-2xl border border-neutral-200 p-5">
@@ -205,29 +153,7 @@ async function Plans() {
         L&apos;appelant touche la commission du 1er mois 14 jours après la signature, puis la commission mensuelle
         tant que le client reste abonné (12 mois garantis par client, puis seulement s&apos;il travaille encore avec vous). Un changement ici ne touche pas les clients déjà signés.
       </p>
-      <div className="mt-4 overflow-x-auto">
-        <div className="min-w-[40rem] text-sm">
-          <div className={`${GRILLE} pb-2 text-neutral-500`}>
-            <span>Plan</span>
-            <span>Prix par mois</span>
-            <span>1er mois</span>
-            <span>Ensuite, par mois</span>
-            <span />
-          </div>
-          {[...plans, null].map((p) => (
-            <form key={p?.id ?? "nouveau"} action={enregistrerPlan} className={`${GRILLE} border-t border-neutral-200 py-2`}>
-              {p && <input type="hidden" name="id" value={p.id} />}
-              <input name="nom" defaultValue={p?.nom ?? ""} placeholder="Nouveau plan" className={CASE} />
-              <Euros name="prix_mensuel" valeur={p?.prix_mensuel} />
-              <Euros name="commission_premier_mois" valeur={p?.commission_premier_mois} />
-              <Euros name="commission_mensuelle" valeur={p?.commission_mensuelle} />
-              <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
-                {p ? "Enregistrer" : "Ajouter"}
-              </button>
-            </form>
-          ))}
-        </div>
-      </div>
+      <ListePlans plans={plans} />
     </section>
   );
 }
@@ -251,14 +177,13 @@ async function Demandes() {
   );
 }
 
-const GRILLE_PALIERS = "grid grid-cols-[8rem_8rem_auto_auto] items-center gap-3";
-
 // Bonus par paliers : réglables à tout moment ; un bonus déjà obtenu ne change pas.
 async function Paliers() {
   await connection();
   const supabase = await createClient();
-  const { data } = await supabase.from("paliers").select("id, clients, bonus").order("clients");
-  const paliers = data ?? [];
+  const { data, error } = await supabase.from("paliers").select("id, clients, bonus").order("clients");
+  if (error) return erreurLecture("Bonus par paliers");
+  const paliers = (data ?? []) as Palier[];
   return (
     <section className="mt-10 rounded-2xl border border-neutral-200 p-5">
       <h2 className="font-semibold">Bonus par paliers</h2>
@@ -267,31 +192,7 @@ async function Paliers() {
         fois dans sa cagnotte. Vous pouvez les augmenter quand l&apos;entreprise grandit : les bonus déjà obtenus ne
         changent pas.
       </p>
-      <div className="mt-4 overflow-x-auto text-sm">
-        <div className={`${GRILLE_PALIERS} pb-2 text-neutral-500`}>
-          <span>Clients validés</span>
-          <span>Bonus</span>
-          <span />
-          <span />
-        </div>
-        {[...paliers, null].map((p) => (
-          <form key={p?.id ?? "nouveau"} action={enregistrerPalier} className={`${GRILLE_PALIERS} border-t border-neutral-200 py-2`}>
-            {p && <input type="hidden" name="id" value={p.id} />}
-            <input name="clients" defaultValue={p?.clients ?? ""} inputMode="numeric" placeholder="Ex. 10" className={CASE} />
-            <Euros name="bonus" valeur={p?.bonus} />
-            <button type="submit" className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
-              {p ? "Enregistrer" : "Ajouter"}
-            </button>
-            {p ? (
-              <button type="submit" name="supprimer" value="1" className="text-neutral-500 hover:underline">
-                Supprimer
-              </button>
-            ) : (
-              <span />
-            )}
-          </form>
-        ))}
-      </div>
+      <ListePaliers paliers={paliers} />
     </section>
   );
 }
