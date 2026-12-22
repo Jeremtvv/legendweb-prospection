@@ -117,7 +117,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/emails">["s
       {brouillons.some((m) => m.texte.includes("[téléphone]")) && (
         <form action={remplirTelephone} className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-neutral-200 p-5">
           <label className="flex flex-col gap-1 text-sm font-medium">
-            Le numéro de Kylian, pour tous les brouillons
+            Le numéro à mettre dans tous les brouillons
             <input name="numero" type="tel" required placeholder="06 12 34 56 78" className={CHAMP} />
           </label>
           <Bouton>Mettre dans les emails</Bouton>
