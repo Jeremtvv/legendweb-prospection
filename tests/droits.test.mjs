@@ -286,3 +286,17 @@ test("contrat terminé : plus d'appels ni de recherches, mais la cagnotte et les
   await refuse(comme(PARTI, "select demander_versement(1)"), /au plus/);
   await refuse(comme(PARTI, "update equipe set fin_contrat = null where email = $1 returning email", [PARTI.email]).then((r) => assert.ok(r.length)));
 });
+
+test("une entreprise de la sélection reste invisible des appelants, même trouvée par leur recherche", async () => {
+  const id = await entreprise();
+  await sql("update prospects set selection_rang = 1 where id = $1", [id]);
+  await recherche(ANNA, [id]);
+  const vue = (qui) => comme(qui, "select id from prospects where id = $1", [id]);
+  assert.equal((await vue(ANNA)).length, 0);
+  assert.equal((await comme(ANNA, "select id from liste_du_jour where id = $1", [id])).length, 0);
+  await refuse(noter(ANNA, id, "interesse"));
+  assert.equal((await vue(ADMIN)).length, 1);
+  // Un responsable peut quand même la confier à quelqu'un.
+  await comme(ADMIN, "update prospects set attribue_a = $2, attribue_le = now() where id = $1", [id, ANNA.email]);
+  assert.equal((await vue(ANNA)).length, 1);
+});

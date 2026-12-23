@@ -38,6 +38,8 @@ import { FormulaireContact } from "./contact";
 import { ExportClient } from "./export";
 import { monProfil } from "@/lib/profil";
 import { ActionsAdminProspect } from "@/app/(app)/liste-partagee/actions-prospect";
+import { BlocDossier } from "@/components/bloc-dossier";
+import type { Dossier } from "@/lib/dossier";
 import { BlocPitch } from "./pitch";
 import { FormulaireSignature } from "./signature";
 import { BlocSite } from "./site";
@@ -148,7 +150,20 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     sources?: { telephone?: Saisie & { url?: string } };
     site?: AnalyseSite;
     pitch?: Pitch;
+    dossier?: Dossier;
   };
+  // Dans la sélection des responsables : la suivante à appeler, pour enchaîner.
+  const { data: suivante } =
+    admin && p.selection_rang
+      ? await supabase
+          .from("prospects")
+          .select("id")
+          .gt("selection_rang", p.selection_rang)
+          .eq("statut", "a_appeler")
+          .order("selection_rang")
+          .limit(1)
+          .maybeSingle()
+      : { data: null };
   const reg = donnees.registre ?? {};
   const saisie = donnees.saisie ?? {};
   // Téléphone trouvé tout seul (sur le site de l'entreprise, puis Google).
@@ -176,6 +191,18 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
 
   return (
     <>
+      {admin && p.selection_rang && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <Link href="/selection" className="underline">
+            Notre sélection, n° {p.selection_rang}
+          </Link>
+          {suivante && (
+            <Link href={`/prospects/${suivante.id}`} className="underline">
+              Suivante à appeler →
+            </Link>
+          )}
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{p.nom}</h1>
@@ -267,9 +294,15 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
         )}
       </section>
 
+      {!bloque && donnees.dossier && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <BlocDossier dossier={donnees.dossier} nom={p.nom} ville={p.ville} />
+        </section>
+      )}
+
       {!bloque && (
         <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
-          <BlocPitch prospectId={p.id} pitch={donnees.pitch} />
+          <BlocPitch prospectId={p.id} pitch={donnees.pitch} prepare={!!donnees.dossier} />
           <details className="mt-6">
             <summary className="cursor-pointer font-medium">Toutes les réponses aux objections</summary>
             <div className="mt-3">

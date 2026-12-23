@@ -6,6 +6,8 @@ import { AnnulerAppel, BoutonAppeler, FormulaireAppel } from "@/app/(app)/prospe
 import { FormulaireRelais } from "@/app/(app)/prospects/[id]/relais";
 import { Objections } from "@/components/objections";
 import { QuiJAppelle } from "@/components/qui-jappelle";
+import { BlocDossier } from "@/components/bloc-dossier";
+import type { Dossier } from "@/lib/dossier";
 import { BlocPitch } from "@/app/(app)/prospects/[id]/pitch";
 import { COLONNES_DU_JOUR, type LigneDuJour, lienModeAppel, lirePasses, motif } from "@/lib/appels";
 import { type AnalyseSite, type Registre, type Saisie, sourceNumero } from "@/lib/fiche";
@@ -146,7 +148,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
       .order("cree_le", { ascending: false })
       .limit(3),
   ]);
-  const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; saisie?: { telephone?: Saisie }; sources?: { telephone?: Saisie }; pitch?: Pitch };
+  const donnees = (p?.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite; saisie?: { telephone?: Saisie }; sources?: { telephone?: Saisie }; pitch?: Pitch; dossier?: Dossier };
   const reg = donnees.registre;
   const apres = lienModeAppel([...passes, ligne.id], ligne.id);
   const restants = count ?? 1;
@@ -194,8 +196,14 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
           <QuiJAppelle domaine={p?.domaine ?? null} registre={reg} site={donnees.site} numero={sourceNumero(ligne.telephone, donnees)} />
         </div>
 
+        {donnees.dossier && (
+          <div className="mt-6">
+            <BlocDossier dossier={donnees.dossier} nom={ligne.nom} ville={ligne.ville} />
+          </div>
+        )}
+
         <div className="mt-6 rounded-lg bg-neutral-50 p-4">
-          <BlocPitch key={ligne.id} prospectId={ligne.id} pitch={donnees.pitch} auto />
+          <BlocPitch key={ligne.id} prospectId={ligne.id} pitch={donnees.pitch} auto prepare={!!donnees.dossier} />
           <details className="mt-5">
             <summary className="cursor-pointer text-sm font-medium">Toutes les réponses aux objections</summary>
             <div className="mt-3">

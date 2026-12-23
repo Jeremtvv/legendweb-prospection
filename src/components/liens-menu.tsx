@@ -22,6 +22,7 @@ const CATEGORIES: Categorie[] = [
     titre: "Appeler",
     liens: [
       { href: "/appels", label: "Appels du jour", aide: "Les nouveaux prospects et les rappels du jour" },
+      { href: "/selection", label: "Notre sélection", aide: "Les entreprises étudiées une par une, à appeler par nous", admin: true },
       { href: "/a-rappeler", label: "À rappeler", aide: "Rappels promis et pas de réponse", badge: "rappels" },
       { href: "/liste-partagee", label: "Liste partagée", aide: "Les entreprises à faire prendre aux appelants", admin: true },
       { href: "/liste-partagee", label: "À prendre", aide: "Des entreprises repérées par les responsables", appelant: true },
