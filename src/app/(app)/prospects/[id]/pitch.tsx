@@ -7,8 +7,9 @@ import { type EtatPitch, preparerPitch } from "./actions";
 
 const ETAT_INITIAL: EtatPitch = { statut: "vide" };
 
+// prepare : pitch écrit avec le dossier d'un responsable, on ne le remplace pas par un pitch automatique.
 // auto : en mode appel, le pitch se prépare tout seul quand il manque.
-export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: string; pitch?: Pitch; auto?: boolean }) {
+export function BlocPitch({ prospectId, pitch, auto = false, prepare = false }: { prospectId: string; pitch?: Pitch; auto?: boolean; prepare?: boolean }) {
   const [etat, action, enCours] = useActionState(
     (precedent: EtatPitch) => preparerPitch(prospectId, precedent),
     ETAT_INITIAL,
@@ -24,8 +25,8 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Pitch</h2>
-        <form action={action}>
+        <h2 className="text-lg font-semibold">{prepare ? "Quoi leur dire" : "Pitch"}</h2>
+        {!(prepare && pitch) && <form action={action}>
           <button
             type="submit"
             disabled={enCours}
@@ -33,7 +34,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
           >
             {enCours ? "Préparation du pitch…" : pitch ? "Refaire le pitch" : "Préparer le pitch"}
           </button>
-        </form>
+        </form>}
       </div>
       {etat.statut === "erreur" && !enCours && <p className="mt-3 text-sm text-red-700">{etat.message}</p>}
       {!pitch ? (
@@ -46,7 +47,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
         <div className={`mt-4 flex flex-col gap-4 text-sm ${enCours ? "opacity-50" : ""}`}>
           <Partie titre="Accroche">{pitch.accroche}</Partie>
           {pitch.constats.length > 0 && (
-            <Partie titre="Constats">
+            <Partie titre={prepare ? "Ce que tu as vu sur leur site" : "Constats"}>
               <ul className="flex flex-col gap-1.5">
                 {pitch.constats.map((c, i) => (
                   <li key={i}>
@@ -58,7 +59,7 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
             </Partie>
           )}
           <Partie titre="Question d'ouverture">{pitch.question}</Partie>
-          <Partie titre="Objectif : l'audit gratuit">{pitch.objectif}</Partie>
+          <Partie titre={prepare ? "Ce que tu proposes" : "Objectif : l'audit gratuit"}>{pitch.objectif}</Partie>
           {pitch.objections.length > 0 && (
             <Partie titre="Objections">
               <dl className="flex flex-col gap-2">
@@ -73,8 +74,9 @@ export function BlocPitch({ prospectId, pitch, auto = false }: { prospectId: str
           )}
           <Partie titre="Message de répondeur">{pitch.repondeur}</Partie>
           <p className="text-xs text-neutral-500">
-            Préparé le {dateCourte(pitch.date)}, à partir de {pitch.faits} faits de la fiche.
-            À relire : seuls les constats avec une source sont gardés.
+            {prepare
+              ? `Écrit le ${dateCourte(pitch.date)} après lecture de leur site.`
+              : `Préparé le ${dateCourte(pitch.date)}, à partir de ${pitch.faits} faits de la fiche. À relire : seuls les constats avec une source sont gardés.`}
           </p>
         </div>
       )}
