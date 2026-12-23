@@ -40,6 +40,7 @@ import { monProfil } from "@/lib/profil";
 import { ActionsAdminProspect } from "@/app/(app)/liste-partagee/actions-prospect";
 import { BlocDossier } from "@/components/bloc-dossier";
 import type { Dossier } from "@/lib/dossier";
+import { type EmailApres, EmailApresAppel } from "@/components/email-apres-appel";
 import { BlocPitch } from "./pitch";
 import { FormulaireSignature } from "./signature";
 import { BlocSite } from "./site";
@@ -151,6 +152,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     site?: AnalyseSite;
     pitch?: Pitch;
     dossier?: Dossier;
+    email_apres?: EmailApres;
   };
   // Dans la sélection des responsables : la suivante à appeler, pour enchaîner.
   const { data: suivante } =
@@ -323,6 +325,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
               <AnnulerAppel prospectId={p.id} />
             </p>
           )}
+        </section>
+      )}
+
+      {admin && !bloque && donnees.email_apres && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <EmailApresAppel email={donnees.email_apres} />
         </section>
       )}
 
