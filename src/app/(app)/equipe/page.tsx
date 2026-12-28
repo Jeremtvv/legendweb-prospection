@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Avis } from "@/components/avis";
 import { Icone } from "@/components/icones";
 import { OngletsEquipe } from "@/components/onglets-equipe";
 import { Squelette } from "@/components/squelette";
 import { DISPONIBILITES, SITUATIONS } from "@/lib/candidatures-libelles";
+import { emailBranche } from "@/lib/email";
 import { jourDeParis, jourParle, lundiDeParis } from "@/lib/heure";
+import { messageConnexion } from "@/lib/message-connexion";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 import { TeteEquipe } from "./formulaire";
-import { Membres, type Membre } from "./membre";
+import { type Membre, Personnes, type Responsable } from "./membre";
 
 export default function EquipePage() {
   return (
@@ -30,17 +34,26 @@ const VISIBLES = 4;
 async function Contenu() {
   await connection();
   const supabase = await createClient();
-  const [{ data, error }, { data: nouvelles, count }] = await Promise.all([
+  const [{ data, error }, { data: comptes }, { data: contrats }, { data: nouvelles, count }, h, moi] = await Promise.all([
     supabase.from("equipe").select("email, nom, role, zone, fin_contrat, actif, cree_le").order("actif", { ascending: false }).order("nom"),
+    // À part : tant que la base n'a pas cette colonne (migration du 28/12), la page marche, sans « Jamais connecté ».
+    supabase.from("equipe").select("email").is("compte_id", null),
+    supabase.from("contrats").select("appelant_email"),
     supabase
       .from("candidatures")
       .select("id, prenom, nom, ville, situation, disponibilite, motivation, cree_le", { count: "exact" })
       .eq("statut", "nouvelle")
       .order("cree_le")
       .limit(VISIBLES),
+    headers(),
+    monProfil(),
   ]);
   if (error) return <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">Lecture impossible : {error.message}</p>;
   const equipe = data ?? [];
+  const jamais = new Set((comptes ?? []).map((m) => m.email));
+  // Un appelant devenu responsable garde sa cagnotte : elle doit rester facile à ouvrir.
+  const avecClients = new Set((contrats ?? []).map((c) => c.appelant_email.toLowerCase()));
+  const origine = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const lundi = lundiDeParis();
   const appelants: Membre[] = await Promise.all(
     equipe
@@ -51,10 +64,26 @@ async function Contenu() {
           .select("id", { count: "exact", head: true })
           .ilike("auteur_email", m.email)
           .gte("cree_le", lundi);
-        return { email: m.email, nom: m.nom, zone: m.zone, fin: m.fin_contrat, actif: m.actif, ...etatDe(m, appels ?? 0) };
+        const nom = m.nom || m.email;
+        return {
+          email: m.email,
+          nom,
+          zone: m.zone,
+          fin: m.fin_contrat,
+          actif: m.actif,
+          connexion: messageConnexion(nom, m.email, origine),
+          ...etatDe(m, appels ?? 0, jamais.has(m.email)),
+        };
       }),
   );
-  const responsables = equipe.filter((m) => m.role === "admin");
+  const responsables: Responsable[] = equipe
+    .filter((m) => m.role === "admin")
+    .map((m) => ({
+      email: m.email,
+      nom: m.nom || m.email,
+      cagnotte: !avecClients.has(m.email) ? null : m.email === moi?.email ? "/gains" : `/equipe/${encodeURIComponent(m.email)}`,
+      ...(!m.actif ? COUPE : jamais.has(m.email) ? JAMAIS : { etat: "Actif", ton: "" as const }),
+    }));
   const actifs = appelants.filter((m) => m.actif).length;
   const n = count ?? 0;
   return (
@@ -62,26 +91,7 @@ async function Contenu() {
       <TeteEquipe titre={actifs === 0 ? "Personne dans l'équipe pour l'instant" : `${actifs} appelant${actifs > 1 ? "s" : ""} dans l'équipe`} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-          <Membres membres={appelants} />
-          <p className="px-1 text-[15px] leading-normal text-doux">
-            Après sa fin de contrat, un appelant ne peut plus appeler ni chercher, mais il garde sa cagnotte pour être payé.
-            « Couper l&apos;accès » lui retire tout, cagnotte comprise.
-          </p>
-          <section className="carte">
-            <h2 className="mb-2">Responsables</h2>
-            <p className="mb-2 text-base text-doux">Ils voient tout. Un appelant ne voit que ses recherches, ses entreprises et ses appels.</p>
-            <ul>
-              {responsables.map((r) => (
-                <li key={r.email} className="rangee">
-                  <Initiale nom={r.nom} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-lg font-semibold">{r.nom}</span>
-                    <span className="truncate text-[15px] text-doux">{r.email}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Personnes appelants={appelants} responsables={responsables} emailBranche={emailBranche()} />
         </div>
 
         <section className="carte flex min-w-0 flex-[1_1_340px] flex-col gap-3">
@@ -121,21 +131,21 @@ async function Contenu() {
   );
 }
 
-function Initiale({ nom }: { nom: string }) {
-  return (
-    <span aria-hidden className="flex size-[52px] shrink-0 items-center justify-center rounded-[18px] bg-actif text-xl font-semibold text-vert uppercase">
-      {nom[0]}
-    </span>
-  );
-}
+const COUPE = { etat: "Accès coupé", ton: "rouge" } as const;
+const JAMAIS = { etat: "Jamais connecté", ton: "ambre" } as const;
 
-// Ce que dit la pastille : l'accès coupé, puis la fin de contrat qui approche, puis l'activité.
-function etatDe(m: { actif: boolean; fin_contrat: string | null; cree_le: string }, appels: number): Pick<Membre, "etat" | "ton"> {
-  if (!m.actif) return { etat: "Accès coupé", ton: "rouge" };
-  if (m.fin_contrat) {
-    const jours = Math.round((Date.parse(m.fin_contrat) - Date.parse(jourDeParis())) / 86_400_000);
-    if (jours < 0) return { etat: "Contrat terminé", ton: "rouge" };
-    if (jours <= 14) return { etat: jours === 0 ? "Contrat fini aujourd'hui" : `Contrat fini dans ${jours} jour${jours > 1 ? "s" : ""}`, ton: "ambre" };
+// Ce que dit la pastille : l'accès coupé, le contrat terminé, le compte jamais ouvert, la fin de contrat qui approche, puis l'activité.
+function etatDe(
+  m: { actif: boolean; fin_contrat: string | null; cree_le: string },
+  appels: number,
+  jamais: boolean,
+): Pick<Membre, "etat" | "ton"> {
+  if (!m.actif) return COUPE;
+  const jours = m.fin_contrat ? Math.round((Date.parse(m.fin_contrat) - Date.parse(jourDeParis())) / 86_400_000) : null;
+  if (jours !== null && jours < 0) return { etat: "Contrat terminé", ton: "rouge" };
+  if (jamais) return JAMAIS;
+  if (jours !== null && jours <= 14) {
+    return { etat: jours === 0 ? "Contrat fini aujourd'hui" : `Contrat fini dans ${jours} jour${jours > 1 ? "s" : ""}`, ton: "ambre" };
   }
   if (!appels && Date.now() - Date.parse(m.cree_le) < 7 * 86_400_000) return { etat: `Arrivée ${jourParle(m.cree_le)}`, ton: "" };
   return { etat: `${appels} appel${appels > 1 ? "s" : ""} cette semaine`, ton: "" };

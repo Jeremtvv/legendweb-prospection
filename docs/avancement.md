@@ -309,3 +309,13 @@ Testé par Claude : base Supabase locale avec des données inventées, sur ordin
 Reste vrai : en interrogeant Supabase directement avec la clé publique, on peut encore deviner si une adresse a un compte. C'est le fonctionnement de Supabase ; les limites de l'étape 5 le freinent, et cela ne donne aucun accès.
 
 Testé par Claude : les migrations et les droits sur une base Postgres en mémoire, le parcours de connexion dans un navigateur avec un faux service de connexion, le robot contre un serveur piégé. **Pas testé avec le vrai Supabase** : après la mise en ligne, essayer une connexion habituelle et une première connexion.
+
+## Équipe : gérer les appelants (28/12/2026, demande de Kylian)
+
+- Pour chaque appelant : corriger son nom, le passer responsable (en retapant son email), lui donner son message de connexion (première fois ou mot de passe oublié). Recherche par nom ou email, filtre par rôle.
+- État du compte : « Jamais connecté », contrat terminé, accès coupé, sinon son activité. « Jamais connecté » s'affiche seulement une fois la migration `20261228200000_acces_confirme_et_opposition.sql` appliquée. Pas de nouvelle migration.
+- Le message de connexion part par email si Brevo est branché (`BREVO_API_KEY`, `EMAIL_EXPEDITEUR`) ; sinon le bouton le copie.
+- Les responsables ne se gèrent pas sur le site : couper leur accès ou les repasser appelants se fait dans Supabase, table `equipe` (colonnes `actif` et `role`). Penser aussi à `EMAILS_AUTORISES` dans Vercel, qui décide qui reçoit les alertes par email.
+- Un appelant devenu responsable garde ses clients, sa cagnotte et ses messages.
+
+Testé par Claude : dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées, y compris sans la dernière migration. L'envoi réel de l'email n'a pas été testé.

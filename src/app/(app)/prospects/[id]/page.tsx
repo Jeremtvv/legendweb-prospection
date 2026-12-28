@@ -114,7 +114,8 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       : Promise.resolve({ data: null }),
   ]);
   // La commission va à l'appelant qui a transmis, sinon au dernier qui a appelé l'entreprise.
-  const appelants = (membres ?? []).filter((m) => m.role === "appelant");
+  // S'il est devenu responsable depuis, il garde la commission de ce qu'il a transmis.
+  const appelants = (membres ?? []).filter((m) => m.role === "appelant" || m.email === r?.appelant_email.toLowerCase());
   const propose =
     [r?.appelant_email, ...(appels ?? []).map((a) => a.auteur_email)]
       .map((e) => e?.toLowerCase())
@@ -330,7 +331,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           {contrat ? (
             <p className="mt-2 text-sm text-neutral-600">
               Plan {contrat.plan_nom}, signé le {dateFr(contrat.signe_le)}. Commission pour{" "}
-              {appelants.find((m) => m.email === contrat.appelant_email.toLowerCase())?.nom ?? contrat.appelant_email}.
+              {(membres ?? []).find((m) => m.email === contrat.appelant_email.toLowerCase())?.nom ?? contrat.appelant_email}.
             </p>
           ) : (
             <>

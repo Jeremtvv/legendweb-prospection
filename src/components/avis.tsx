@@ -69,6 +69,7 @@ export function Confirmation({
   titre,
   oui,
   danger,
+  bloque,
   children,
   surOui,
   surNon,
@@ -76,6 +77,7 @@ export function Confirmation({
   titre: string;
   oui: string;
   danger?: boolean;
+  bloque?: boolean; // « oui » reste éteint tant que la confirmation n'est pas complète
   children?: ReactNode;
   surOui: () => void;
   surNon: () => void;
@@ -105,6 +107,7 @@ export function Confirmation({
         <button
           type="button"
           onClick={surOui}
+          disabled={bloque}
           className={`bouton ${danger ? "bg-danger! hover:bg-[#ffc4b9]!" : ""}`}
         >
           {oui}

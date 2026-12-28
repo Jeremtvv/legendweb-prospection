@@ -62,7 +62,8 @@ async function Contenu() {
     const siens = messages.filter((m) => !m.prospect_id && m.appelant_email.toLowerCase() === email.toLowerCase());
     return { dernier: siens[0], nonLus: siens.filter((m) => !m.lu_le && m.de_admin !== admin).length };
   };
-  const appelants = (equipe ?? []).filter((m) => m.role === "appelant");
+  // Un appelant devenu responsable garde sa conversation.
+  const appelants = (equipe ?? []).filter((m) => m.role === "appelant" || general(m.email).dernier);
 
   return (
     <>

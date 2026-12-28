@@ -1,22 +1,26 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChampMotDePasse } from "@/components/champ-mot-de-passe";
 import { Icone } from "@/components/icones";
 import { type EtatConnexion, envoyerLien, seConnecter } from "./actions";
 
 const ETAT_INITIAL: EtatConnexion = { statut: "vide" };
+// Le message de connexion donné par la page Équipe ouvre directement « Reçois un lien par email ».
+const sansSuivi = () => () => {};
 const VALIDER = "bouton min-h-[68px]! rounded-[20px]! text-xl!";
 const AUTRE = "bouton-2 min-h-[60px]! text-[17px]!";
 
 // À gauche l'accueil et la ligne qui avance quand on remplit, à droite le formulaire.
 export function Connexion({ message, bas }: { message: ReactNode; bas: ReactNode }) {
-  const [mode, setMode] = useState<"mot_de_passe" | "lien">("mot_de_passe");
+  const premiere = useSyncExternalStore(sansSuivi, () => location.hash === "#premiere-fois", () => false);
+  const [choix, setMode] = useState<"mot_de_passe" | "lien" | null>(null);
+  const mode = choix ?? (premiere ? "lien" : "mot_de_passe");
   const [bouge, setBouge] = useState(false);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState(false);
   const [parti, setParti] = useState(false);
-  const versMode = (m: typeof mode) => () => {
+  const versMode = (m: "mot_de_passe" | "lien") => () => {
     setBouge(true);
     setParti(false);
     setCode(false);

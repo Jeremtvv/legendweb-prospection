@@ -3,10 +3,20 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BoutonConfirme, Confirmation, useEnvoi } from "@/components/avis";
+import { BoutonCopier } from "@/components/bouton-copier";
 import { Icone } from "@/components/icones";
 import { dateFr, eur } from "@/lib/commissions";
-import { lireMontant } from "@/lib/montants";
-import { ajouterVersement, changerAcces, changerFinContrat, changerZone, resilierContrat } from "./actions";
+import { lireMontant, type Retour } from "@/lib/montants";
+import {
+  ajouterVersement,
+  changerAcces,
+  changerFinContrat,
+  changerNom,
+  changerZone,
+  envoyerConnexion,
+  passerResponsable,
+  resilierContrat,
+} from "./actions";
 
 export type Membre = {
   email: string;
@@ -16,10 +26,99 @@ export type Membre = {
   actif: boolean;
   etat: string;
   ton: "" | "ambre" | "rouge";
+  connexion: string; // le message qui explique comment entrer sur le site
 };
 
-// L'équipe : une ligne par appelant, qui s'ouvre sur ses réglages.
-export function Membres({ membres }: { membres: Membre[] }) {
+export type Responsable = Pick<Membre, "email" | "nom" | "etat" | "ton"> & { cagnotte: string | null };
+
+const simple = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Toute l'équipe, avec la recherche et le filtre au-dessus.
+export function Personnes({ appelants, responsables, emailBranche }: { appelants: Membre[]; responsables: Responsable[]; emailBranche: boolean }) {
+  const [mot, setMot] = useState("");
+  const [role, setRole] = useState("");
+  const garde = (m: Pick<Membre, "nom" | "email">) => simple(`${m.nom} ${m.email}`).includes(simple(mot.trim()));
+  const a = role === "admin" ? [] : appelants.filter(garde);
+  const r = role === "appelant" ? [] : responsables.filter(garde);
+  const filtre = !!mot.trim() || !!role;
+  return (
+    <>
+      <div className="flex flex-wrap gap-3">
+        <input
+          type="search"
+          value={mot}
+          onChange={(e) => setMot(e.target.value)}
+          aria-label="Chercher une personne"
+          placeholder="Chercher un nom ou un email"
+          className="champ min-w-0 flex-[1_1_240px]"
+        />
+        <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Filtrer par rôle" className="champ w-auto! flex-[0_1_220px]">
+          <option value="">Tous les rôles</option>
+          <option value="appelant">Appelants</option>
+          <option value="admin">Responsables</option>
+        </select>
+      </div>
+      {filtre && !a.length && !r.length && (
+        <div role="status" className="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-base text-doux">
+          Personne ne correspond.
+          <button
+            type="button"
+            onClick={() => {
+              setMot("");
+              setRole("");
+            }}
+            className="bouton-lien"
+          >
+            Voir toute l&apos;équipe
+          </button>
+        </div>
+      )}
+      {(a.length > 0 || !filtre) && (
+        <>
+          <Membres membres={a} emailBranche={emailBranche} />
+          <p className="px-1 text-[15px] leading-normal text-doux">
+            Après sa fin de contrat, un appelant ne peut plus appeler ni chercher, mais il garde sa cagnotte pour être payé.
+            « Couper l&apos;accès » lui retire tout, cagnotte comprise.
+          </p>
+        </>
+      )}
+      {r.length > 0 && (
+        <section className="carte">
+          <h2 className="mb-2">Responsables</h2>
+          <p className="mb-2 text-base text-doux">Ils voient tout. Un appelant ne voit que ses recherches, ses entreprises et ses appels.</p>
+          <ul>
+            {r.map((m) => (
+              <li key={m.email} className="rangee flex-wrap">
+                <Initiale nom={m.nom} />
+                <span className="flex min-w-0 flex-[1_1_150px] flex-col">
+                  <span className="text-lg font-semibold">{m.nom}</span>
+                  <span className="truncate text-[15px] text-doux">{m.email}</span>
+                </span>
+                {m.cagnotte && (
+                  <Link href={m.cagnotte} className="bouton-lien">
+                    {m.cagnotte === "/gains" ? "Ma cagnotte" : "Voir sa cagnotte"}
+                  </Link>
+                )}
+                <span className={`pastille ${m.ton ? `pastille-${m.ton}` : ""}`}>{m.etat}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function Initiale({ nom }: { nom: string }) {
+  return (
+    <span aria-hidden className="flex size-[52px] shrink-0 items-center justify-center rounded-[18px] bg-actif text-xl font-semibold text-vert uppercase">
+      {nom[0]}
+    </span>
+  );
+}
+
+// Les appelants : une ligne chacun, qui s'ouvre sur ses réglages.
+function Membres({ membres, emailBranche }: { membres: Membre[]; emailBranche: boolean }) {
   const [ouvert, setOuvert] = useState<string | null>(null);
   if (!membres.length) {
     return <p className="rounded-[28px] border-[1.5px] border-dashed border-bord p-7 text-base text-doux">Ajoute une première personne, ou accepte une candidature.</p>;
@@ -36,9 +135,7 @@ export function Membres({ membres }: { membres: Membre[] }) {
               onClick={() => setOuvert(o ? null : m.email)}
               className="flex min-h-[92px] w-full cursor-pointer flex-wrap items-center gap-x-5 gap-y-3 px-6 py-[18px] text-left transition-colors hover:bg-actif/50"
             >
-              <span aria-hidden className="flex size-[52px] shrink-0 items-center justify-center rounded-[18px] bg-actif text-xl font-semibold text-vert uppercase">
-                {m.nom[0]}
-              </span>
+              <Initiale nom={m.nom} />
               <span className="flex min-w-0 flex-[1_1_150px] flex-col gap-0.5">
                 <span className="text-[19px] font-semibold">{m.nom}</span>
                 <span className="text-base text-doux">{m.zone || "Toute la France"}</span>
@@ -52,13 +149,36 @@ export function Membres({ membres }: { membres: Membre[] }) {
               <div>
                 <div className="flex flex-col gap-4 px-6 pt-1 pb-6">
                   <div className="flex flex-wrap items-end gap-3">
-                    <ZoneMembre key={`z${m.zone}`} email={m.email} zone={m.zone} />
+                    <TexteMembre key={`n${m.nom}`} libelle="Nom" valeur={m.nom} enregistrer={(v) => changerNom(m.email, v)} />
+                    <TexteMembre
+                      key={`z${m.zone}`}
+                      libelle="Zone"
+                      valeur={m.zone ?? ""}
+                      vide="Toute la France"
+                      enregistrer={(v) => changerZone(m.email, v)}
+                    />
                     <FinContratMembre key={`f${m.fin}`} email={m.email} nom={m.nom} fin={m.fin} />
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href={`/equipe/${encodeURIComponent(m.email)}`} className="bouton-2 min-h-[52px]!">
                       Voir ses appels et sa cagnotte
                     </Link>
+                    {m.actif &&
+                      (emailBranche ? (
+                        <BoutonConfirme
+                          action={() => envoyerConnexion(m.email)}
+                          libelle="Envoyer son lien de connexion"
+                          titre={`Envoyer un email à ${m.nom} ?`}
+                          oui="Oui, l'envoyer"
+                          className="bouton-2 min-h-[52px]!"
+                        >
+                          <p>Il explique comment choisir son mot de passe : pour une première connexion, ou un mot de passe oublié.</p>
+                          <p className="break-all text-clair">{m.email}</p>
+                        </BoutonConfirme>
+                      ) : (
+                        <BoutonCopier texte={m.connexion} libelle="Copier son message de connexion" />
+                      ))}
+                    {m.actif && <RoleMembre email={m.email} nom={m.nom} />}
                     <AccesMembre email={m.email} nom={m.nom} actif={m.actif} />
                     <span className="text-[15px] break-all text-doux">{m.email}</span>
                   </div>
@@ -74,21 +194,32 @@ export function Membres({ membres }: { membres: Membre[] }) {
 
 const ETIQUETTE = "flex min-w-0 flex-1 flex-col gap-2 text-[15px] text-doux";
 
-function ZoneMembre({ email, zone }: { email: string; zone: string | null }) {
-  const [valeur, setValeur] = useState(zone ?? "");
+// Un réglage en texte (nom, zone) : le bouton « Garder » n'apparaît que si on l'a changé.
+function TexteMembre({
+  libelle,
+  valeur: depart,
+  vide,
+  enregistrer,
+}: {
+  libelle: string;
+  valeur: string;
+  vide?: string;
+  enregistrer: (valeur: string) => Promise<Retour>;
+}) {
+  const [valeur, setValeur] = useState(depart);
   const { enCours, envoyer } = useEnvoi();
-  const change = valeur.trim() !== (zone ?? "");
+  const change = valeur.trim() !== depart;
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (change) envoyer(() => changerZone(email, valeur));
+        if (change) envoyer(() => enregistrer(valeur));
       }}
       className="flex flex-[1_1_240px] items-end gap-2"
     >
       <label className={ETIQUETTE}>
-        Zone
-        <input value={valeur} onChange={(e) => setValeur(e.target.value)} placeholder="Toute la France" className="champ w-full" />
+        {libelle}
+        <input value={valeur} onChange={(e) => setValeur(e.target.value)} placeholder={vide} className="champ w-full" />
       </label>
       {change && (
         <button type="submit" disabled={enCours} className="bouton entre">
@@ -137,6 +268,49 @@ function FinContratMembre({ email, nom, fin }: { email: string; nom: string; fin
         </Confirmation>
       )}
     </form>
+  );
+}
+
+// Un responsable voit et modifie tout : il faut retaper son email, comme à l'ajout.
+function RoleMembre({ email, nom }: { email: string; nom: string }) {
+  const [demande, setDemande] = useState(false);
+  const [retape, setRetape] = useState("");
+  const { enCours, envoyer } = useEnvoi();
+  const fermer = () => {
+    setDemande(false);
+    setRetape("");
+  };
+  return (
+    <>
+      <button type="button" disabled={enCours} onClick={() => setDemande(true)} className="bouton-2 min-h-[52px]!">
+        {enCours ? "Un instant…" : "Passer responsable"}
+      </button>
+      {demande && (
+        <Confirmation
+          titre={`Passer ${nom} responsable ?`}
+          oui="Oui, passer responsable"
+          danger
+          bloque={retape.trim().toLowerCase() !== email}
+          surNon={fermer}
+          surOui={() => {
+            fermer();
+            envoyer(() => passerResponsable(email, retape));
+          }}
+        >
+          <p className="font-medium text-clair">
+            Cette personne verra et modifiera tout : l&apos;équipe, les clients, l&apos;argent et les emails.
+          </p>
+          <p>Ses clients signés, sa cagnotte et ses messages sont gardés. Sa fin de contrat, s&apos;il y en a une, est effacée.</p>
+          <p>Pour revenir en arrière, il faudra passer par Supabase.</p>
+          <label className="mt-2 flex flex-col gap-2 text-clair">
+            <span>
+              Pour confirmer, retape son email : <span className="break-all">{email}</span>
+            </span>
+            <input value={retape} onChange={(e) => setRetape(e.target.value)} autoComplete="off" className="champ" />
+          </label>
+        </Confirmation>
+      )}
+    </>
   );
 }
 

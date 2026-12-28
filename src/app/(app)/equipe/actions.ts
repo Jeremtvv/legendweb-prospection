@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { envoyerEmail } from "@/lib/email";
 import { jourDeParis } from "@/lib/heure";
+import { messageConnexion } from "@/lib/message-connexion";
 import { lireMontant, verifierPalier, verifierPlan, type Retour, type SaisiePlan } from "@/lib/montants";
 import { createClient } from "@/lib/supabase/server";
 
@@ -40,10 +43,11 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   return { statut: "ok", email, admin: role === "admin" };
 }
 
-// Change un membre de l'équipe. Sans ligne rendue, la base n'a rien changé : on le dit.
+// Change un appelant. Sans ligne rendue, la base n'a rien changé : on le dit.
+// Les responsables ne se gèrent pas ici mais dans Supabase : personne ne peut donc se couper l'accès par erreur.
 async function modifierMembre(email: string, valeurs: Record<string, unknown>, message: string): Promise<Retour> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).select("email");
+  const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).eq("role", "appelant").select("email");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
   revalidatePath("/argent");
@@ -52,6 +56,48 @@ async function modifierMembre(email: string, valeurs: Record<string, unknown>, m
 
 export async function changerZone(email: string, zone: string): Promise<Retour> {
   return modifierMembre(email, { zone: String(zone).trim() || null }, "Zone bien enregistrée.");
+}
+
+export async function changerNom(email: string, nom: string): Promise<Retour> {
+  const propre = String(nom).trim().slice(0, 80);
+  if (!propre) return { ok: false, message: "Écris son nom." };
+  return modifierMembre(email, { nom: propre }, "Nom bien enregistré.");
+}
+
+// Un appelant devient responsable. Ses clients, sa cagnotte et ses messages sont rangés à son adresse : ils ne bougent pas.
+// Sa fin de contrat est effacée : une date oubliée arrêterait ses commissions alors qu'il travaille encore avec nous.
+export async function passerResponsable(email: string, confirmation: string): Promise<Retour> {
+  if (String(confirmation).trim().toLowerCase() !== String(email)) {
+    return { ok: false, message: "Pour confirmer, retape exactement son email." };
+  }
+  const supabase = await createClient();
+  const { data: m, error } = await supabase.from("equipe").select("nom, actif, fin_contrat").eq("email", String(email)).maybeSingle();
+  if (error || !m) return RATE;
+  if (!m.actif) return { ok: false, message: "Son accès est coupé : rends-le-lui d'abord." };
+  if (m.fin_contrat && m.fin_contrat < jourDeParis()) {
+    return { ok: false, message: "Son contrat est terminé : change d'abord sa fin de contrat." };
+  }
+  return modifierMembre(email, { role: "admin", fin_contrat: null }, `${m.nom || email} est maintenant responsable.`);
+}
+
+// L'email qui explique comment entrer sur le site, pour une première connexion ou un mot de passe oublié.
+export async function envoyerConnexion(email: string): Promise<Retour> {
+  const supabase = await createClient();
+  const { data: m } = await supabase
+    .from("equipe")
+    .select("email, nom")
+    .eq("email", String(email))
+    .eq("role", "appelant")
+    .eq("actif", true)
+    .maybeSingle();
+  if (!m) return RATE;
+  const h = await headers();
+  const origine = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const nom = m.nom || m.email;
+  const parti = await envoyerEmail({ a: m.email, nom, sujet: "Ton accès à Legend Web", texte: messageConnexion(nom, m.email, origine) });
+  return parti
+    ? { ok: true, message: `Email envoyé à ${nom}.` }
+    : { ok: false, message: "L'email n'a pas pu partir. Réessaie dans un instant." };
 }
 
 export async function changerFinContrat(email: string, fin: string): Promise<Retour> {
