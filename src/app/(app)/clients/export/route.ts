@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     return new Response(`Lecture impossible : ${(e as Error).message}`, { status: 500 });
   }
+  await supabase.rpc("noter_export"); // journal de la page Équipe → Connexions
   const origine = request.nextUrl.origin;
   const csv = csvExport(
     exports.map(({ prospect, origine: o }) => champsExport(prospect, o, `${origine}/prospects/${prospect.id}`)),

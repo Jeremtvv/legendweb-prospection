@@ -270,3 +270,14 @@ Attend le lancement : DataForSEO, serveur pour le programme de recherche, nom de
 - Accueil public : plus de promesse de coordonnées. Liste d'appels vide : « Prendre des entreprises » ou « Lancer une recherche ».
 
 Testé par Claude : base Supabase locale avec des données inventées, deux responsables qui confirment en même temps.
+
+## Équipe → Connexions (28/12/2026, demande de Kylian)
+
+- Nouvel onglet réservé aux responsables : une ligne par personne (en ligne ou dernière connexion, temps du jour, temps de la semaine), qui s'ouvre sur ses connexions des sept derniers jours et ses 30 dernières actions importantes.
+- Migration `20261228170000_connexions_et_journal.sql`, **à appliquer avant la mise en ligne du code**, après `20261228140000_virement_une_seule_fois.sql`.
+- Temps : le site donne signe chaque minute (`src/components/presence.tsx`), sauf si l'onglet est caché ou si personne n'a touché la page depuis dix minutes. Dix minutes sans signe ferment la connexion. Un appel passé sans toucher à l'outil compte donc dix minutes au plus.
+- Actions notées par la base elle-même (déclencheurs) : recherche lancée, prospect transmis, contrat signé ou résilié, virement confirmé, versement demandé, IBAN changé, personne ajoutée, accès coupé ou rendu, rôle, fin de contrat, plans et bonus, email envoyé, fichier clients téléchargé.
+- Personne ne peut écrire ni effacer ces lignes depuis le site. Elles s'effacent au bout de six mois.
+- La page Confidentialité mentionne ce suivi. **Prévenir l'équipe avant la mise en ligne** : la page affirme que c'est fait.
+
+Testé par Claude : base Supabase locale avec des données inventées, sur ordinateur, tablette et téléphone.

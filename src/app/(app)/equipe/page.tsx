@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Avis } from "@/components/avis";
 import { Icone } from "@/components/icones";
+import { OngletsEquipe } from "@/components/onglets-equipe";
 import { Squelette } from "@/components/squelette";
 import { DISPONIBILITES, SITUATIONS } from "@/lib/candidatures-libelles";
 import { jourDeParis, jourParle, lundiDeParis } from "@/lib/heure";
@@ -14,6 +15,7 @@ export default function EquipePage() {
   return (
     <div className="flex flex-1 flex-col">
       <main className="page">
+        <OngletsEquipe ici="/equipe" />
         <Suspense fallback={<Squelette className="" />}>
           <Contenu />
         </Suspense>

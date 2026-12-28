@@ -11,7 +11,7 @@ const CONTACT = (
 
 export default function Confidentialite() {
   return (
-    <PageTexte titre="Confidentialité" maj="21 décembre 2026">
+    <PageTexte titre="Confidentialité" maj="28 décembre 2026">
       <Partie titre="Qui est responsable">
         <p>
           Kylian Guillermier, entrepreneur individuel exerçant sous le nom commercial Legend Web, SIREN 108 858 622, 80
@@ -30,6 +30,12 @@ export default function Confidentialite() {
           Nous gardons ton compte (nom, email, zone), tes recherches, tes appels notés, tes messages, et tes
           coordonnées de facturation pour te payer. Cela sert à faire fonctionner l&apos;outil et à respecter le contrat
           qui nous lie. Les factures sont gardées dix ans, comme la loi le demande.
+        </p>
+        <p>
+          Nous enregistrons aussi tes heures de connexion à l&apos;outil et tes actions importantes : recherche lancée,
+          prospect transmis, versement demandé, IBAN changé, fichier de clients téléchargé et, pour les responsables,
+          contrats, virements, emails envoyés, accès et tarifs. Cela sert à suivre l&apos;activité et à protéger les
+          données. Seuls les responsables voient ces informations, effacées au bout de six mois.
         </p>
       </Partie>
       <Partie titre="Votre entreprise a été appelée">
