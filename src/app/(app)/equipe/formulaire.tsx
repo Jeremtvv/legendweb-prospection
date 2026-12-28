@@ -1,12 +1,37 @@
 "use client";
 
 import { useActionState, useState, type FormEvent } from "react";
+import { Icone } from "@/components/icones";
 import { ajouterMembre, type EtatAjout } from "./actions";
 
-const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm";
+const CHAMP = "champ w-full border-encre! bg-[#e1f4cd]! text-encre!";
+const ETIQUETTE = "flex min-w-0 flex-[1_1_200px] flex-col gap-2 text-base font-semibold";
 const memeEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-export function FormulaireAjout() {
+// Le titre de la page et son bouton : le formulaire glisse dessous.
+export function TeteEquipe({ titre }: { titre: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <h1>{titre}</h1>
+        <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="bouton min-h-14!">
+          <Icone nom={ouvert ? "croix" : "plus"} taille={20} />
+          {ouvert ? "Fermer" : "Ajouter quelqu'un"}
+        </button>
+      </div>
+      <div className="tiroir" data-ouvert={ouvert} inert={!ouvert}>
+        <div>
+          <div className="pt-6">
+            <FormulaireAjout />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FormulaireAjout() {
   const [etat, action, enCours] = useActionState<EtatAjout, FormData>(ajouterMembre, { statut: "vide" });
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"appelant" | "admin">("appelant");
@@ -37,13 +62,13 @@ export function FormulaireAjout() {
     <form
       action={action}
       onSubmit={avantEnvoi}
-      className="mt-4 grid gap-3 sm:grid-cols-2 sm:items-end xl:grid-cols-3"
+      className="flex flex-wrap items-end gap-3 rounded-[28px] bg-vert px-7 py-6 text-encre"
     >
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={ETIQUETTE}>
         Prénom
         <input name="nom" required className={CHAMP} placeholder="Paul" />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={ETIQUETTE}>
         Email
         <input
           name="email"
@@ -59,21 +84,21 @@ export function FormulaireAjout() {
           placeholder="paul@exemple.fr"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Zone attribuée
+      <label className={ETIQUETTE}>
+        Zone
         <input name="zone" className={CHAMP} placeholder="Bordeaux" />
       </label>
       {role === "appelant" && (
-        <label className="flex flex-col gap-1 text-sm">
+        <label className={ETIQUETTE}>
           Fin de contrat
-          <input name="fin_contrat" type="date" className={CHAMP} />
+          <input name="fin_contrat" type="date" className={CHAMP} style={{ colorScheme: "light" }} />
         </label>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className={ETIQUETTE}>
         Rôle
         <select
           name="role"
-          className={`${CHAMP} ${role === "admin" ? "border-red-500 text-red-400" : ""}`}
+          className={`${CHAMP} `}
           value={role}
           onChange={(e) => {
             setRole(e.target.value === "admin" ? "admin" : "appelant");
@@ -89,23 +114,23 @@ export function FormulaireAjout() {
         <button
           type="submit"
           disabled={enCours}
-          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+          className="bouton bg-encre! text-vert!"
         >
-          {enCours ? "Ajout…" : "Ajouter"}
+          {enCours ? "Un instant…" : "Ajouter à l'équipe"}
         </button>
       )}
 
       {role === "admin" && !confirmer && (
-        <p className="text-sm text-red-400 sm:col-span-2 xl:col-span-3">
+        <p className="w-full text-base font-medium">
           Attention : un responsable voit et modifie tout (équipe, commissions, clients, versements). Pour un appelant, laisse
           « Appelant ».
         </p>
       )}
 
       {confirmer && (
-        <div className="rounded-xl border border-red-500/60 bg-red-500/10 p-4 text-sm sm:col-span-2 xl:col-span-3">
+        <div className="entre w-full rounded-[22px] bg-encre p-6 text-base text-clair">
           <p className="font-semibold">Es-tu sûr de vouloir ajouter {email.trim() || "cette personne"} comme responsable ?</p>
-          <p className="mt-1 text-neutral-600">
+          <p className="mt-1 text-doux">
             Elle aura accès à tout : l&apos;équipe, les commissions, les clients et les versements. Pour confirmer,
             retape son email.
           </p>
@@ -117,12 +142,12 @@ export function FormulaireAjout() {
               autoComplete="off"
               autoFocus
               placeholder="Son email, à retaper"
-              className={`${CHAMP} min-w-64 flex-1`}
+              className="champ min-w-0 flex-[1_1_240px]"
             />
             <button
               type="submit"
               disabled={enCours || !memeEmail(retape, email)}
-              className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-40"
+              className="bouton bg-danger! disabled:opacity-40"
             >
               {enCours ? "Ajout…" : "Oui, l'ajouter comme responsable"}
             </button>
@@ -132,7 +157,7 @@ export function FormulaireAjout() {
                 setConfirmer(false);
                 setRetape("");
               }}
-              className="rounded-lg border border-neutral-300 px-4 py-2 hover:bg-neutral-100"
+              className="bouton-2"
             >
               Annuler
             </button>
@@ -140,11 +165,11 @@ export function FormulaireAjout() {
         </div>
       )}
 
-      {etat.statut === "erreur" && <p className="text-sm text-red-700 sm:col-span-2 xl:col-span-3">{etat.message}</p>}
+      {etat.statut === "erreur" && <p role="alert" className="w-full rounded-2xl bg-danger-fond px-5 py-4 text-base text-danger">{etat.message}</p>}
       {etat.statut === "ok" && (
-        <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800 sm:col-span-2 xl:col-span-3">
+        <p role="status" className="entre w-full rounded-2xl bg-encre px-5 py-4 text-base text-clair">
           {etat.email} est ajouté{etat.admin ? " comme responsable" : ""}. Dis-lui d&apos;aller sur le site, de cliquer sur
-          « Première connexion », de taper son email puis de choisir son mot de passe avec le lien reçu.
+          « Première fois, ou mot de passe oublié », de taper son email puis de choisir son mot de passe avec le lien reçu.
         </p>
       )}
     </form>

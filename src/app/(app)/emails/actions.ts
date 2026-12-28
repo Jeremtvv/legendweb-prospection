@@ -41,6 +41,11 @@ async function enregistrer(supabase: Awaited<ReturnType<typeof createClient>>, f
     .eq("id", id)
     .eq("statut", "brouillon")
     .select("id, email, sujet, texte");
+  // Adresse déjà utilisée : on garde quand même le reste de ce qui a été écrit.
+  if (error?.code === "23505") {
+    const { email: _, ...reste } = lire(formData);
+    await supabase.from("emails_prospection").update(reste).eq("id", id).eq("statut", "brouillon");
+  }
   if (error) retour(codeErreur(error.code), id);
   if (!data?.length) retour("absent", id);
   return data![0] as { id: string; email: string; sujet: string; texte: string };

@@ -36,6 +36,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
     };
   }
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   return { statut: "ok", email, admin: role === "admin" };
 }
 
@@ -45,6 +46,7 @@ async function modifierMembre(email: string, valeurs: Record<string, unknown>, m
   const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).select("email");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   return { ok: true, message };
 }
 
@@ -90,6 +92,7 @@ export async function enregistrerPlan(id: string | null, saisie: SaisiePlan): Pr
     : await supabase.from("plans").insert({ ...valeurs, ordre }).select("id");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   return { ok: true, message: `Plan « ${valeurs.nom} » bien ${id ? "enregistré" : "ajouté"}.` };
 }
 
@@ -98,6 +101,7 @@ export async function supprimerPlan(id: string): Promise<Retour> {
   const { data, error } = await supabase.from("plans").delete().eq("id", String(id)).select("nom");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   return { ok: true, message: `Plan « ${data[0].nom} » supprimé.` };
 }
 
@@ -142,6 +146,7 @@ export async function virementFait(id: string): Promise<Retour> {
   const { data: appelant, error } = await supabase.rpc("noter_virement", { demande_: String(id) });
   if (error) return RATE;
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   if (!appelant) return { ok: false, message: "Cette demande n'est plus en attente : elle a déjà été traitée. Rien de plus n'a été noté." };
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
   return { ok: true, message: "Virement bien noté." };
@@ -171,6 +176,7 @@ export async function enregistrerPalier(id: string | null, saisie: { clients: st
   }
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   return { ok: true, message: `Bonus bien ${id ? "enregistré" : "ajouté"}.` };
 }
 
@@ -180,5 +186,6 @@ export async function supprimerPalier(id: string): Promise<Retour> {
   const { data, error } = await supabase.from("paliers").delete().eq("id", String(id)).select("id");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
+  revalidatePath("/argent");
   return { ok: true, message: "Bonus supprimé." };
 }
