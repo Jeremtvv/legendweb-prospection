@@ -319,3 +319,12 @@ Testé par Claude : les migrations et les droits sur une base Postgres en mémoi
 - Un appelant devenu responsable garde ses clients, sa cagnotte et ses messages.
 
 Testé par Claude : dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées, y compris sans la dernière migration. L'envoi réel de l'email n'a pas été testé.
+
+## Lien reçu par email : seulement la page du mot de passe (28/12/2026, demande de Jérémy)
+
+- Avant, le lien « première connexion ou mot de passe oublié » ouvrait tout l'outil : on pouvait passer à une autre page sans choisir son mot de passe.
+- Maintenant, une session ouverte par ce lien n'ouvre que `/mot-de-passe`, sans menu. Le blocage est fait par le serveur (`src/lib/supabase/proxy.ts`) : une adresse tapée à la main y ramène aussi. Supabase note dans le jeton de session comment elle a été ouverte (`src/lib/session-par-lien.ts`).
+- Une fois le mot de passe choisi, le site ouvre une vraie session avec lui et le menu apparaît. Retaper son mot de passe actuel marche aussi.
+- Les liens des emails ne changent pas. Pas de migration.
+
+Testé par Claude : première connexion et mot de passe oublié, dans un navigateur, avec un faux service de connexion. Pas testé avec un vrai email.

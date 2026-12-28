@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { avecDelai, DELAI_OUTIL, DELAI_PUBLIC } from "@/lib/delai";
 import { supabaseEnv } from "@/lib/env";
 import { PAGES_ADMIN } from "@/lib/pages-admin";
+import { motDePasseAChoisir, PAGE_MOT_DE_PASSE } from "@/lib/session-par-lien";
 
 const PAGES_PUBLIQUES = ["/login", "/auth/", "/postuler", "/api/reveil", "/mentions-legales", "/confidentialite"];
 
@@ -42,6 +43,20 @@ export async function updateSession(request: NextRequest) {
   // Ne rien mettre entre createServerClient et getClaims (consigne Supabase).
   const reponse = await avecDelai(supabase.auth.getClaims(), publique ? DELAI_PUBLIC : DELAI_OUTIL);
 
+  // Arrivée par le lien reçu par email : seule la page du mot de passe est ouverte, tant qu'il n'est pas choisi.
+  // La page de connexion et les pages publiques restent lisibles ; l'accueil, lui, ramène au mot de passe.
+  const bloque = motDePasseAChoisir(reponse?.data?.claims);
+  const versMotDePasse = () => {
+    const url = request.nextUrl.clone();
+    url.pathname = PAGE_MOT_DE_PASSE;
+    url.search = "";
+    // 303 : un formulaire envoyé vers une autre page n'est pas renvoyé ici, on affiche seulement la page.
+    const redirige = NextResponse.redirect(url, 303);
+    response.cookies.getAll().forEach((c) => redirige.cookies.set(c));
+    return redirige;
+  };
+
+  if (pathname === "/" && bloque) return versMotDePasse();
   if (publique) return response;
   // Base injoignable (en veille) : la personne n'est pas déconnectée, on lui dit d'attendre.
   if (!reponse || isAuthRetryableFetchError(reponse.error)) return redirection(request, "reveil");
@@ -51,6 +66,7 @@ export async function updateSession(request: NextRequest) {
   const verif = await avecDelai(supabase.rpc("est_membre"), DELAI_OUTIL);
   if (!verif || verif.status >= 500 || verif.status === 0) return redirection(request, "reveil");
   if (!verif.data) return redirection(request, "refuse");
+  if (bloque && pathname !== PAGE_MOT_DE_PASSE) return versMotDePasse();
   if (PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const { data: estAdmin } = await supabase.rpc("est_admin");
     if (!estAdmin) {
