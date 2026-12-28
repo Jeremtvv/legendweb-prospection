@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Avis } from "@/components/avis";
+import { OngletsTrouver } from "@/components/onglets";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
@@ -7,7 +9,7 @@ import { monProfil } from "@/lib/profil";
 import { STATUTS_PROSPECT, dateCourte, estSuivie, libelleTranche, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { arreterPartage, attribuer, liberer } from "./actions";
-import { FormulairePrendre } from "./prendre";
+import { Prendre } from "./prendre";
 
 type Ligne = {
   id: string;
@@ -27,10 +29,11 @@ type Membre = { email: string; nom: string | null };
 export default function ListePartageePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte">
+      <main className="page">
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu />
         </Suspense>
+        <Avis />
       </main>
     </div>
   );
@@ -42,7 +45,7 @@ async function Contenu() {
   const admin = profil?.role === "admin";
   return (
     <>
-      <h1 className="text-2xl font-semibold">{admin ? "Liste partagée" : "À prendre"}</h1>
+      <OngletsTrouver admin={admin} />
       {admin ? <VueAdmin /> : <VueAppelant email={profil?.email ?? ""} />}
     </>
   );
@@ -65,39 +68,38 @@ async function VueAppelant({ email }: { email: string }) {
   const m = (miennes ?? []) as Ligne[];
   return (
     <>
-      <p className="mt-1 text-neutral-600">
-        Des entreprises repérées par Jerem et Kylian. Prends celles que tu veux appeler : elles passent dans tes
-        appels du jour, à ton nom, pendant 15 jours. Sans appel noté, elles redeviennent libres.
-      </p>
-      <h2 className="mt-8 text-lg font-semibold">À prendre ({a.length})</h2>
-      <FormulairePrendre>
-      {a.length === 0 ? (
-        <p className="mt-2 text-sm text-neutral-500">Rien pour l&apos;instant. Repasse plus tard.</p>
-      ) : (
-        <Tableau
-          lignes={a}
-          fin={(l) => (
-            <button
-              type="submit"
-              name="id"
-              value={l.id}
-              className="rounded-lg bg-emerald-700 px-4 py-1.5 font-medium text-white hover:bg-emerald-800"
-            >
-              Prendre
-            </button>
-          )}
-        />
+      <div className="flex flex-col gap-2">
+        <h1>
+          {a.length === 0 ? "Rien à prendre pour l'instant" : `${a.length} entreprise${a.length > 1 ? "s repérées" : " repérée"} pour toi`}
+        </h1>
+        <p className="max-w-3xl text-lg text-doux">
+          {a.length === 0
+            ? "Jerem et Kylian en ajoutent souvent. Repasse plus tard, ou lance ta propre recherche."
+            : "Jerem et Kylian les ont choisies. Prends celles que tu veux : elles sont à toi pendant 15 jours, puis redeviennent libres si tu n'as noté aucun appel."}
+        </p>
+      </div>
+      <Prendre
+        libres={a.map((l) => ({
+          id: l.id,
+          nom: nomPropre(l.nom),
+          detail: [l.metier, libelleTranche(l.donnees?.registre?.tranche_effectif_salarie)].filter((x) => x && x !== "—").join(", "),
+          lieu: [nomPropre(l.ville), l.code_postal].filter(Boolean).join(" "),
+        }))}
+      />
+      {a.length === 0 && (
+        <Link href="/recherches" className="bouton bouton-grand self-start">
+          Lancer une recherche
+        </Link>
       )}
-      </FormulairePrendre>
       {m.length > 0 && (
-        <>
-          <h2 className="mt-10 text-lg font-semibold">Celles que tu as prises ({m.length})</h2>
+        <section className="carte">
+          <h2>Celles que tu as prises</h2>
           <Tableau
             lignes={m}
             lien
-            fin={(l) => <span className="text-xs text-neutral-500">{STATUTS_PROSPECT[l.statut ?? ""] ?? l.statut}</span>}
+            fin={(l) => <span className="pastille">{STATUTS_PROSPECT[l.statut ?? ""] ?? l.statut}</span>}
           />
-        </>
+        </section>
       )}
     </>
   );
@@ -156,11 +158,12 @@ async function VueAdmin() {
 
   return (
     <>
-      <p className="mt-1 text-neutral-600">
+      <h1>Liste partagée</h1>
+      <p className="max-w-3xl text-doux">
         Les entreprises que vous avez repérées. Les appelants les prennent eux-mêmes, ou vous les attribuez à
         quelqu&apos;un. Sans appel noté pendant 15 jours, elles redeviennent libres. Seuls les responsables voient cette vue complète.
       </p>
-      <p className="mt-2 text-sm text-neutral-500">
+      <p className="text-base text-doux">
         Pour en ajouter : bouton ⋯ → « Mettre dans la liste partagée », dans{" "}
         <Link href="/appels" className="underline">
           Appels du jour
@@ -251,10 +254,10 @@ function Tableau({ lignes, fin, lien }: { lignes: Ligne[]; fin: (l: Ligne) => Re
               <td className="py-2 pr-4">
                 {lien ? (
                   <Link href={`/prospects/${l.id}`} className="font-medium hover:underline">
-                    {l.nom}
+                    {nomPropre(l.nom)}
                   </Link>
                 ) : (
-                  <span className="font-medium">{l.nom}</span>
+                  <span className="font-medium">{nomPropre(l.nom)}</span>
                 )}
                 <span className="block text-xs text-neutral-500">{l.metier ?? ""}</span>
               </td>

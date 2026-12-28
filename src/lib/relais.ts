@@ -23,3 +23,7 @@ export const ETAPES: { cle: string; libelle: string }[] = [
 ];
 
 export const CHALEURS: Record<Relais["chaleur"], string> = { chaud: "Prospect chaud", a_negocier: "À convaincre" };
+
+// Les mêmes étapes, en un mot, pour la ligne à quatre points.
+export const ETAPES_COURTES = ["Appelé", "Transmis", "D'accord", "Signé"];
+export const rangRelais = (etape: Relais["etape"]) => ({ a_conclure: 1, conclu: 2, signe: 3, perdu: 1 })[etape];

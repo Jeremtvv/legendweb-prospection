@@ -100,3 +100,14 @@ export function objectionsAppel(pitch?: Pitch): ObjectionScript[] {
       return vues.has(cle) ? false : !!vues.add(cle);
     });
 }
+
+// Le même constat, en quelques mots, pour une liste.
+export function constatCourt(site: AnalyseSite | undefined, domaine: string | null): string | null {
+  if (!domaine) return "Pas de site trouvé";
+  if (!site || site.erreur) return null;
+  if (site.vitesse?.score_mobile != null && site.vitesse.score_mobile < 50) return "Site lent sur téléphone";
+  if (site.mobile === false) return "Site pas adapté au téléphone";
+  if (site.https === false) return "Site pas sécurisé";
+  if (site.robots_ia_bloques?.length) return "Site fermé à ChatGPT";
+  return null;
+}

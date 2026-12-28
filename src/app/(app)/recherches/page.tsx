@@ -2,12 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
+import { Ligne } from "@/components/ligne";
+import { OngletsTrouver } from "@/components/onglets";
+import { jourParle } from "@/lib/heure";
 import { Rafraichir } from "@/components/rafraichir";
 import {
   type Bilan,
   STATUTS_RECHERCHE,
-  dateCourte,
   libelleTaille,
+  nomPropre,
   rechercheActive,
   zoneEpuisee,
 } from "@/lib/recherches";
@@ -18,33 +21,30 @@ import { FormulaireRecherche } from "./formulaire";
 export default function RecherchesPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte max-w-[960px]">
-        <h1 className="text-2xl font-semibold">Nouvelle recherche</h1>
-        <p className="mt-1 text-neutral-600">Un ou plusieurs métiers dans une zone.</p>
-        <Suspense>
-          <MaZone />
+      <main className="page">
+        <Suspense fallback={<div className="h-13" />}>
+          <Onglets />
         </Suspense>
-        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
-          <FormulaireRecherche />
+        <FormulaireRecherche />
+        <section className="flex flex-col gap-4">
+          <h2 className="text-[28px]!">Tes recherches</h2>
+          <Suspense fallback={<Squelette />}>
+            <Historique />
+          </Suspense>
         </section>
-
-        <h2 className="mt-10 text-lg font-semibold">Historique</h2>
-        <Suspense fallback={<Squelette className="mt-3" />}>
-          <Historique />
-        </Suspense>
       </main>
     </div>
   );
 }
 
-async function MaZone() {
+async function Onglets() {
   await connection();
   const profil = await monProfil();
-  if (profil?.role !== "appelant" || !profil.zone) return null;
   return (
-    <p className="mt-3 inline-block rounded-full border border-emerald-300 px-3 py-1 text-sm text-emerald-800">
-      Ta zone : {profil.zone}
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <OngletsTrouver admin={profil?.role === "admin"} />
+      {profil?.role === "appelant" && profil.zone && <span className="pastille">Ta zone : {profil.zone}</span>}
+    </div>
   );
 }
 
@@ -62,13 +62,13 @@ async function Historique() {
 
   if (error) {
     return (
-      <p className="mt-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+      <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">
         Lecture impossible : {error.message}
       </p>
     );
   }
   if (!data?.length) {
-    return <p className="mt-3 text-sm text-neutral-500">Aucune recherche pour l&apos;instant.</p>;
+    return <p className="rounded-3xl border-[1.5px] border-dashed border-bord p-6 text-base text-doux">Aucune recherche pour l&apos;instant. Choisis un métier et une ville juste au-dessus.</p>;
   }
 
   // Où en sont les appels de chaque recherche (les erreurs de lecture laissent la colonne vide).
@@ -78,71 +78,54 @@ async function Historique() {
     .in("recherche_id", data.map((r) => r.id));
   const bilanDe = new Map(((bilans ?? []) as Bilan[]).map((b) => [b.recherche_id, b]));
 
+  const maintenant = new Date();
   return (
-    <div className="mt-3 overflow-x-auto">
+    <>
       <Rafraichir actif={data.some((r) => rechercheActive(r.statut))} />
-      <table className="w-full text-left text-sm">
-        <thead className="text-neutral-500">
-          <tr>
-            <th className="py-2 pr-4 font-medium">Métier</th>
-            <th className="py-2 pr-4 font-medium">Zone</th>
-            <th className="py-2 pr-4 font-medium">Date</th>
-            <th className="py-2 pr-4 font-medium">Par</th>
-            <th className="py-2 pr-4 text-right font-medium">Trouvés</th>
-            <th className="py-2 pr-4 text-right font-medium">Nouveaux</th>
-            <th className="py-2 pr-4 text-right font-medium">Déjà connus</th>
-            <th className="py-2 pr-4 text-right font-medium">Appelées</th>
-            {admin && <th className="py-2 pr-4 text-right font-medium">Coût</th>}
-            <th className="py-2 font-medium">Statut</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((r) => {
-            const b = bilanDe.get(r.id);
-            return (
-              <tr key={r.id} className="border-t border-neutral-200">
-                <td className="py-2 pr-4">
-                  <Link href={`/recherches/${r.id}`} className="font-medium underline-offset-2 hover:underline">
-                    {r.metier}
-                  </Link>
-                  {r.niche && <span className="block text-xs text-neutral-500">{r.niche}</span>}
-                </td>
-                <td className="py-2 pr-4">
-                  {r.ville}
-                  {r.code_postal && <span className="text-neutral-500"> ({r.code_postal})</span>}
-                  <span className="block text-xs text-neutral-500">
-                    {r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule"}
-                    {r.taille !== "toutes" && ` · ${libelleTaille(r.taille)}`}
-                  </span>
-                </td>
-                <td className="py-2 pr-4 whitespace-nowrap">{dateCourte(r.cree_le)}</td>
-                <td className="py-2 pr-4">{r.auteur_email?.split("@")[0] ?? "—"}</td>
-                <td className="py-2 pr-4 text-right">{r.nb_trouves}</td>
-                <td className="py-2 pr-4 text-right">{r.nb_nouveaux}</td>
-                <td className="py-2 pr-4 text-right">{r.nb_connus}</td>
-                <td className="py-2 pr-4 text-right whitespace-nowrap">
-                  {b ? `${b.appelees} / ${b.total}` : "—"}
-                </td>
-                {admin && (
-                  <td className="py-2 pr-4 text-right">
-                    {Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" })}
-                  </td>
-                )}
-                <td className="py-2">
-                  <Link href={`/recherches/${r.id}`} className={r.statut === "echouee" ? "text-red-700" : undefined}>
-                    {STATUTS_RECHERCHE[r.statut] ?? r.statut}
-                  </Link>
-                  {zoneEpuisee(b) && (
-                    <span className="mt-1 block w-fit rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">
-                      Zone épuisée
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-3">
+        {data.map((r) => {
+          const b = bilanDe.get(r.id);
+          const active = rechercheActive(r.statut);
+          return (
+            <li key={r.id}>
+              <Link href={`/recherches/${r.id}`} className="b flex h-full min-h-24 flex-col gap-3 rounded-[22px] bg-carte px-5 py-[18px] hover:bg-actif">
+                <span className="flex items-start justify-between gap-4">
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="text-lg leading-tight font-semibold">
+                      {r.metier} à {r.ville}
                     </span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                    <span className="text-[15px] text-doux">
+                      {[
+                        r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule",
+                        r.taille !== "toutes" && libelleTaille(r.taille),
+                        `${jourParle(r.cree_le, maintenant)}${admin && r.auteur_email ? ` par ${nomPropre(r.auteur_email.split("@")[0])}` : ""}`,
+                        admin && Number(r.cout) > 0 && Number(r.cout).toLocaleString("fr-FR", { style: "currency", currency: "USD" }),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </span>
+                  <span className={`pastille shrink-0 ${r.statut === "echouee" ? "pastille-rouge" : active ? "pastille-ambre" : ""}`}>
+                    {r.statut === "terminee"
+                      ? zoneEpuisee(b)
+                        ? "Tout est appelé"
+                        : `${r.nb_trouves} trouvée${r.nb_trouves > 1 ? "s" : ""}`
+                      : (STATUTS_RECHERCHE[r.statut] ?? r.statut)}
+                  </span>
+                </span>
+                {b && b.total > 0 && (
+                  <span className="mt-auto flex items-center gap-4">
+                    <Ligne part={(b.appelees / b.total) * 100} vide={b.appelees === 0} className="flex-1" />
+                    <span className="text-[15px] whitespace-nowrap text-doux tabular-nums">
+                      {b.appelees} appelée{b.appelees > 1 ? "s" : ""} sur {b.total}
+                    </span>
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

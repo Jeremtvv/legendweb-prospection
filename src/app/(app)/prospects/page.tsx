@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { OngletsDuRole } from "@/components/onglets-du-role";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import {
@@ -63,14 +64,19 @@ function lien(f: Filtres, changes: Partial<Filtres>) {
 export default function ProspectsPage(props: PageProps<"/prospects">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte max-w-[1312px]">
-        <h1 className="text-2xl font-semibold">Prospects</h1>
+      <main className="page">
+        <Suspense fallback={<div className="h-13" />}>
+          <OngletsDuRole />
+        </Suspense>
+        <div>
+        <h1 className="text-2xl font-semibold">Toutes les entreprises</h1>
         <p className="mt-1 text-neutral-600">
-          Toutes les entreprises trouvées par vos recherches, sans doublon.
+          Tout ce que tes recherches ont trouvé, sans doublon.
         </p>
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Liste searchParams={props.searchParams} />
         </Suspense>
+        </div>
       </main>
     </div>
   );

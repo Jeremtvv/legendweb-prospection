@@ -26,7 +26,7 @@ export function LigneEtapes({ etapes, rang, className = "" }: { etapes: string[]
         >
           <span
             aria-hidden
-            className={`glisse size-5 rounded-full shadow-[0_0_0_4px_var(--carte)] ${k === rang ? "bg-ambre" : k < rang ? "bg-vert" : "bg-bord"}`}
+            className={`glisse size-5 rounded-full shadow-[0_0_0_4px_var(--carte)] ${k === rang && k < n ? "bg-ambre" : k <= rang ? "bg-vert" : "bg-bord"}`}
           />
           {t}
         </li>

@@ -189,6 +189,7 @@ export async function changerDate(prospectId: string, _e: EtatRelais, formData: 
   const { error } = await supabase.rpc("changer_date", { prospect_: prospectId, le_: le });
   if (error) return { statut: "erreur", message: error.message };
   revalidatePath(`/prospects/${prospectId}`);
+  revalidatePath("/a-rappeler");
   return { statut: "ok" };
 }
 

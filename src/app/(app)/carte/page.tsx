@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { OngletsDuRole } from "@/components/onglets-du-role";
 import { connection } from "next/server";
 import { infosCommunes, zonesDepartements } from "@/lib/carte";
 import type { PointEntreprise, ZoneCommune } from "@/lib/carte-statuts";
@@ -9,7 +10,11 @@ import { CarteFrance } from "./carte-france";
 export default function CartePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte max-w-[1312px]">
+      <main className="page">
+        <Suspense fallback={<div className="h-13" />}>
+          <OngletsDuRole />
+        </Suspense>
+        <div>
         <h1 className="text-2xl font-semibold">Carte</h1>
         <p className="mt-1 text-neutral-600">
           Où on a déjà cherché et appelé. En rouge, les communes déjà recherchées. Les bulles comptent les entreprises
@@ -18,6 +23,7 @@ export default function CartePage() {
         <Suspense fallback={<div className="mt-6 h-[65vh] min-h-[420px] animate-pulse rounded-2xl bg-neutral-100" />}>
           <Donnees />
         </Suspense>
+        </div>
       </main>
     </div>
   );

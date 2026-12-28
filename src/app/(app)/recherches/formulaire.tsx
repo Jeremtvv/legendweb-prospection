@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { Icone } from "@/components/icones";
 import { NICHES, RAYONS_KM, TAILLES, nettoyerMetierLibre, trouverMetier } from "@/lib/metiers";
 import { NAF } from "@/lib/naf";
 import { dateCourte, zoneEpuisee } from "@/lib/recherches";
@@ -20,6 +21,9 @@ export function FormulaireRecherche() {
   const [choisis, setChoisis] = useState<Set<string>>(new Set());
   const [filtre, setFiltre] = useState("");
   const [commune, setCommuneBrute] = useState<Commune | null>(null);
+  const [rayon, setRayon] = useState(0);
+  const [tous, setTous] = useState(false);
+  const [oubli, setOubli] = useState<"metier" | "ville" | null>(null);
   // L'alerte « déjà cherché » disparaît dès qu'on change les métiers ou la ville.
   const [alerteVisible, setAlerteVisible] = useState(false);
   const [etat, action, enCours] = useActionState(
@@ -56,6 +60,7 @@ export function FormulaireRecherche() {
   }, [filtre]);
 
   function setCommune(c: Commune | null) {
+    setOubli(null);
     setCommuneBrute(c);
     setAlerteVisible(false);
   }
@@ -67,10 +72,17 @@ export function FormulaireRecherche() {
   const libre = nettoyerMetierLibre(filtre);
   const idLibre = libre.length >= 2 ? `libre:${libre}` : null;
 
-  function ajouterLibre() {
-    if (!idLibre) return;
+  // Ce que propose la liste sous le champ : nos métiers d'abord, puis la nomenclature, puis le texte tel quel.
+  const propositions: Proposition[] = [
+    ...niches.flatMap((n) => n.metiers.map((m) => ({ valeur: m.id, texte: m.nom, aide: n.nom }))).slice(0, 6),
+    ...nafTrouves.slice(0, 4).map(([code, libelle]) => ({ valeur: `naf:${code}`, texte: libelle, aide: code })),
+    ...(idLibre ? [{ valeur: idLibre, texte: `Chercher « ${libre} »`, aide: "tel quel" }] : []),
+  ].filter((p) => !choisis.has(p.valeur));
+
+  function ajouter(id: string) {
+    setOubli(null);
     setAlerteVisible(false);
-    setChoisis((s) => new Set(s).add(idLibre));
+    setChoisis((s) => new Set(s).add(id));
     setFiltre("");
   }
 
@@ -95,150 +107,84 @@ export function FormulaireRecherche() {
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
-      <fieldset>
-        <legend className="font-medium">1. Métiers</legend>
-        <p className="mt-1 text-sm text-neutral-500">
-          Choisis un ou plusieurs métiers, ou une famille entière. Une recherche est créée par métier.
-        </p>
-        {selection.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 p-3">
-            <span className="text-sm font-medium">Sélection ({selection.length}) :</span>
-            {selection.map((id) => (
+    <form
+      action={action}
+      onSubmit={(e) => {
+        const manque = choisis.size === 0 ? "metier" : !commune ? "ville" : null;
+        if (!manque) return;
+        e.preventDefault();
+        setOubli(manque);
+        document.getElementById(manque === "metier" ? "champ-metier" : "champ-ville")?.focus();
+      }}
+      className="carte-verte relative z-[5] gap-6!"
+    >
+      <h1 className="sm:text-[60px]!">Qui <span className="whitespace-nowrap">veux-tu</span> appeler ?</h1>
+      <div className="flex flex-wrap items-start gap-4">
+        <Combo
+          id="champ-metier"
+          nom="Métier"
+          texte={filtre}
+          changer={setFiltre}
+          exemple={choisis.size ? "Ajouter un autre métier…" : "Plombier, coiffeur…"}
+          propositions={propositions}
+          prendre={ajouter}
+          rien="Aucun métier trouvé. Essaie un mot plus court."
+        >
+          {selection.length > 0 && (
+            <span className="flex flex-wrap gap-2">
+              {selection.map((id) => (
+                <button key={id} type="button" onClick={() => basculer(id)} aria-label={`Retirer ${trouverMetier(id)?.nom}`} className="b entre flex min-h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-encre px-4 text-left text-base font-medium text-vert">
+                  {trouverMetier(id)?.nom}
+                  <Icone nom="croix" taille={16} />
+                </button>
+              ))}
+            </span>
+          )}
+        </Combo>
+        <ChoixCommune commune={commune} onChange={setCommune} />
+        <fieldset className="min-w-0 flex-[1_1_320px]">
+          <legend className="mb-2 text-[17px] font-semibold">Autour</legend>
+          <div className="relative grid h-16 rounded-[18px] bg-[#a9d480] p-1.5" style={{ gridTemplateColumns: `repeat(${RAYONS_KM.length}, minmax(0, 1fr))` }}>
+            <span
+              aria-hidden
+              className="glisse absolute inset-y-1.5 left-1.5 rounded-[13px] bg-encre"
+              style={{
+                width: `calc((100% - 12px) / ${RAYONS_KM.length})`,
+                transform: `translateX(${(RAYONS_KM as readonly number[]).indexOf(rayon) * 100}%)`,
+              }}
+            />
+            {RAYONS_KM.map((r) => (
               <button
-                key={id}
+                key={r}
                 type="button"
-                onClick={() => basculer(id)}
-                title="Retirer"
-                className="rounded-full border border-neutral-900 bg-neutral-900 px-3 py-1 text-left text-sm text-white"
+                aria-pressed={rayon === r}
+                onClick={() => setRayon(r)}
+                className={`b relative cursor-pointer text-base font-semibold whitespace-nowrap ${rayon === r ? "text-vert" : ""}`}
               >
-                {trouverMetier(id)?.nom} ✕
+                {r} km
               </button>
             ))}
           </div>
-        )}
-        <input
-          type="search"
-          value={filtre}
-          onChange={(e) => setFiltre(e.target.value)}
-          onKeyDown={(e) => {
-            // Entrée ajoute le texte comme métier, au lieu d'envoyer le formulaire.
-            if (e.key === "Enter") {
-              e.preventDefault();
-              ajouterLibre();
-            }
-          }}
-          placeholder="Chercher un métier : plombier, avocat, retouche, banque…"
-          className="mt-3 w-full rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-        />
-        <div className="mt-4 flex flex-col gap-4">
-          {niches.map((n) => {
-            const ids = n.metiers.map((m) => m.id);
-            const tous = ids.every((id) => choisis.has(id));
-            return (
-              <div key={n.id}>
-                <div className="flex items-center gap-3">
-                  <h3 className="text-sm font-semibold">{n.nom}</h3>
-                  <button
-                    type="button"
-                    onClick={() => basculerNiche(ids)}
-                    className="text-xs text-neutral-500 underline hover:text-neutral-900"
-                  >
-                    {tous ? "Tout retirer" : "Tout choisir"}
-                  </button>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {n.metiers.map((m) => {
-                    const actif = choisis.has(m.id);
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={actif}
-                        onClick={() => basculer(m.id)}
-                        className={`rounded-full border px-3 py-1 text-sm ${
-                          actif
-                            ? "border-neutral-900 bg-neutral-900 text-white"
-                            : "border-neutral-300 hover:border-neutral-500"
-                        }`}
-                      >
-                        {m.nom}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          {nafTrouves.length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold">Toute la nomenclature des métiers (NAF)</h3>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {nafTrouves.map(([code, libelle]) => {
-                  const id = `naf:${code}`;
-                  const actif = choisis.has(id);
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => basculer(id)}
-                      className={`rounded-full border px-3 py-1 text-left text-sm ${
-                        actif
-                          ? "border-neutral-900 bg-neutral-900 text-white"
-                          : "border-neutral-300 hover:border-neutral-500"
-                      }`}
-                    >
-                      {libelle} <span className="opacity-60">{code}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          {idLibre && !choisis.has(idLibre) && (
-            <div>
-              <h3 className="text-sm font-semibold">Pas dans la liste ?</h3>
-              <button
-                type="button"
-                onClick={ajouterLibre}
-                className="mt-2 rounded-full border border-dashed border-neutral-500 px-3 py-1 text-sm hover:border-neutral-900"
-              >
-                + Ajouter « {libre} » comme métier
-              </button>
-            </div>
-          )}
+        </fieldset>
+      </div>
 
-        </div>
-        {[...choisis].map((id) => (
-          <input key={id} type="hidden" name="metier" value={id} />
-        ))}
-      </fieldset>
+      {oubli && (
+        <p role="alert" className="entre text-[17px] font-semibold">
+          {oubli === "metier" ? "Il manque le métier : choisis-en un dans la liste." : "Il manque la ville : choisis-la dans la liste."}
+        </p>
+      )}
+      {etat.statut === "deja" && alerteVisible && (
+        <AlerteDejaCherche ville={etat.ville} deja={etat.deja} nombre={etat.nombre} enCours={enCours} chercherAilleurs={() => setCommune(null)} />
+      )}
 
-      <fieldset className="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
-        <legend className="mb-2 font-medium">2. Zone</legend>
-        <ChoixCommune commune={commune} onChange={setCommune} />
-        <label className="flex flex-col gap-1 text-sm">
-          Rayon
-          <select
-            name="rayon"
-            defaultValue="0"
-            className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-          >
-            {RAYONS_KM.map((r) => (
-              <option key={r} value={r}>
-                {r === 0 ? "Commune seule" : `${r} km autour`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <button type="submit" disabled={enCours} className="bouton min-h-16! flex-[1_1_220px] rounded-[18px]! text-[19px]! sm:max-w-80">
+          <Icone nom="loupe" taille={22} />
+          {enCours ? "Un instant…" : choisis.size > 1 ? `Lancer ${choisis.size} recherches` : "Chercher"}
+        </button>
+        <label className="flex items-center gap-3 text-base font-semibold">
           Taille
-          <select
-            name="taille"
-            defaultValue="toutes"
-            className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-          >
+          <select name="taille" defaultValue="toutes" className="champ min-h-12! py-0!">
             {TAILLES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.nom}
@@ -246,62 +192,166 @@ export function FormulaireRecherche() {
             ))}
           </select>
         </label>
-        <input
-          type="hidden"
-          name="commune"
-          value={
-            commune
-              ? JSON.stringify({
-                  nom: commune.nom,
-                  code: commune.code,
-                  codePostal: commune.codesPostaux?.[0],
-                  departement: commune.departement?.code,
-                  departementNom: commune.departement?.nom,
-                })
-              : ""
-          }
-        />
-      </fieldset>
-
-      {etat.statut === "deja" && alerteVisible && (
-        <AlerteDejaCherche
-          ville={etat.ville}
-          deja={etat.deja}
-          nombre={etat.nombre}
-          enCours={enCours}
-          chercherAilleurs={() => setCommune(null)}
-        />
-      )}
-
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="submit"
-          disabled={enCours || choisis.size === 0 || !commune}
-          className="rounded-lg bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-40"
-        >
-          {enCours
-            ? "Enregistrement…"
-            : choisis.size > 1
-              ? `Lancer ${choisis.size} recherches`
-              : "Lancer la recherche"}
+        <button type="button" aria-expanded={tous} onClick={() => setTous(!tous)} className="bouton-lien">
+          {tous ? "Cacher les métiers" : "Voir tous les métiers"}
         </button>
-        {!enCours && (choisis.size === 0 || !commune) && (
-          <p className="text-sm text-neutral-500">
-            {choisis.size === 0 && !commune
-              ? "Choisis au moins un métier et une ville."
-              : choisis.size === 0
-                ? "Choisis au moins un métier."
-                : "Choisis une ville dans la liste proposée."}
+        <span role="status" className="text-[17px] font-semibold">
+          {etat.statut === "ok" && !enCours && `C'est parti : ${etat.nombre > 1 ? `${etat.nombre} recherches lancées` : "recherche lancée"}. Suis-la juste en dessous.`}
+        </span>
+        {etat.statut === "erreur" && !enCours && (
+          <p role="alert" className="w-full rounded-2xl bg-danger-fond px-4 py-3 text-base text-danger">
+            {etat.message}
           </p>
         )}
-        {etat.statut === "ok" && (
-          <p className="text-sm text-green-700">
-            {etat.nombre > 1 ? `${etat.nombre} recherches enregistrées.` : "Recherche enregistrée."}
-          </p>
-        )}
-        {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
       </div>
+
+      <div className="tiroir" data-ouvert={tous} inert={!tous}>
+        <div className="flex flex-col gap-5">
+          {NICHES.map((n) => {
+            const ids = n.metiers.map((m) => m.id);
+            return (
+              <div key={n.id}>
+                <div className="flex items-center gap-4">
+                  <h2 className="t-petit">{n.nom}</h2>
+                  <button type="button" onClick={() => basculerNiche(ids)} className="bouton-lien">
+                    {ids.every((id) => choisis.has(id)) ? "Tout retirer" : "Tout choisir"}
+                  </button>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {n.metiers.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={choisis.has(m.id)}
+                      onClick={() => basculer(m.id)}
+                      className={`b min-h-11 cursor-pointer rounded-[14px] border-[1.5px] border-encre px-4 text-base ${choisis.has(m.id) ? "bg-encre text-vert" : ""}`}
+                    >
+                      {m.nom}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {selection.map((id) => (
+        <input key={id} type="hidden" name="metier" value={id} />
+      ))}
+      <input type="hidden" name="rayon" value={rayon} />
+      <input
+        type="hidden"
+        name="commune"
+        value={
+          commune
+            ? JSON.stringify({
+                nom: commune.nom,
+                code: commune.code,
+                codePostal: commune.codesPostaux?.[0],
+                departement: commune.departement?.code,
+                departementNom: commune.departement?.nom,
+              })
+            : ""
+        }
+      />
     </form>
+  );
+}
+
+type Proposition = { valeur: string; texte: string; aide: string };
+
+// Un champ avec sa liste de propositions, au clavier (flèches, Entrée, Échap) comme à la souris.
+function Combo({
+  id,
+  nom,
+  texte,
+  changer,
+  exemple,
+  propositions,
+  prendre,
+  rien,
+  children,
+}: {
+  id: string;
+  nom: string;
+  texte: string;
+  changer: (t: string) => void;
+  exemple: string;
+  propositions: Proposition[];
+  prendre: (valeur: string) => void;
+  rien?: string;
+  children?: React.ReactNode;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [rang, setRang] = useState(0);
+  const sel = Math.min(rang, propositions.length - 1);
+  function choisir(p: Proposition) {
+    prendre(p.valeur);
+    setOuvert(false);
+    setRang(0);
+  }
+  return (
+    <div className="relative flex min-w-0 flex-[2_1_260px] flex-col gap-2">
+      <label htmlFor={id} className="text-[17px] font-semibold">
+        {nom}
+      </label>
+      <input
+        id={id}
+        role="combobox"
+        aria-expanded={ouvert}
+        aria-controls={`${id}-liste`}
+        aria-activedescendant={ouvert && sel >= 0 ? `${id}-${sel}` : undefined}
+        aria-autocomplete="list"
+        autoComplete="off"
+        value={texte}
+        placeholder={exemple}
+        onChange={(e) => {
+          changer(e.target.value);
+          setOuvert(true);
+          setRang(0);
+        }}
+        onFocus={() => setOuvert(true)}
+        onBlur={() => setOuvert(false)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setOuvert(true);
+            setRang(Math.min(Math.max(0, sel + (e.key === "ArrowDown" ? 1 : -1)), Math.max(0, propositions.length - 1)));
+          } else if (e.key === "Enter") {
+            // Entrée prend la proposition, au lieu d'envoyer le formulaire.
+            if (ouvert && propositions[sel] && texte.trim()) {
+              e.preventDefault();
+              choisir(propositions[sel]);
+            }
+          } else if (e.key === "Escape") setOuvert(false);
+        }}
+        className="champ h-16 w-full rounded-[18px]! text-xl! font-medium"
+      />
+      {ouvert && (propositions.length > 0 || (rien && texte.trim())) && (
+        <ul id={`${id}-liste`} role="listbox" aria-label={nom} className="entre absolute inset-x-0 top-[104px] z-10 max-h-[60vh] overflow-y-auto rounded-[20px] bg-encre p-2 text-clair shadow-[0_18px_40px_rgb(0_0_0/0.45)]">
+          {propositions.map((p, k) => (
+            <li
+              key={p.valeur}
+              id={`${id}-${k}`}
+              role="option"
+              aria-selected={k === sel}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                choisir(p);
+              }}
+              onMouseEnter={() => setRang(k)}
+              className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3.5 py-2 text-[17px] ${k === sel ? "bg-actif" : ""}`}
+            >
+              <span className="min-w-0">{p.texte}</span>
+              <span className="shrink-0 text-[15px] text-doux">{p.aide}</span>
+            </li>
+          ))}
+          {propositions.length === 0 && <li className="p-3.5 text-base text-doux">{rien}</li>}
+        </ul>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -322,8 +372,8 @@ function AlerteDejaCherche({
 }) {
   const restants = nombre - deja.length;
   return (
-    <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-      <p className="font-semibold">Déjà cherché à {ville} :</p>
+    <div role="alert" className="entre rounded-3xl bg-encre p-6 text-base text-clair">
+      <p className="text-lg font-semibold text-ambre">Déjà cherché à {ville} :</p>
       <ul className="mt-3 flex flex-col gap-3">
         {deja.map((d) => {
           const derniere = d.recherches[0];
@@ -342,15 +392,15 @@ function AlerteDejaCherche({
                       ? " : aucune entreprise trouvée."
                       : " : pas encore terminée."}
                   {zoneEpuisee(b) && (
-                    <span className="ml-2 rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">
+                    <span className="pastille ml-2 bg-actif! text-clair!">
                       Zone épuisée
                     </span>
                   )}
                   {d.recherches.length > 1 && (
-                    <span className="text-amber-800"> ({d.recherches.length} recherches en tout)</span>
+                    <span className="text-doux"> ({d.recherches.length} recherches en tout)</span>
                   )}
                   {b && b.total > 0 && (
-                    <a href={`/recherches/${derniere.id}`} className="ml-2 font-medium underline">
+                    <a href={`/recherches/${derniere.id}`} className="ml-2 font-medium text-vert! underline">
                       Voir les {b.total}
                     </a>
                   )}
@@ -370,7 +420,7 @@ function AlerteDejaCherche({
         <button
           type="button"
           onClick={chercherAilleurs}
-          className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-medium hover:border-amber-700"
+          className="bouton-2 border-bord! text-clair!"
         >
           Chercher dans une autre ville
         </button>
@@ -380,7 +430,7 @@ function AlerteDejaCherche({
             name="mode"
             value="nouveaux"
             disabled={enCours}
-            className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-medium hover:border-amber-700 disabled:opacity-40"
+            className="bouton-2 border-bord! text-clair!"
           >
             Lancer seulement les {restants} autre{restants > 1 ? "s" : ""} métier{restants > 1 ? "s" : ""}
           </button>
@@ -390,12 +440,12 @@ function AlerteDejaCherche({
           name="mode"
           value="tous"
           disabled={enCours}
-          className="rounded-lg bg-amber-900 px-3 py-1.5 font-medium text-white disabled:opacity-40"
+          className="bouton bg-vert! text-encre!"
         >
           Relancer quand même
         </button>
       </div>
-      <p className="mt-2 text-xs text-amber-800">
+      <p className="mt-3 text-[15px] text-doux">
         Relancer ne crée pas de doublon : les entreprises déjà connues sont marquées « Déjà connues »,
         seules les nouvelles s&apos;ajoutent.
       </p>
@@ -413,7 +463,6 @@ function ChoixCommune({
 }) {
   const [texte, setTexte] = useState("");
   const [resultats, setResultats] = useState<Commune[]>([]);
-  const [ouvert, setOuvert] = useState(false);
   const [erreur, setErreur] = useState(false);
 
   const q = texte.trim();
@@ -438,7 +487,6 @@ function ChoixCommune({
         });
         setResultats(r.ok ? await r.json() : []);
         setErreur(!r.ok);
-        setOuvert(true);
       } catch (e) {
         if ((e as Error).name !== "AbortError") setErreur(true);
       }
@@ -449,67 +497,29 @@ function ChoixCommune({
     };
   }, [q, actif]);
 
-  if (commune) {
-    return (
-      <div className="flex flex-col gap-1 text-sm">
-        Ville
-        <div className="flex items-center justify-between rounded-lg border border-neutral-900 px-3 py-2">
-          <span>
-            {commune.nom}{" "}
-            <span className="text-neutral-500">
-              ({commune.codesPostaux?.[0] ?? commune.departement?.code})
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              onChange(null);
-              setTexte("");
-            }}
-            className="text-xs text-neutral-500 underline hover:text-neutral-900"
-          >
-            Changer
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  const nomme = (c: Commune) => c.codesPostaux?.[0] ?? c.departement?.code ?? "";
   return (
-    <label className="relative flex flex-col gap-1 text-sm">
-      Ville ou code postal
-      <input
-        type="text"
-        value={texte}
-        onChange={(e) => setTexte(e.target.value)}
-        onFocus={() => setOuvert(true)}
-        placeholder="Évry, 91000…"
-        autoComplete="off"
-        className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-      />
-      {erreur && <span className="text-red-700">L&apos;API Géo ne répond pas, réessaie.</span>}
-      {actif && ouvert && resultats.length > 0 && (
-        <ul className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg">
-          {resultats.map((c) => (
-            <li key={c.code}>
-              <button
-                type="button"
-                onClick={() => {
-                  onChange(c);
-                  setOuvert(false);
-                }}
-                className="flex w-full justify-between px-3 py-2 text-left hover:bg-neutral-50"
-              >
-                <span>{c.nom}</span>
-                <span className="text-neutral-500">
-                  {c.codesPostaux?.[0]} · {c.departement?.nom}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </label>
+    <Combo
+      id="champ-ville"
+      nom="Ville ou code postal"
+      texte={commune ? commune.nom : texte}
+      changer={(t) => {
+        // Retoucher la ville choisie, c'est en chercher une autre.
+        if (commune) onChange(null);
+        setTexte(t);
+      }}
+      exemple="Clamart, 92140…"
+      propositions={actif ? resultats.map((c) => ({ valeur: c.code, texte: c.nom, aide: [nomme(c), c.departement?.nom].filter(Boolean).join(", ") })) : []}
+      prendre={(code) => {
+        const c = resultats.find((x) => x.code === code);
+        if (!c) return;
+        onChange(c);
+        setTexte(c.nom);
+      }}
+    >
+      {erreur && <span className="text-base font-medium">La liste des villes ne répond pas. Réessaie dans un instant.</span>}
+      {commune && <span className="text-base text-encre-douce">{[nomme(commune), commune.departement?.nom].filter(Boolean).join(", ")}</span>}
+    </Combo>
   );
 }
 

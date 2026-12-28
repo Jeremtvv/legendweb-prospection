@@ -3,11 +3,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
+import { Icone } from "@/components/icones";
+import { Ligne } from "@/components/ligne";
+import { type AnalyseSite, type Registre, personneADemander, telephoneLisible } from "@/lib/fiche";
+import { jourParle } from "@/lib/heure";
+import { constatCourt } from "@/lib/script-appel";
 import { Rafraichir } from "@/components/rafraichir";
 import {
   type Bilan,
+  STATUTS_PROSPECT,
   STATUTS_RECHERCHE,
-  dateCourte,
   libelleNaf,
   libelleTaille,
   libelleTranche,
@@ -22,23 +27,15 @@ import { createClient } from "@/lib/supabase/server";
 const PAR_PAGE = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Dirigeant = { nom?: string; prenoms?: string; denomination?: string; qualite?: string };
-type Registre = {
-  nom_complet?: string;
-  tranche_effectif_salarie?: string;
-  date_creation?: string;
-  est_siege?: boolean;
-  dirigeants?: Dirigeant[];
-};
-
 export default function RecherchePage(props: PageProps<"/recherches/[id]">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte max-w-[1312px]">
-        <Link href="/recherches" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Toutes les recherches
+      <main className="page">
+        <Link href="/recherches" className="bouton-lien self-start">
+          <Icone nom="gauche" taille={20} />
+          Toutes les recherches
         </Link>
-        <Suspense fallback={<Squelette className="mt-6" />}>
+        <Suspense fallback={<Squelette />}>
           <Detail params={props.params} searchParams={props.searchParams} />
         </Suspense>
       </main>
@@ -57,7 +54,7 @@ async function Detail({
   const page = Math.max(1, Number.parseInt(String(sp.page ?? "1"), 10) || 1);
 
   const supabase = await createClient();
-  const [{ data: r, error }, { data: tache }, { data: worker }, { data: bilan }, { count: trouvees }] = await Promise.all([
+  const [{ data: r, error }, { data: tache }, { data: worker }, { data: bilan }, { count: trouvees }, { count: numeros }] = await Promise.all([
     supabase.from("recherches").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("taches")
@@ -69,11 +66,16 @@ async function Detail({
     supabase.from("workers").select("vu_le").order("vu_le", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("bilan_recherches").select("*").eq("recherche_id", id).maybeSingle<Bilan>(),
     supabase.from("recherches_prospects").select("prospect_id", { count: "exact", head: true }).eq("recherche_id", id),
+    supabase
+      .from("prospects")
+      .select("id, recherches_prospects!inner(recherche_id)", { count: "exact", head: true })
+      .eq("recherches_prospects.recherche_id", id)
+      .not("telephone", "is", null),
   ]);
 
   if (error) {
     return (
-      <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+      <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">
         Lecture impossible : {error.message}
       </p>
     );
@@ -86,57 +88,64 @@ async function Detail({
   const active = rechercheActive(r.statut);
   const progression = (tache?.progression ?? {}) as { fait?: number; total?: number; etape?: string };
 
+  const visibles = bilan?.total ?? r.nb_trouves ?? 0;
+  const s = (n: number) => (n > 1 ? "s" : "");
+  const part = active
+    ? progression.total
+      ? ((progression.fait ?? 0) / progression.total) * 100
+      : 4
+    : bilan?.total
+      ? (bilan.appelees / bilan.total) * 100
+      : 0;
+
   return (
     <>
       <Rafraichir actif={active} />
-      <h1 className="mt-4 text-2xl font-semibold">
-        {r.metier} <span className="font-normal text-neutral-500">à {r.ville}</span>
-      </h1>
-      <p className="mt-1 text-sm text-neutral-600">
-        {r.rayon_km ? `${r.rayon_km} km autour` : "Commune seule"}
-        {r.taille !== "toutes" && ` · ${libelleTaille(r.taille)}`}
-        {r.niche && ` · ${r.niche}`}
-        {r.codes_naf?.length ? ` · NAF ${r.codes_naf.join(", ")}` : " · recherche par mots-clés"}
-        {` · lancée le ${dateCourte(r.cree_le)} par ${r.auteur_email?.split("@")[0] ?? "—"}`}
-      </p>
-
-      <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-neutral-200 px-6 py-4">
-        <Chiffre libelle="Trouvées" valeur={r.nb_trouves} />
-        <Chiffre libelle="Nouvelles" valeur={r.nb_nouveaux} />
-        <Chiffre libelle="Déjà connues" valeur={r.nb_connus} />
-        {bilan && (
-          <>
-            <Chiffre libelle="Appelées" valeur={bilan.appelees} />
-            <Chiffre libelle="À rappeler" valeur={bilan.a_rappeler} />
-          </>
-        )}
-        <div className="text-sm">
-          <span className={r.statut === "echouee" ? "font-medium text-red-700" : "font-medium"}>
-            {STATUTS_RECHERCHE[r.statut] ?? r.statut}
-          </span>
-          {r.statut === "en_cours" && progression.etape && (
-            <span className="block text-neutral-500">{progression.etape}</span>
-          )}
-          {r.statut === "terminee" && r.terminee_le && (
-            <span className="block text-neutral-500">le {dateCourte(r.terminee_le)}</span>
-          )}
-          {zoneEpuisee(bilan ?? undefined) && (
-            <span className="mt-1 block w-fit rounded-full bg-neutral-900 px-2 py-0.5 text-xs text-white">
-              Zone épuisée : toutes les entreprises ont un statut final
-            </span>
-          )}
-        </div>
+      <div className="flex flex-col gap-2">
+        <h1>
+          {active
+            ? r.statut === "en_attente"
+              ? "Ta recherche va démarrer"
+              : `Recherche en cours : ${visibles} trouvée${s(visibles)}`
+            : r.statut === "echouee"
+              ? "La recherche n'a pas abouti"
+              : `${visibles} entreprise${s(visibles)}, ${numeros ?? 0} numéro${s(numeros ?? 0)} trouvé${s(numeros ?? 0)}`}
+        </h1>
+        <p className="text-lg text-doux">
+          {r.metier} à {r.ville}
+          {r.rayon_km ? `, ${r.rayon_km} km autour` : ""}
+          {r.taille !== "toutes" && `, ${libelleTaille(r.taille)}`}. Lancée {jourParle(r.cree_le)}
+          {r.auteur_email && ` par ${nomPropre(r.auteur_email.split("@")[0])}`}.
+        </p>
       </div>
+      <div className="flex flex-col gap-2">
+        <Ligne part={part} vide={!active && !bilan?.appelees} />
+        <p className="text-base text-doux">
+          {active
+            ? (progression.etape ?? STATUTS_RECHERCHE[r.statut])
+            : zoneEpuisee(bilan ?? undefined)
+              ? "Tout est appelé ici : change de ville ou de métier."
+              : bilan
+                ? `${bilan.appelees} appelée${s(bilan.appelees)} sur ${bilan.total}, ${bilan.a_rappeler} à rappeler. ${r.nb_nouveaux} nouvelle${s(r.nb_nouveaux)}, ${r.nb_connus} déjà connue${s(r.nb_connus)}.`
+                : STATUTS_RECHERCHE[r.statut]}
+        </p>
+      </div>
+      {!admin && !active && (numeros ?? 0) > 0 && (
+        <Link href="/appels/mode" className="bouton bouton-grand self-start">
+          <Icone nom="telephone" />
+          Commencer à appeler
+        </Link>
+      )}
 
       {r.statut === "en_attente" && !workerEnMarche(worker?.vu_le) && (
-        <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-[20px] bg-ambre-fond px-5 py-4 text-ambre">
           {admin
             ? "Le programme de recherche est arrêté. Lance-le sur l'ordinateur (lancer.bat) : la recherche démarrera toute seule."
             : "Ta recherche est bien enregistrée. Elle démarrera toute seule un peu plus tard : tu n'as rien à faire, reviens voir ici."}
         </p>
       )}
       {r.statut === "echouee" && (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">
           {r.erreur ?? tache?.erreur ?? "Erreur inconnue."}
           {tache?.statut === "en_attente" &&
             ` Nouvel essai automatique (${tache.tentatives} sur ${tache.max_tentatives}).`}
@@ -144,7 +153,7 @@ async function Detail({
       )}
 
       {ailleurs > 0 && (
-        <p className="mt-4 text-sm text-neutral-600">
+        <p className="text-base text-doux">
           {ailleurs} entreprise{ailleurs > 1 ? "s sont déjà suivies" : " est déjà suivie"} par un autre appelant : on ne
           te les montre pas, pour que personne ne soit appelé deux fois.
         </p>
@@ -154,21 +163,12 @@ async function Detail({
   );
 }
 
-function Chiffre({ libelle, valeur }: { libelle: string; valeur: number }) {
-  return (
-    <div>
-      <div className="text-2xl font-semibold tabular-nums">{valeur.toLocaleString("fr-FR")}</div>
-      <div className="text-xs text-neutral-500">{libelle}</div>
-    </div>
-  );
-}
-
 async function Entreprises({ rechercheId, page }: { rechercheId: string; page: number }) {
   const supabase = await createClient();
   const debut = (page - 1) * PAR_PAGE;
   const { data, count, error } = await supabase
     .from("prospects")
-    .select("id, nom, siren, adresse, code_naf, donnees, recherches_prospects!inner(nouveau)", {
+    .select("id, nom, adresse, ville, domaine, telephone, statut, code_naf, donnees, recherches_prospects!inner(nouveau)", {
       count: "exact",
     })
     .eq("recherches_prospects.recherche_id", rechercheId)
@@ -177,118 +177,70 @@ async function Entreprises({ rechercheId, page }: { rechercheId: string; page: n
 
   if (error) {
     return (
-      <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+      <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">
         Lecture impossible : {error.message}
       </p>
     );
   }
   if (!data?.length) {
-    return <p className="mt-8 text-sm text-neutral-500">Aucune entreprise pour l&apos;instant.</p>;
+    return <p className="rounded-3xl border-[1.5px] border-dashed border-bord p-6 text-doux">Aucune entreprise pour l&apos;instant.</p>;
   }
 
   const total = count ?? data.length;
   const pages = Math.ceil(total / PAR_PAGE);
 
   return (
-    <section className="mt-8">
-      <h2 className="text-lg font-semibold">
-        Entreprises{" "}
-        <span className="font-normal text-neutral-500">
-          ({total.toLocaleString("fr-FR")}
-          {pages > 1 && `, page ${page} sur ${pages}`})
-        </span>
-      </h2>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-neutral-500">
-            <tr>
-              <th className="py-2 pr-4 font-medium">Entreprise</th>
-              <th className="py-2 pr-4 font-medium">Adresse</th>
-              <th className="py-2 pr-4 font-medium">Activité</th>
-              <th className="py-2 pr-4 font-medium">Effectif</th>
-              <th className="py-2 pr-4 font-medium">Dirigeant</th>
-              <th className="py-2 font-medium">SIREN</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((p) => {
-              const registre = ((p.donnees as { registre?: Registre })?.registre ?? {}) as Registre;
-              const lien = (p.recherches_prospects as { nouveau: boolean }[])[0];
-              const dirigeant = registre.dirigeants?.[0];
-              const annee = registre.date_creation?.slice(0, 4);
-              return (
-                <tr key={p.id} className="border-t border-neutral-200 align-top">
-                  <td className="py-2 pr-4">
-                    <Link href={`/prospects/${p.id}`} className="font-medium underline-offset-2 hover:underline">
-                      {p.nom}
-                    </Link>
-                    {lien && (
-                      <span
-                        className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
-                          lien.nouveau ? "bg-emerald-50 text-emerald-800" : "bg-neutral-100 text-neutral-600"
-                        }`}
-                      >
-                        {lien.nouveau ? "Nouvelle" : "Déjà connue"}
-                      </span>
-                    )}
-                    {registre.nom_complet && registre.nom_complet !== p.nom && (
-                      <span className="block text-xs text-neutral-500">{registre.nom_complet}</span>
-                    )}
-                    {annee && <span className="block text-xs text-neutral-500">Créée en {annee}</span>}
-                  </td>
-                  <td className="py-2 pr-4">
-                    {p.adresse ?? "—"}
-                    {registre.est_siege === false && (
-                      <span className="block text-xs text-neutral-500">Établissement secondaire</span>
-                    )}
-                  </td>
-                  <td className="py-2 pr-4">
-                    {libelleNaf(p.code_naf) ?? "—"}
-                    {p.code_naf && <span className="block text-xs text-neutral-500">{p.code_naf}</span>}
-                  </td>
-                  <td className="py-2 pr-4 whitespace-nowrap">
-                    {libelleTranche(registre.tranche_effectif_salarie)}
-                  </td>
-                  <td className="py-2 pr-4">
-                    {dirigeant ? (
-                      <>
-                        {dirigeant.denomination ??
-                          `${nomPropre(dirigeant.prenoms?.split(" ")[0])} ${nomPropre(dirigeant.nom)}`}
-                        {dirigeant.qualite && (
-                          <span className="block text-xs text-neutral-500">{dirigeant.qualite}</span>
-                        )}
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="py-2 whitespace-nowrap">
-                    <a
-                      href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${p.siren}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline underline-offset-2 hover:text-neutral-900"
-                    >
-                      {p.siren}
-                    </a>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+    <section className="flex flex-col gap-4">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-3">
+        {data.map((p) => {
+          const donnees = (p.donnees ?? {}) as { registre?: Registre; site?: AnalyseSite };
+          const registre = donnees.registre;
+          const lien = (p.recherches_prospects as { nouveau: boolean }[])[0];
+          const detail = [
+            constatCourt(donnees.site, p.domaine),
+            registre?.tranche_effectif_salarie !== undefined && libelleTranche(registre.tranche_effectif_salarie),
+            personneADemander(registre),
+          ].filter((x) => x && x !== "—");
+          return (
+            <li key={p.id}>
+              <Link href={`/prospects/${p.id}`} className="b flex h-full min-h-24 flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] bg-carte px-5 py-4 hover:bg-actif">
+                <span className="flex min-w-0 flex-[1_1_210px] flex-col gap-1">
+                  <span className="text-lg leading-tight font-semibold">{nomPropre(p.nom)}</span>
+                  <span className="text-[15px] leading-snug text-doux">
+                    {detail.join(", ") || (libelleNaf(p.code_naf) ?? nomPropre(p.ville))}
+                  </span>
+                </span>
+                <span className="flex flex-col gap-1 tabular-nums sm:items-end">
+                  <span className={`text-[17px] font-semibold ${p.telephone ? "" : "text-doux"}`}>
+                    {p.telephone ? telephoneLisible(p.telephone) : "Pas de numéro"}
+                  </span>
+                  <span className="text-sm text-doux">
+                    {p.statut !== "a_appeler" ? (STATUTS_PROSPECT[p.statut] ?? p.statut) : lien?.nouveau === false ? "Déjà connue" : p.telephone ? "À appeler" : "À compléter sur sa fiche"}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
       {pages > 1 && (
-        <nav className="mt-4 flex gap-4 text-sm">
-          {page > 1 && (
-            <Link href={`/recherches/${rechercheId}?page=${page - 1}`} className="underline">
-              ← Page précédente
+        <nav aria-label="Pages" className="flex items-center justify-between gap-4">
+          {page > 1 ? (
+            <Link href={`/recherches/${rechercheId}?page=${page - 1}`} className="bouton-2">
+              Page précédente
             </Link>
+          ) : (
+            <span />
           )}
-          {page < pages && (
-            <Link href={`/recherches/${rechercheId}?page=${page + 1}`} className="underline">
-              Page suivante →
+          <span className="text-doux">
+            Page {page} sur {pages}
+          </span>
+          {page < pages ? (
+            <Link href={`/recherches/${rechercheId}?page=${page + 1}`} className="bouton-2">
+              Page suivante
             </Link>
+          ) : (
+            <span />
           )}
         </nav>
       )}

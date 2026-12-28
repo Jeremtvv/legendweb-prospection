@@ -170,6 +170,9 @@ main a.underline {
   color: var(--vert);
   text-underline-offset: 4px;
 }
+main .carte-verte a.underline {
+  color: inherit;
+}
 
 /* Les factures s'impriment sur fond blanc. */
 @media print {
@@ -425,6 +428,22 @@ main a.underline {
     background: var(--color-actif);
   }
 
+  /* La barre collée en bas, quand on a choisi quelque chose dans une liste. */
+  .barre-choix {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px 24px;
+    padding: 18px 32px;
+    border-radius: 28px;
+    background: var(--color-carte);
+    box-shadow: 0 0 0 10px var(--background);
+  }
+
   .chiffre {
     font-family: var(--font-titre);
     font-weight: 700;
@@ -440,6 +459,10 @@ main a.underline {
   }
   body:has(.menu-bas) .avis {
     bottom: 104px;
+  }
+  body:has(.menu-bas) .barre-choix {
+    bottom: 92px;
+    padding: 14px 20px;
   }
 }
 

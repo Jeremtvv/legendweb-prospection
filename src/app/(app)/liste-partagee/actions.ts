@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { monProfil } from "@/lib/profil";
+import type { Retour } from "@/lib/montants";
 import { createClient } from "@/lib/supabase/server";
 
 function revalider(id: string) {
@@ -52,15 +53,23 @@ export async function liberer(formData: FormData) {
   await changer(formData, LIBRE);
 }
 
-// Un appelant (ou un admin) prend une entreprise libre de la liste partagée. Renvoie ce qui s'est passé.
-export async function prendre(_etat: string | null, formData: FormData): Promise<string | null> {
-  const id = String(formData.get("id") ?? "");
-  if (!id) return null;
+// Prendre plusieurs entreprises d'un coup : la base décide pour chacune (la première personne arrivée gagne).
+export async function prendrePlusieurs(ids: string[]): Promise<Retour> {
+  const choisis = [...new Set(ids.map(String))].slice(0, 100);
+  if (!choisis.length) return { ok: false, message: "Choisis au moins une entreprise." };
   const supabase = await createClient();
-  const { data: prise, error } = await supabase.rpc("prendre", { prospect_: id });
-  revalider(id);
-  if (error) return `Impossible : ${error.message}`;
-  return prise
-    ? "C'est fait : l'entreprise est à toi pendant 15 jours. Elle est dans tes appels du jour."
-    : "Trop tard : quelqu'un d'autre vient de la prendre.";
+  let prises = 0;
+  let echec = "";
+  for (const id of choisis) {
+    const { data, error } = await supabase.rpc("prendre", { prospect_: id });
+    if (error) echec = error.message;
+    else if (data) prises++;
+  }
+  revalider(choisis[0]);
+  if (!prises) return { ok: false, message: echec ? `Impossible : ${echec}` : "Trop tard : quelqu'un d'autre vient de les prendre." };
+  const manque = choisis.length - prises;
+  return {
+    ok: true,
+    message: `${prises} entreprise${prises > 1 ? "s ajoutées" : " ajoutée"}, à toi pendant 15 jours.${manque ? ` ${manque} déjà prise${manque > 1 ? "s" : ""} par quelqu'un d'autre.` : ""}`,
+  };
 }

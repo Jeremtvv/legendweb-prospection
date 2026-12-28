@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { OngletsDuRole } from "@/components/onglets-du-role";
 import { connection } from "next/server";
 import { Squelette } from "@/components/squelette";
 import type { Dossier } from "@/lib/dossier";
@@ -14,7 +15,11 @@ const CHAMP = "rounded-lg border border-neutral-300 px-3 py-2 text-sm";
 export default function SelectionPage(props: PageProps<"/selection">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte max-w-[1312px]">
+      <main className="page">
+        <Suspense fallback={<div className="h-13" />}>
+          <OngletsDuRole />
+        </Suspense>
+        <div>
         <h1 className="text-2xl font-semibold">Notre sélection</h1>
         <p className="mt-1 text-neutral-600">
           Des entreprises étudiées une par une, les meilleures en premier. Clique sur un nom : ce qui ne va pas sur leur
@@ -23,6 +28,7 @@ export default function SelectionPage(props: PageProps<"/selection">) {
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Liste searchParams={props.searchParams} />
         </Suspense>
+        </div>
       </main>
     </div>
   );
