@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete, EnteteVide } from "@/components/entete";
 import { Marque } from "@/components/liens-menu";
-import { estMembreConnecte } from "@/lib/session";
+import { doitChoisirMotDePasse, estMembreConnecte } from "@/lib/session";
 
 // La barre des pages publiques : un membre connecté retrouve le menu de l'outil,
 // un visiteur voit « Se connecter » et « Postuler ».
@@ -17,7 +17,8 @@ export function EnteteAccueil() {
 
 async function Choix() {
   await connection();
-  return (await estMembreConnecte()) ? <Entete /> : <BarreVisiteur />;
+  if (await estMembreConnecte()) return <Entete />;
+  return (await doitChoisirMotDePasse()) ? <EnteteVide /> : <BarreVisiteur />;
 }
 
 function BarreVisiteur() {

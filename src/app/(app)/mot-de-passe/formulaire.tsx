@@ -12,9 +12,9 @@ export function FormulaireMotDePasse() {
   if (etat.statut === "ok") {
     return (
       <div role="status" className="entre flex flex-col items-start gap-5">
-        <p className="text-xl font-semibold">C&apos;est enregistré. La prochaine fois, connecte-toi avec ce mot de passe.</p>
-        <Link href="/tableau-de-bord" className="bouton min-h-[60px]!">
-          Aller à l&apos;accueil
+        <p className="text-xl font-semibold">C&apos;est enregistré. {etat.reconnexion ? "Connecte-toi" : "La prochaine fois, connecte-toi"} avec ce mot de passe.</p>
+        <Link href={etat.reconnexion ? "/login" : "/tableau-de-bord"} className="bouton min-h-[60px]!">
+          {etat.reconnexion ? "Me connecter" : "Aller à l'accueil"}
         </Link>
       </div>
     );
