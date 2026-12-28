@@ -10,14 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 export default function GainsPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte">
-        <h1 className="text-2xl font-semibold">Ma cagnotte</h1>
-        <p className="mt-1 text-neutral-600">
-          Tes commissions s&apos;ajoutent ici. Retire ce que tu veux, quand tu veux : le site prépare ta facture et Legend
-          Web te fait le virement. Chaque client te rapporte une commission par mois tant qu&apos;il reste abonné : pendant 12
-          mois même si ton contrat s&apos;arrête, puis aussi longtemps que tu travailles avec nous.
-        </p>
-        <Suspense fallback={<Squelette className="mt-6" />}>
+      <main className="page gap-5!">
+        <Suspense fallback={<Squelette />}>
           <Contenu />
         </Suspense>
       </main>

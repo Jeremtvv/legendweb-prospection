@@ -1,26 +1,23 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { Avis } from "@/components/avis";
-import { Bulle } from "@/components/bulle";
+import { Squelette } from "@/components/squelette";
 import { bullesParProspect } from "@/lib/messages";
-import { NoteRelais } from "@/components/fiche-relais";
-import { Parcours } from "@/components/parcours";
-import type { Plan } from "@/lib/commissions";
-import { telephoneLisible } from "@/lib/fiche";
 import { monProfil } from "@/lib/profil";
-import { dateCourte, joursDepuis, nomPropre } from "@/lib/recherches";
+import type { Plan } from "@/lib/commissions";
+import { type Registre, personneADemander } from "@/lib/fiche";
+import { jourDeParis, jourParle, momentParle } from "@/lib/heure";
+import { nomPropre } from "@/lib/recherches";
 import type { Relais } from "@/lib/relais";
 import { createClient } from "@/lib/supabase/server";
-import { BoutonsRelais } from "./boutons";
+import { Dossiers, type Dossier } from "./dossiers";
 
-export default function AConclurePage() {
+export default function AConclurePage(props: PageProps<"/a-conclure">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="page-texte">
+      <main className="page">
         <Suspense fallback={<Squelette className="" />}>
-          <Contenu />
+          <Contenu searchParams={props.searchParams} />
         </Suspense>
         <Avis />
       </main>
@@ -28,111 +25,63 @@ export default function AConclurePage() {
   );
 }
 
-async function Contenu() {
+type Ligne = Omit<Relais, "prospects"> & {
+  prospects: { nom: string | null; telephone: string | null; ville: string | null; metier: string | null; registre: Registre | null } | null;
+};
+
+async function Contenu({ searchParams }: Pick<PageProps<"/a-conclure">, "searchParams">) {
   await connection();
+  const { relais: choisi } = await searchParams;
   const profil = await monProfil();
   const admin = profil?.role === "admin";
   const supabase = await createClient();
-  const [{ data }, { data: plans }, { data: equipe }] = await Promise.all([
-    supabase.from("relais").select("*, prospects(nom, telephone, ville, metier)").order("maj_le", { ascending: false }),
+  const [{ data, error }, { data: plans }, { data: equipe }] = await Promise.all([
+    supabase.from("relais").select("*, prospects(nom, telephone, ville, metier, registre:donnees->registre)").order("cree_le"),
     admin ? supabase.from("plans").select("*").eq("actif", true).order("ordre") : Promise.resolve({ data: [] }),
     supabase.from("equipe").select("email, nom"),
   ]);
-  const relais = (data ?? []) as Relais[];
-  const noms = new Map((equipe ?? []).map((m) => [m.email.toLowerCase(), m.nom as string]));
-  const enCours = relais.filter((r) => r.etape === "a_conclure" || r.etape === "conclu");
-  const termines = relais.filter((r) => r.etape === "signe" || r.etape === "perdu");
-  const bulles = await bullesParProspect(relais.map((r) => r.prospect_id));
+  if (error) return <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">Lecture impossible : {error.message}</p>;
+  const lignes = (data ?? []) as unknown as Ligne[];
+  const noms = new Map((equipe ?? []).map((m) => [m.email.toLowerCase(), (m.nom as string | null)?.split(" ")[0] ?? ""]));
+  const bulles = await bullesParProspect(lignes.map((r) => r.prospect_id));
 
+  const dossiers: Dossier[] = lignes.map((r) => {
+    const p = r.prospects;
+    const entreprise = nomPropre(p?.nom) || "Entreprise";
+    const par = noms.get(r.appelant_email.toLowerCase()) || nomPropre(r.appelant_email.split("@")[0]);
+    const attente = Math.round((Date.parse(jourDeParis()) - Date.parse(jourDeParis(new Date(r.cree_le)))) / 86_400_000);
+    return {
+      id: r.id,
+      prospectId: r.prospect_id,
+      etape: r.etape,
+      entreprise,
+      qui: [personneADemander(p?.registre), [p?.metier, p?.ville && `à ${nomPropre(p.ville)}`].filter(Boolean).join(" ")].filter(Boolean).join(", "),
+      telephone: p?.telephone ?? null,
+      par,
+      transmis: jourParle(r.cree_le),
+      retard: r.etape === "a_conclure" && attente >= 1 ? `Attend un appel depuis ${attente} jour${attente > 1 ? "s" : ""}` : null,
+      pourquoi: r.pourquoi,
+      dit: r.resume,
+      convenu: r.convenu,
+      creneau: r.creneau ? momentParle(r.creneau) : null,
+      negocier: r.chaleur === "a_negocier",
+      maj: jourParle(r.maj_le),
+      nonLus: bulles.get(r.prospect_id)?.nonLus ?? 0,
+    };
+  });
   return (
-    <>
-      <h1 className="text-2xl font-semibold">{admin ? "À conclure" : "Mes prospects transmis"}</h1>
-      <p className="mt-1 text-neutral-600">
-        {admin
-          ? "Les prospects chauds transmis par les appelants. Rappelez-les, puis faites avancer : conclu, puis signé. Le client reste au nom de l'appelant pour sa commission."
-          : "Les prospects que tu as transmis. Les responsables les rappellent et concluent ; tu vois ici où ils en sont. Signé, la commission arrive dans ta cagnotte."}
-      </p>
-
-      <h2 className="mt-8 font-semibold">En cours ({enCours.length})</h2>
-      {enCours.length === 0 && <p className="mt-2 text-sm text-neutral-500">Rien en cours.</p>}
-      <div className="mt-3 flex flex-col gap-4">
-        {enCours.map((r) => (
-          <Carte key={r.id} r={r} bulle={bulles.get(r.prospect_id)} admin={admin} nom={noms.get(r.appelant_email.toLowerCase())} plans={(plans ?? []) as Plan[]} />
-        ))}
-      </div>
-
-      {termines.length > 0 && (
-        <>
-          <h2 className="mt-10 font-semibold">Terminés</h2>
-          <ul className="mt-3 divide-y divide-neutral-200 text-sm">
-            {termines.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <Link href={`/prospects/${r.prospect_id}`} className="font-medium hover:underline">
-                  {nomPropre(r.prospects?.nom) || "Prospect"}
-                </Link>
-                <span className="flex items-center gap-3 text-neutral-500">
-                  {admin && <span>par {noms.get(r.appelant_email.toLowerCase()) ?? r.appelant_email}</span>}
-                  <span>{dateCourte(r.maj_le)}</span>
-                  <Bulle prospectId={r.prospect_id} total={bulles.get(r.prospect_id)?.total ?? 0} nonLus={bulles.get(r.prospect_id)?.nonLus ?? 0} />
-                  <Parcours etape={r.etape} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
-  );
-}
-
-function Carte({
-  r,
-  bulle,
-  admin,
-  nom,
-  plans,
-}: {
-  r: Relais;
-  bulle?: { total: number; nonLus: number };
-  admin: boolean;
-  nom?: string;
-  plans: Plan[];
-}) {
-  return (
-    <article className="rounded-2xl border border-neutral-200 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href={`/prospects/${r.prospect_id}`} className="text-lg font-semibold hover:underline">
-            {nomPropre(r.prospects?.nom) || "Prospect"}
-          </Link>
-          <p className="text-sm text-neutral-500">
-            {[r.prospects?.metier, nomPropre(r.prospects?.ville)].filter(Boolean).join(" · ")}
-            {r.prospects?.telephone && ` · ${telephoneLisible(r.prospects.telephone)}`}
-            {admin && ` · transmis par ${nom ?? r.appelant_email} le ${dateCourte(r.cree_le)}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {admin && r.etape === "a_conclure" && joursDepuis(r.cree_le) >= 1 && (
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs text-amber-900">
-              Attend ton appel depuis {joursDepuis(r.cree_le)} jour{joursDepuis(r.cree_le) > 1 ? "s" : ""}
-            </span>
-          )}
-          <Bulle prospectId={r.prospect_id} total={bulle?.total ?? 0} nonLus={bulle?.nonLus ?? 0} />
-          <Parcours etape={r.etape} />
-        </div>
-      </div>
-      <div className="mt-4">
-        <NoteRelais r={r} />
-      </div>
-      {admin && (
-        <BoutonsRelais
-          id={r.id}
-          etape={r.etape}
-          client={nomPropre(r.prospects?.nom) || "ce prospect"}
-          appelant={nom ?? r.appelant_email}
-          plans={plans}
-        />
-      )}
-    </article>
+    <Dossiers
+      dossiers={dossiers}
+      admin={admin}
+      plans={((plans ?? []) as Plan[]).map((p) => ({
+        id: p.id,
+        nom: p.nom,
+        prix_mensuel: Number(p.prix_mensuel),
+        commission_premier_mois: Number(p.commission_premier_mois),
+        commission_mensuelle: Number(p.commission_mensuelle),
+      }))}
+      choisi={typeof choisi === "string" ? choisi : null}
+      aujourdhui={jourDeParis()}
+    />
   );
 }
