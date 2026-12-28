@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { eur } from "@/lib/commissions";
+import { startTransition, useActionState, useState } from "react";
+import { ConfirmerSignature, OptionsPlans, type PlanSignature } from "@/components/confirmer-signature";
 import { type EtatRelais, signerClient } from "./actions";
 
 const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm";
@@ -9,18 +9,29 @@ const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 tex
 // Réservé aux responsables : le client a signé, sa commission va à l'appelant choisi.
 export function FormulaireSignature({
   prospectId,
+  client,
   appelants,
   propose,
   plans,
 }: {
   prospectId: string;
+  client: string;
   appelants: { email: string; nom: string }[];
   propose: string;
-  plans: { id: string; nom: string; prix_mensuel: number }[];
+  plans: PlanSignature[];
 }) {
   const [etat, action, enCours] = useActionState<EtatRelais, FormData>(signerClient.bind(null, prospectId), { statut: "vide" });
+  // Ce qui est rempli, en attente du « oui ».
+  const [saisie, setSaisie] = useState<FormData | null>(null);
+  const plan = saisie && plans.find((p) => p.id === saisie.get("plan"));
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaisie(new FormData(e.currentTarget));
+      }}
+      className="flex flex-wrap items-end gap-3"
+    >
       <label className="flex flex-col gap-1 text-sm">
         Commission pour
         <select name="appelant" required defaultValue={propose} className={CHAMP}>
@@ -36,12 +47,8 @@ export function FormulaireSignature({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         Plan
-        <select name="plan" required className={CHAMP}>
-          {plans.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nom} ({eur(Number(p.prix_mensuel))}/mois)
-            </option>
-          ))}
+        <select name="plan" required defaultValue="" className={CHAMP}>
+          <OptionsPlans plans={plans} />
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -56,6 +63,19 @@ export function FormulaireSignature({
         {enCours ? "Enregistrement…" : "Enregistrer la signature"}
       </button>
       {etat.statut === "erreur" && <p role="alert" className="w-full text-sm text-red-700">{etat.message}</p>}
+      {saisie && plan && (
+        <ConfirmerSignature
+          client={client}
+          appelant={appelants.find((a) => a.email === saisie.get("appelant"))?.nom ?? String(saisie.get("appelant"))}
+          plan={plan}
+          signeLe={String(saisie.get("signe_le") ?? "")}
+          surNon={() => setSaisie(null)}
+          surOui={() => {
+            setSaisie(null);
+            startTransition(() => action(saisie));
+          }}
+        />
+      )}
     </form>
   );
 }

@@ -261,3 +261,12 @@ Attend le lancement : DataForSEO, serveur pour le programme de recherche, nom de
 - `/postuler` demande un CV en PDF (obligatoire, 4 Mo au plus). Pas de lettre de motivation : le texte « Pourquoi ça t'intéresse ? » suffit.
 - Gérer → Candidatures : bouton « Voir le CV ». Supprimer une candidature supprime aussi son CV.
 - Les fichiers sont dans l'espace privé `cv` de Supabase : seuls les responsables les lisent, par un lien valable une minute. Un visiteur ne peut déposer que le CV de la candidature qu'il vient d'envoyer.
+
+## Quatre corrections (28/12/2026, demande de Kylian)
+
+- « Virement fait » passe par la fonction `noter_virement` (migration `20261228140000_virement_une_seule_fois.sql`, **à appliquer avant la mise en ligne du code**) : versement et demande sont notés en une seule opération, une demande ne donne jamais deux versements.
+- « Conclu », « Signé » et « Perdu » demandent confirmation. Aucun plan n'est choisi d'avance, et la confirmation de « Signé » rappelle le client, le plan et la commission (page « À conclure » et fiche).
+- Mode appel : la note et les quatre résultats restent collés en bas de l'écran.
+- Accueil public : plus de promesse de coordonnées. Liste d'appels vide : « Prendre des entreprises » ou « Lancer une recherche ».
+
+Testé par Claude : base Supabase locale avec des données inventées, deux responsables qui confirment en même temps.

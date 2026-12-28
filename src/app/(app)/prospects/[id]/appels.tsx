@@ -70,16 +70,20 @@ export function BoutonAppeler({ telephone, bloque }: { telephone: string | null;
 
 // suivant : en mode appel, l'adresse du prospect suivant, ouverte dès que le résultat est noté.
 // chaud : la même adresse, mais qui propose d'abord de transmettre le prospect.
+// fixe : en mode appel, le formulaire est dans une barre collée en bas de l'écran. Le détail s'ouvre alors
+// au-dessus des boutons, et défile s'il est trop haut.
 // admin : seuls les admins peuvent marquer un client ; l'appelant transmet le prospect.
 export function FormulaireAppel({
   prospectId,
   suivant,
   chaud,
+  fixe = false,
   admin = false,
 }: {
   prospectId: string;
   suivant?: string;
   chaud?: string;
+  fixe?: boolean;
   admin?: boolean;
 }) {
   const [note, setNote] = useState("");
@@ -99,20 +103,8 @@ export function FormulaireAppel({
   }, ETAT_INITIAL);
 
   const bouton = "rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-40";
-  return (
-    <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
-        Note (facultative)
-        <textarea
-          name="note"
-          rows={2}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Ce qui s'est dit, le prénom de l'interlocuteur…"
-          className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-        />
-      </label>
-
+  const defile = fixe ? "max-h-[45dvh] overflow-y-auto" : "";
+  const boutons = (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <button
           type="submit"
@@ -138,9 +130,11 @@ export function FormulaireAppel({
           </button>
         ))}
       </div>
-
+  );
+  const detailDuChoix = (
+    <>
       {(choix === "interesse" || choix === "a_rappeler") && (
-        <div className="flex flex-col gap-4 rounded-xl bg-neutral-50 p-4">
+        <div className={`flex flex-col gap-4 rounded-xl bg-neutral-50 p-4 ${defile}`}>
           {choix === "interesse" && (
             <fieldset className="grid gap-2 text-sm sm:grid-cols-3">
               <legend className="mb-2">Où en est-il ?</legend>
@@ -189,7 +183,7 @@ export function FormulaireAppel({
       )}
 
       {choix === "pas_interesse" && (
-        <div className="grid gap-2 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3">
+        <div className={`grid gap-2 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3 ${defile}`}>
           {NEGATIFS.map((n) => (
             <button
               key={n.valeur}
@@ -214,6 +208,33 @@ export function FormulaireAppel({
             </button>
           ))}
         </div>
+      )}
+    </>
+  );
+  return (
+    <form action={action} className={`flex flex-col ${fixe ? "gap-3" : "gap-4"}`}>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className={fixe ? "sr-only" : ""}>Note (facultative)</span>
+        <textarea
+          name="note"
+          rows={fixe ? 1 : 2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={fixe ? "Note (facultative)" : "Ce qui s'est dit, le prénom de l'interlocuteur…"}
+          className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
+        />
+      </label>
+
+      {fixe ? (
+        <>
+          {detailDuChoix}
+          {boutons}
+        </>
+      ) : (
+        <>
+          {boutons}
+          {detailDuChoix}
+        </>
       )}
 
       {etat?.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}

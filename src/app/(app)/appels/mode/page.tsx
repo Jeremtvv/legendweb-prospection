@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { AnnulerAppel, BoutonAppeler, FormulaireAppel } from "@/app/(app)/prospects/[id]/appels";
 import { FormulaireRelais } from "@/app/(app)/prospects/[id]/relais";
 import { Objections } from "@/components/objections";
+import { PersonneAAppeler } from "@/components/personne-a-appeler";
 import { QuiJAppelle } from "@/components/qui-jappelle";
 import { BlocDossier } from "@/components/bloc-dossier";
 import type { Dossier } from "@/lib/dossier";
@@ -122,19 +123,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
     return (
       <>
         {bandeau}
-        <div className="mt-6 rounded-2xl border border-neutral-200 p-8 text-center">
-          <p className="text-xl font-semibold">C&apos;est fini pour aujourd&apos;hui.</p>
-          <p className="mt-2 text-neutral-600">
-            {passes.length
-              ? "Tu as fait le tour de la liste. Les prospects passés sont toujours dans les appels du jour."
-              : "Plus personne à appeler aujourd'hui."}
-          </p>
-          {passes.length > 0 && (
-            <Link href="/appels/mode" className="mt-4 inline-block underline">
-              Reprendre les prospects passés
-            </Link>
-          )}
-        </div>
+        <PersonneAAppeler passes={passes.length > 0} admin={admin} />
       </>
     );
   }
@@ -232,18 +221,19 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
         )}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
-        <h2 className="text-lg font-semibold">Résultat de l&apos;appel</h2>
-        <p className="mt-1 text-sm text-neutral-600">Une fois noté, le prospect suivant s&apos;ouvre tout seul.</p>
-        <div className="mt-4">
-          <FormulaireAppel
-            key={ligne.id}
-            prospectId={ligne.id}
-            suivant={apres}
-            chaud={lienModeAppel([...passes, ligne.id], ligne.id, true)}
-            admin={admin}
-          />
-        </div>
+      {/* Toujours à l'écran, où qu'on en soit dans la page : on note le résultat sans la parcourir. */}
+      <section
+        aria-label="Résultat de l'appel"
+        className="sticky bottom-0 z-20 -mx-4 mt-6 rounded-t-2xl border border-neutral-300 p-3 shadow-xl sm:mx-0 sm:p-4"
+      >
+        <FormulaireAppel
+          key={ligne.id}
+          prospectId={ligne.id}
+          suivant={apres}
+          chaud={lienModeAppel([...passes, ligne.id], ligne.id, true)}
+          fixe
+          admin={admin}
+        />
       </section>
     </>
   );

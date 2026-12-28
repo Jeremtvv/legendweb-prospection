@@ -106,7 +106,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
   const [{ data: dernierMessage }, { data: membres }, { data: plans }, { data: contrat }] = await Promise.all([
     supabase.from("messages").select("appelant_email").eq("prospect_id", id).order("cree_le", { ascending: false }).limit(1).maybeSingle(),
     admin ? supabase.from("equipe").select("email, nom, role").order("nom") : Promise.resolve({ data: [] }),
-    admin ? supabase.from("plans").select("id, nom, prix_mensuel").eq("actif", true).order("ordre") : Promise.resolve({ data: [] }),
+    admin ? supabase.from("plans").select("id, nom, prix_mensuel, commission_premier_mois, commission_mensuelle").eq("actif", true).order("ordre") : Promise.resolve({ data: [] }),
     admin
       ? supabase.from("contrats").select("id, appelant_email, plan_nom, signe_le").eq("prospect_id", id).is("resilie_le", null).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -340,7 +340,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
                 À remplir quand l&apos;entreprise a signé, même si elle s&apos;est inscrite seule après son audit.
                 L&apos;appelant est prévenu, et sa commission va dans sa cagnotte.
               </p>
-              <FormulaireSignature prospectId={p.id} appelants={appelants} propose={propose} plans={plans ?? []} />
+              <FormulaireSignature prospectId={p.id} client={nomPropre(p.nom) || "Cette entreprise"} appelants={appelants} propose={propose} plans={plans ?? []} />
             </>
           )}
         </section>

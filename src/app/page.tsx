@@ -130,7 +130,7 @@ function Etapes() {
   const etapes = [
     {
       titre: "Tu choisis qui appeler",
-      texte: "L'outil te trouve des entreprises par métier et par ville, avec leurs coordonnées et ce qui les empêche d'être bien trouvées.",
+      texte: "L'outil te trouve des entreprises par métier et par ville, avec leur nom et leur adresse. Tu cherches leur numéro et leur site, tu les ajoutes, et l'outil regarde ce qui empêche ce site d'être bien trouvé.",
     },
     {
       titre: "Tu appelles",

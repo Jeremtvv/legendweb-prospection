@@ -135,28 +135,15 @@ export async function ajouterVersement(
   return { ok: true, message: "Versement bien noté." };
 }
 
-// Le virement d'une demande est fait : on l'enregistre comme versement.
+// Le virement d'une demande est fait : la base note le versement et marque la demande payée d'un seul coup,
+// donc deux confirmations en même temps ne donnent qu'un versement.
 export async function virementFait(id: string): Promise<Retour> {
   const supabase = await createClient();
-  const { data: d } = await supabase.from("demandes_versement").select("*").eq("id", String(id)).eq("statut", "en_attente").maybeSingle();
-  if (!d) return { ok: false, message: "Cette demande n'est plus en attente. Recharge la page." };
-  const { data: v } = await supabase
-    .from("versements")
-    .insert({ appelant_email: d.appelant_email, montant: d.montant, note: `Facture ${d.numero}` })
-    .select("id")
-    .single();
-  // Versement pas enregistré : la demande reste en attente.
-  if (!v) return RATE;
-  const { data: maj, error } = await supabase
-    .from("demandes_versement")
-    .update({ statut: "payee", versement_id: v.id, traitee_le: new Date().toISOString() })
-    .eq("id", d.id)
-    .select("id");
+  const { data: appelant, error } = await supabase.rpc("noter_virement", { demande_: String(id) });
+  if (error) return RATE;
   revalidatePath("/equipe");
-  revalidatePath(`/equipe/${encodeURIComponent(d.appelant_email)}`);
-  if (error || !maj?.length) {
-    return { ok: false, message: "Le versement est noté, mais la demande est restée en attente. Ne clique pas une deuxième fois : note-le et préviens l'autre responsable." };
-  }
+  if (!appelant) return { ok: false, message: "Cette demande n'est plus en attente : elle a déjà été traitée. Rien de plus n'a été noté." };
+  revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
   return { ok: true, message: "Virement bien noté." };
 }
 

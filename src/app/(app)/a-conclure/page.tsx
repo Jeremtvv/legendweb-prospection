@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
+import { Avis } from "@/components/avis";
 import { Bulle } from "@/components/bulle";
 import { bullesParProspect } from "@/lib/messages";
 import { NoteRelais } from "@/components/fiche-relais";
@@ -12,23 +13,23 @@ import { monProfil } from "@/lib/profil";
 import { dateCourte, joursDepuis, nomPropre } from "@/lib/recherches";
 import type { Relais } from "@/lib/relais";
 import { createClient } from "@/lib/supabase/server";
-import { avancerRelais, signerRelais } from "./actions";
+import { BoutonsRelais } from "./boutons";
 
-export default function AConclurePage({ searchParams }: PageProps<"/a-conclure">) {
+export default function AConclurePage() {
   return (
     <div className="flex flex-1 flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
         <Suspense fallback={<Squelette className="" />}>
-          <Contenu searchParams={searchParams} />
+          <Contenu />
         </Suspense>
+        <Avis />
       </main>
     </div>
   );
 }
 
-async function Contenu({ searchParams }: Pick<PageProps<"/a-conclure">, "searchParams">) {
+async function Contenu() {
   await connection();
-  const { echec } = await searchParams;
   const profil = await monProfil();
   const admin = profil?.role === "admin";
   const supabase = await createClient();
@@ -51,14 +52,6 @@ async function Contenu({ searchParams }: Pick<PageProps<"/a-conclure">, "searchP
           ? "Les prospects chauds transmis par les appelants. Rappelez-les, puis faites avancer : conclu, puis signé. Le client reste au nom de l'appelant pour sa commission."
           : "Les prospects que tu as transmis. Les responsables les rappellent et concluent ; tu vois ici où ils en sont. Signé, la commission arrive dans ta cagnotte."}
       </p>
-
-      {echec && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-          {echec === "contrat"
-            ? "Cette entreprise a déjà un contrat en cours : rien n'a été enregistré."
-            : "La signature n'a pas pu être enregistrée. Réessaie."}
-        </p>
-      )}
 
       <h2 className="mt-8 font-semibold">En cours ({enCours.length})</h2>
       {enCours.length === 0 && <p className="mt-2 text-sm text-neutral-500">Rien en cours.</p>}
@@ -132,38 +125,13 @@ function Carte({
         <NoteRelais r={r} />
       </div>
       {admin && (
-        <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-neutral-200 pt-4">
-          {r.etape === "a_conclure" && (
-            <form action={avancerRelais}>
-              <input type="hidden" name="id" value={r.id} />
-              <input type="hidden" name="etape" value="conclu" />
-              <button type="submit" className="rounded-lg border border-emerald-400 px-3 py-2 text-sm hover:bg-neutral-50">
-                Conclu
-              </button>
-            </form>
-          )}
-          <form action={signerRelais} className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="id" value={r.id} />
-            <select name="plan" className="rounded-lg border border-neutral-300 bg-transparent px-2 py-2 text-sm">
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nom} ({p.prix_mensuel} €/mois)
-                </option>
-              ))}
-            </select>
-            <input type="date" name="signe_le" className="rounded-lg border border-neutral-300 bg-transparent px-2 py-2 text-sm" />
-            <button type="submit" className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">
-              Signé
-            </button>
-          </form>
-          <form action={avancerRelais} className="ml-auto">
-            <input type="hidden" name="id" value={r.id} />
-            <input type="hidden" name="etape" value="perdu" />
-            <button type="submit" className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:underline">
-              Perdu
-            </button>
-          </form>
-        </div>
+        <BoutonsRelais
+          id={r.id}
+          etape={r.etape}
+          client={nomPropre(r.prospects?.nom) || "ce prospect"}
+          appelant={nom ?? r.appelant_email}
+          plans={plans}
+        />
       )}
     </article>
   );

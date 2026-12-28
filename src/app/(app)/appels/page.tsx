@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
+import { PersonneAAppeler } from "@/components/personne-a-appeler";
 import { MenuPoints, STYLE_ACTION } from "@/components/menu-points";
 import { COLONNES_DU_JOUR, type LigneDuJour, motif } from "@/lib/appels";
 import { telephoneLisible } from "@/lib/fiche";
@@ -109,13 +110,7 @@ async function Liste() {
       )}
 
       {lignes.length === 0 ? (
-        <p className="mt-6 text-neutral-500">
-          Rien à appeler aujourd&apos;hui. Lance une{" "}
-          <Link href="/recherches" className="underline">
-            nouvelle recherche
-          </Link>{" "}
-          pour trouver des prospects.
-        </p>
+        <PersonneAAppeler admin={admin} />
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-left text-sm">
