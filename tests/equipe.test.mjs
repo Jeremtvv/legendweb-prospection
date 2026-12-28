@@ -38,6 +38,7 @@ before(async () => {
   db = await creerBase();
   await sql("delete from equipe");
   await sql("delete from paliers");
+  for (const m of [ADMIN, ANNA]) await sql("insert into auth.users (id, email) values ($1, $2)", [m.id, m.email]);
   await sql("insert into equipe (email, nom, role) values ($1,'Admin','admin'), ($2,'Anna','appelant')", [ADMIN.email, ANNA.email]);
   await sql("insert into paliers (clients, bonus) values (2, 25), (5, 100)");
   const [plan] = await sql("select * from plans where nom = 'Pro'");

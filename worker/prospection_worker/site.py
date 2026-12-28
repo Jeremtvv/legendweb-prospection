@@ -23,6 +23,8 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from .reseau import AdresseInterdite, ouvrir, visiter
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0 Safari/537.36"
@@ -235,7 +237,7 @@ def reseaux(lecteur: Lecteur) -> dict[str, str]:
 
 def lire_robots(client: httpx.Client, origine: str) -> tuple[robotparser.RobotFileParser | None, list[str]]:
     try:
-        r = client.get(f"{origine}/robots.txt")
+        r = visiter(client, f"{origine}/robots.txt")
     except httpx.HTTPError:
         return None, []
     if r.status_code != 200 or "html" in r.headers.get("content-type", ""):
@@ -254,7 +256,7 @@ def dernier_contenu(client: httpx.Client, sources: list[str]) -> str | None:
         source = a_lire.pop(0)
         lus += 1
         try:
-            r = client.get(source)
+            r = visiter(client, source)
         except httpx.HTTPError:
             continue
         if r.status_code != 200:
@@ -316,17 +318,20 @@ def analyser(site: str, avancer=lambda fait, total, etape: None, avec_vitesse: b
     domaine = urlsplit(depart).netloc.lower().removeprefix("www.")
     resultat: dict = {"date": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "Analyse du site", "domaine": domaine}
 
-    with httpx.Client(headers=ENTETES, timeout=20, follow_redirects=True, verify=True) as client:
+    with ouvrir(ENTETES) as client:
         avancer(0, 4, "Lecture de la page d'accueil")
         accueil = None
         for url in (depart, depart.replace("https://", "http://", 1), f"https://www.{domaine}"):
             try:
                 debut = time.monotonic()
-                accueil = client.get(url)
+                accueil = visiter(client, url)
                 resultat["temps_reponse_ms"] = int((time.monotonic() - debut) * 1000)
                 break
             except httpx.ConnectError:
                 continue
+            except AdresseInterdite as e:
+                resultat["erreur"] = str(e)
+                break
             except httpx.HTTPError as e:
                 resultat["erreur"] = f"Site injoignable ({type(e).__name__})"
                 break
@@ -341,7 +346,7 @@ def analyser(site: str, avancer=lambda fait, total, etape: None, avec_vitesse: b
 
         # Le site redirige-t-il de lui-même http vers https ?
         try:
-            r_http = client.get(f"http://{urlsplit(final).netloc}/")
+            r_http = visiter(client, f"http://{urlsplit(final).netloc}/")
             resultat["redirige_vers_https"] = str(r_http.url).startswith("https://")
         except httpx.HTTPError:
             resultat["redirige_vers_https"] = None
@@ -368,7 +373,7 @@ def analyser(site: str, avancer=lambda fait, total, etape: None, avec_vitesse: b
             u = lien_interne(lec, final, hote, motif)
             if u and u != final:
                 try:
-                    r = client.get(u)
+                    r = visiter(client, u)
                     if r.status_code == 200 and "html" in r.headers.get("content-type", "html"):
                         pages[cle] = (str(r.url), r.text, lire(r.text))
                 except httpx.HTTPError:

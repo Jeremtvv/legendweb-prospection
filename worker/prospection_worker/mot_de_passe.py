@@ -55,6 +55,11 @@ def main() -> int:
             detail = r.text
         print(f"Supabase a refusé : {detail[:200]}")
         return 1
+    # Le compte est relié à la personne de l'équipe, et ses anciennes sessions sont fermées.
+    lien = http.post("/rest/v1/rpc/lier_compte", json={"email_": email, "compte_": r.json()["id"]})
+    if lien.status_code >= 400:
+        print(f"Mot de passe enregistré, mais le compte n'a pas pu être relié à l'équipe : {lien.text[:200]}")
+        return 1
     print(f"C'est fait : {email} peut se connecter au site avec ce mot de passe.")
     return 0
 

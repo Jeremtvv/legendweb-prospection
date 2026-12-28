@@ -32,16 +32,11 @@ export function requireSupabaseEnv(): { url: string; key: string } {
   return { url, key };
 }
 
-// Les seules adresses qui peuvent se connecter (variable EMAILS_AUTORISES,
-// séparées par des virgules). Liste vide = personne n'entre.
+// Les responsables prévenus par email (variable EMAILS_AUTORISES, séparées par des virgules).
+// Elle ne donne aucun accès : c'est la table « equipe » qui décide.
 export function emailsAutorises(): string[] {
   return (process.env.EMAILS_AUTORISES ?? "")
     .split(/[,;\s]+/)
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-}
-
-export function estAutorise(email: string | null | undefined): boolean {
-  if (!email) return false;
-  return emailsAutorises().includes(email.trim().toLowerCase());
 }

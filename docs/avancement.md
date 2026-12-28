@@ -281,3 +281,31 @@ Testé par Claude : base Supabase locale avec des données inventées, deux resp
 - La page Confidentialité mentionne ce suivi. **Prévenir l'équipe avant la mise en ligne** : la page affirme que c'est fait.
 
 Testé par Claude : base Supabase locale avec des données inventées, sur ordinateur, tablette et téléphone.
+
+## Sécurité, points 2 à 5 de l'audit (28/12/2026, demande de Kylian)
+
+- **Accès (point 2)** : un compte n'entre dans l'équipe qu'après avoir ouvert le lien reçu par email (`rattacher_compte`), ou si un responsable a choisi son mot de passe avec `mot-de-passe.bat` (`lier_compte`). Le compte est noté dans `equipe.compte_id`. Un compte créé avec un simple mot de passe n'ouvre rien, et perd ce mot de passe quand le vrai membre arrive. Une session fermée perd l'accès tout de suite.
+- `EMAILS_AUTORISES` ne donne plus aucun accès : elle sert seulement à prévenir les responsables par email. C'est la table `equipe` qui décide.
+- **Robot (point 3)** : `worker/prospection_worker/reseau.py` refuse les adresses internes avant la visite, à chaque redirection et au moment de la connexion. 3 Mo et 40 secondes au plus par page, ports web seulement.
+- **Connexion (point 4)** : mêmes phrases et mêmes délais pour toutes les adresses. 10 essais par adresse email et 40 en tout, par quart d'heure et par connexion internet. `peut_se_connecter` répond « oui » à tout le monde, pour l'ancien site : à supprimer une fois le nouveau code en ligne.
+- **« Ne plus contacter » (point 5)** : seuls les responsables lisent la liste et les raisons. Les appelants ont un simple oui ou non (`est_opposee`) ; le blocage vaut toujours pour tous.
+
+### Mise en ligne, dans cet ordre (Jérémy)
+
+1. Dans Supabase, SQL Editor, regarder les comptes déjà créés. Chaque compte doit être celui d'une personne connue, à des dates plausibles. Un compte douteux se supprime dans Authentication > Users **avant** l'étape 2, qui relie les comptes existants à l'équipe. Jérémy et Kylian doivent y être, avec le rôle `admin` et un compte.
+
+   ```sql
+   select e.email, e.role, e.actif, u.created_at, u.last_sign_in_at, u.email_confirmed_at
+   from public.equipe e left join auth.users u on lower(u.email) = e.email order by e.email;
+   ```
+
+2. Appliquer les migrations, une par une : `20261228140000_virement_une_seule_fois.sql`, `20261228170000_connexions_et_journal.sql`, puis `20261228200000_acces_confirme_et_opposition.sql`.
+3. Authentication > Sign In / Providers > Email : activer « Confirm email ».
+4. Authentication > Hooks : ajouter « Before User Created », type Postgres, fonction `public.hook_creation_compte`. Seules les adresses de l'équipe peuvent alors créer un compte. **Laisser « Allow new users to sign up » activé** : le couper bloquerait la première connexion des nouveaux membres.
+5. Authentication > Rate Limits : garder des limites basses. Elles protègent les appels faits directement à Supabase, sans passer par le site.
+6. Mettre le code en ligne.
+7. Sur le PC du robot : fermer la fenêtre, récupérer le dossier `worker` à jour en gardant son fichier `.env`, relancer `lancer.bat`. À faire aussi pour `mot-de-passe.bat` : l'ancienne version ne relie pas le compte, et la personne ne pourrait pas entrer.
+
+Reste vrai : en interrogeant Supabase directement avec la clé publique, on peut encore deviner si une adresse a un compte. C'est le fonctionnement de Supabase ; les limites de l'étape 5 le freinent, et cela ne donne aucun accès.
+
+Testé par Claude : les migrations et les droits sur une base Postgres en mémoire, le parcours de connexion dans un navigateur avec un faux service de connexion, le robot contre un serveur piégé. **Pas testé avec le vrai Supabase** : après la mise en ligne, essayer une connexion habituelle et une première connexion.

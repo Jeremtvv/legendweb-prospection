@@ -131,8 +131,11 @@ function ParLien({
         </span>
         <h2 className="text-[44px]! font-bold!">Regarde tes emails</h2>
         <p className="text-lg leading-normal text-encre-douce">
-          Le lien est parti à <strong className="break-all text-encre">{etat.email}</strong>. Ouvre-le depuis ce même navigateur : il
-          t&apos;amène à la page où tu choisis ton mot de passe.
+          Si <strong className="break-all text-encre">{etat.email}</strong> fait partie de l&apos;équipe, un lien vient de partir. Ouvre-le
+          depuis ce même navigateur : il t&apos;amène à la page où tu choisis ton mot de passe.
+        </p>
+        <p className="text-lg leading-normal text-encre-douce">
+          Rien reçu ? Regarde dans les indésirables, réessaie dans une heure, puis demande à un responsable.
         </p>
         <button type="button" onClick={versMotDePasse} className={`${AUTRE} self-start`}>
           Revenir à la connexion

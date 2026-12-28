@@ -135,15 +135,11 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     p.telephone && `telephone.eq.${p.telephone}`,
     p.domaine && `domaine.eq."${p.domaine}"`,
   ].filter(Boolean) as string[];
-  const [{ data: jumeaux }, { data: oppositions }] = await Promise.all([
+  const [{ data: jumeaux }, { data: opposee }] = await Promise.all([
     criteres.length
       ? supabase.from("prospects").select("id, nom").or(criteres.join(",")).neq("id", id).limit(5)
       : Promise.resolve({ data: [] as { id: string; nom: string }[] }),
-    supabase
-      .from("opposition")
-      .select("id")
-      .or([`siren.eq.${p.siren ?? "-"}`, ...criteres].join(","))
-      .limit(1),
+    supabase.rpc("est_opposee", { siren_: p.siren, telephone_: p.telephone, domaine_: p.domaine }),
   ]);
 
   const donnees = (p.donnees ?? {}) as {
@@ -185,7 +181,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     dernier.auteur_email?.toLowerCase() === profil?.email &&
     ["pas_de_reponse", "a_rappeler", ...STATUTS_CHAUDS, "refus", "hors_cible"].includes(p.statut) &&
     ilYaMoinsDe(dernier.cree_le, 10);
-  const bloque = p.statut === "ne_plus_contacter" || (oppositions?.length ?? 0) > 0;
+  const bloque = p.statut === "ne_plus_contacter" || opposee === true;
   const site = saisie.site?.valeur ?? (p.domaine as string | null) ?? "";
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     [p.nom, p.adresse].filter(Boolean).join(" "),

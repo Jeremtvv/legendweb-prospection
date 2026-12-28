@@ -1,12 +1,12 @@
 // Rafraîchit la session à chaque requête et protège les pages :
-// sans session valide d'une adresse autorisée, retour à /login.
+// sans session valide d'un membre de l'équipe, retour à /login.
 // L'accueil (/) et la page pour postuler sont ouverts à tous.
 
 import { createServerClient } from "@supabase/ssr";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { avecDelai, DELAI_OUTIL, DELAI_PUBLIC } from "@/lib/delai";
-import { estAutorise, supabaseEnv } from "@/lib/env";
+import { supabaseEnv } from "@/lib/env";
 import { PAGES_ADMIN } from "@/lib/pages-admin";
 
 const PAGES_PUBLIQUES = ["/login", "/auth/", "/postuler", "/api/reveil", "/mentions-legales", "/confidentialite"];
@@ -47,21 +47,17 @@ export async function updateSession(request: NextRequest) {
   if (!reponse || isAuthRetryableFetchError(reponse.error)) return redirection(request, "reveil");
   const email = reponse.data?.claims?.email as string | undefined;
   if (!email) return redirection(request);
-  // Les admins sont dans EMAILS_AUTORISES ; les appelants dans la table « equipe ».
-  const admin = estAutorise(email);
-  if (!admin) {
-    const verif = await avecDelai(supabase.rpc("est_membre"), DELAI_OUTIL);
-    if (!verif || verif.status >= 500 || verif.status === 0) return redirection(request, "reveil");
-    const membre = verif.data;
-    if (!membre) return redirection(request, "refuse");
-    if (PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-      const { data: estAdmin } = await supabase.rpc("est_admin");
-      if (!estAdmin) {
-        const url = request.nextUrl.clone();
-        url.pathname = "/tableau-de-bord";
-        url.search = "";
-        return NextResponse.redirect(url);
-      }
+  // Seule la base décide qui est membre et qui est responsable (table « equipe », compte confirmé).
+  const verif = await avecDelai(supabase.rpc("est_membre"), DELAI_OUTIL);
+  if (!verif || verif.status >= 500 || verif.status === 0) return redirection(request, "reveil");
+  if (!verif.data) return redirection(request, "refuse");
+  if (PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    const { data: estAdmin } = await supabase.rpc("est_admin");
+    if (!estAdmin) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/tableau-de-bord";
+      url.search = "";
+      return NextResponse.redirect(url);
     }
   }
   return response;

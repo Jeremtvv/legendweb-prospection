@@ -5,13 +5,16 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const DOSSIER = new URL("../supabase/migrations/", import.meta.url);
 
-export async function creerBase() {
+// `membresConnectes` : chaque compte a une session ouverte (même numéro que lui), et une personne ajoutée à
+// l'équipe est reliée à son compte, comme après sa première connexion.
+export async function creerBase({ membresConnectes = true } = {}) {
   const db = new PGlite();
   // Ce que Supabase fournit d'habitude : les rôles et les schémas « auth » et « storage ».
   await db.exec(`
-    create role anon; create role authenticated; create role service_role bypassrls;
+    create role anon; create role authenticated; create role service_role bypassrls; create role supabase_auth_admin;
     create schema auth;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key, email text, encrypted_password text, email_confirmed_at timestamptz default now());
+    create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade);
     create function auth.jwt() returns jsonb language sql stable as
       $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;
@@ -32,14 +35,24 @@ export async function creerBase() {
       throw new Error(`Migration ${f} : ${e.message}`);
     }
   }
+  if (membresConnectes) {
+    await db.exec(`
+      create function auth.ouvrir_session() returns trigger language plpgsql as
+        $$ begin insert into auth.sessions values (new.id, new.id); return null; end $$;
+      create trigger ouvrir_session after insert on auth.users for each row execute function auth.ouvrir_session();
+      create function auth.relier() returns trigger language plpgsql as
+        $$ begin new.compte_id := (select id from auth.users where email = new.email); return new; end $$;
+      create trigger relier before insert on public.equipe for each row execute function auth.relier();
+    `);
+  }
   return db;
 }
 
 // Exécute une requête comme le ferait le site pour une personne connectée.
-export async function commeMembre(db, { id, email }, sql, params = []) {
+export async function commeMembre(db, { id, email, session = id, amr = [] }, sql, params = []) {
   return db.transaction(async (tx) => {
     await tx.query("select set_config('request.jwt.claims', $1, true)", [
-      JSON.stringify({ sub: id, email, role: "authenticated" }),
+      JSON.stringify({ sub: id, email, role: "authenticated", session_id: session, amr }),
     ]);
     await tx.exec("set local role authenticated");
     return (await tx.query(sql, params)).rows;

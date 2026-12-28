@@ -1,8 +1,7 @@
 // Arrivée depuis le lien magique : on échange le code contre une session,
-// puis on vérifie que l'adresse fait partie des adresses autorisées.
+// puis la base relie ce compte à la personne de l'équipe : le lien prouve que l'adresse est bien la sienne.
 
 import { NextResponse, type NextRequest } from "next/server";
-import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
@@ -17,10 +16,10 @@ export async function GET(request: NextRequest) {
   if (error || !data.user) {
     return NextResponse.redirect(`${origin}/login?erreur=lien`);
   }
-  const membre = estAutorise(data.user.email) || (await supabase.rpc("est_membre")).data === true;
-  if (!membre) {
-    await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?erreur=refuse`);
+  const { data: membre, error: panne } = await supabase.rpc("rattacher_compte");
+  if (membre !== true) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(`${origin}/login?erreur=${panne ? "reveil" : "refuse"}`);
   }
   // Première connexion ou mot de passe oublié : on va choisir le mot de passe.
   const suite = searchParams.get("suite") === "mot-de-passe" ? "/mot-de-passe" : "/tableau-de-bord";

@@ -61,7 +61,11 @@ export default function Confidentialite() {
           hors de l&apos;Union européenne, avec les garanties prévues par leurs contrats.
         </p>
       </Partie>
-      <Partie titre="Cookies">
+      <Partie titre="Cookies et connexion">
+        <p>
+          Pour bloquer les essais de mot de passe à répétition, une empreinte de l&apos;adresse IP est gardée au plus un
+          jour à chaque essai de connexion.
+        </p>
         <p>
           Ce site ne dépose aucun cookie publicitaire ni de mesure d&apos;audience. Les seuls cookies utilisés gardent la
           connexion des membres de l&apos;équipe.

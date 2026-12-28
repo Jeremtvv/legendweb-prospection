@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { avecDelai, DELAI_PUBLIC } from "@/lib/delai";
-import { estAutorise } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 // La personne connectée fait-elle partie de l'équipe ? (lu une fois par requête)
@@ -15,7 +14,6 @@ async function lireMembre(): Promise<boolean> {
   const { data } = await supabase.auth.getClaims();
   const email = data?.claims?.email as string | undefined;
   if (!email) return false;
-  if (estAutorise(email)) return true;
   const { data: membre } = await supabase.rpc("est_membre");
   return membre === true;
 }

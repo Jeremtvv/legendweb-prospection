@@ -1,2 +1,3 @@
 # Worker de l'outil de prospection (Python 3.12 ou plus). Installé par lancer.bat / lancer.sh dans .venv.
-httpx>=0.28
+# Version bornée : prospection_worker/reseau.py remplace une pièce interne de httpx (voir ce fichier).
+httpx>=0.28,<0.30

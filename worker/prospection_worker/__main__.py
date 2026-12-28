@@ -17,7 +17,7 @@ from . import config, entreprises, site
 from .base import Base
 
 log = logging.getLogger("prospection")
-VERSION = "etape-8"
+VERSION = "securite-1"
 BATTEMENT = 30  # secondes entre deux signaux « en vie »
 
 

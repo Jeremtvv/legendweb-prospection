@@ -24,6 +24,7 @@ async function demande(numero, statut = "en_attente") {
 before(async () => {
   db = await creerBase();
   await sql("delete from equipe");
+  for (const m of [ADMIN, AUTRE, ANNA]) await sql("insert into auth.users (id, email) values ($1, $2)", [m.id, m.email]);
   await sql("insert into equipe (email, nom, role) values ($1,'Admin','admin'), ($2,'Autre','admin'), ($3,'Anna','appelant')", [
     ADMIN.email, AUTRE.email, ANNA.email,
   ]);

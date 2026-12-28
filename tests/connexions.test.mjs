@@ -20,8 +20,8 @@ const journal = async () => {
 before(async () => {
   db = await creerBase();
   await sql("delete from equipe");
-  await sql("insert into equipe (email, nom, role) values ($1,'Admin','admin'), ($2,'Anna','appelant')", [ADMIN.email, ANNA.email]);
   await sql("insert into auth.users (id, email) values ($1,$2), ($3,$4)", [ADMIN.id, ADMIN.email, ANNA.id, ANNA.email]);
+  await sql("insert into equipe (email, nom, role) values ($1,'Admin','admin'), ($2,'Anna','appelant')", [ADMIN.email, ANNA.email]);
   await sql("insert into prospects (id, nom, reserve_a, reserve_jusqu_au) values ($1,'Garage', $2, now() + interval '9 days')", [uuid(10), ANNA.email]);
 });
 
