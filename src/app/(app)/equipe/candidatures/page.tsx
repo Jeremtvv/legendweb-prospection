@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Icone } from "@/components/icones";
 import { Squelette } from "@/components/squelette";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -31,8 +32,9 @@ export default function CandidaturesPage({ searchParams }: PageProps<"/equipe/ca
   return (
     <div className="flex flex-1 flex-col">
       <main className="page-texte">
-        <Link href="/equipe" className="text-sm text-neutral-500 hover:text-neutral-900">
-          ← Équipe
+        <Link href="/equipe" className="bouton-lien">
+          <Icone nom="gauche" taille={20} />
+          Équipe
         </Link>
         <h1 className="mt-2 text-2xl font-semibold">Candidatures</h1>
         <p className="mt-1 text-neutral-600">

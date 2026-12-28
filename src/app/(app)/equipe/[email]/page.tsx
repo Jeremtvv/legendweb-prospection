@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Icone } from "@/components/icones";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import { Gains } from "@/components/gains";
@@ -18,8 +19,9 @@ export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
   return (
     <div className="flex flex-1 flex-col">
       <main className="page-texte">
-        <Link href="/equipe" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Équipe
+        <Link href="/equipe" className="bouton-lien">
+          <Icone nom="gauche" taille={20} />
+          Équipe
         </Link>
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu params={props.params} />
@@ -113,7 +115,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
                 const vide = !d.recherches && !d.appels && !d.pitchs;
                 return (
                   <tr key={j} className={`border-t border-neutral-200 ${vide ? "text-neutral-400" : ""}`}>
-                    <td className="py-2 pr-4">{new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">{new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}</td>
                     <td className="py-2 pr-4 text-right">{d.recherches}</td>
                     <td className="py-2 pr-4 text-right">{d.appels}</td>
                     <td className="py-2 pr-4 text-right">{d.joints}</td>
@@ -153,7 +155,13 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Demandes de versement en attente</h2>
-        <DemandesEnAttente demandes={(demandes.data ?? []) as Demande[]} />
+        {demandes.data?.length ? (
+          <div className="mt-4">
+            <DemandesEnAttente demandes={demandes.data as Demande[]} />
+          </div>
+        ) : (
+          <p className="mt-2 text-doux">Aucune demande pour l&apos;instant.</p>
+        )}
       </section>
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Entete, EnteteVide } from "@/components/entete";
-import { Icone } from "@/components/icones";
 import { Marque } from "@/components/liens-menu";
 import { estMembreConnecte } from "@/lib/session";
 

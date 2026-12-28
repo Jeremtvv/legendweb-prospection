@@ -186,17 +186,17 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
       ) : !data?.length ? (
         <p className="mt-8 text-sm text-neutral-500">
           {filtre
-            ? "Aucun prospect ne correspond à ces filtres."
-            : "Aucun prospect pour l'instant : lance une recherche."}
+            ? "Aucune entreprise ne correspond à ces filtres."
+            : "Aucune entreprise pour l'instant : lance une recherche."}
         </p>
       ) : (
         <section className="mt-6">
           <p className="text-sm text-neutral-600">
-            {total.toLocaleString("fr-FR")} prospect{total > 1 ? "s" : ""}
+            {total.toLocaleString("fr-FR")} entreprise{total > 1 ? "s" : ""}
             {pages > 1 && `, page ${f.page} sur ${pages}`}
           </p>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="tableau-court w-full text-left text-sm">
               <thead className="text-neutral-500">
                 <tr>
                   <TriColonne f={f} tri="nom">Entreprise</TriColonne>
@@ -217,8 +217,9 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                     <tr key={p.id} className="border-t border-neutral-200 align-top">
                       <td className="py-2 pr-4">
                         <Link href={`/prospects/${p.id}`} className="font-medium underline-offset-2 hover:underline">
-                          {p.nom}
+                          {nomPropre(p.nom)}
                         </Link>
+                        {p.metier && <span className="block text-xs text-doux md:hidden">{p.metier}</span>}
                         {registre.nom_complet && registre.nom_complet !== p.nom && (
                           <span className="block text-xs text-neutral-500">{registre.nom_complet}</span>
                         )}
@@ -253,8 +254,8 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                             `${nomPropre(dirigeant.prenoms?.split(" ")[0])} ${nomPropre(dirigeant.nom)}`
                           : "—"}
                       </td>
-                      <td className="py-2 pr-4 whitespace-nowrap">
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs">
+                      <td className="py-2 pr-4 md:whitespace-nowrap">
+                        <span className="inline-block rounded-2xl bg-neutral-100 px-2.5 py-0.5 text-xs">
                           {STATUTS_PROSPECT[p.statut] ?? p.statut}
                         </span>
                       </td>

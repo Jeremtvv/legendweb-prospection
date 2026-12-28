@@ -46,7 +46,7 @@ async function Liste() {
   }
   return (
     <>
-      <div className="mt-6 flex items-center justify-between">
+      <div className="mt-6 flex flex-wrap gap-3 items-center justify-between">
         <p className="text-sm text-neutral-600">
           {clients.length} client{clients.length > 1 ? "s" : ""}
         </p>
@@ -61,7 +61,7 @@ async function Liste() {
         <thead className="border-b border-neutral-200 text-neutral-500">
           <tr>
             <th className="py-2 pr-4 font-normal">Entreprise</th>
-            <th className="py-2 pr-4 font-normal">Ville</th>
+            <th className="hidden py-2 pr-4 font-normal sm:table-cell">Ville</th>
             <th className="py-2 pr-4 font-normal">Téléphone</th>
             <th className="py-2 font-normal">Devenu client</th>
           </tr>
@@ -71,11 +71,11 @@ async function Liste() {
             <tr key={p.id} className="border-b border-neutral-100">
               <td className="py-2 pr-4">
                 <Link href={`/prospects/${p.id}`} className="font-medium hover:underline">
-                  {p.nom}
+                  {nomPropre(p.nom)}
                 </Link>
                 <span className="block text-xs text-neutral-500">{p.domaine ?? "Pas de site"}</span>
               </td>
-              <td className="py-2 pr-4">{nomPropre(p.ville) || "—"}</td>
+              <td className="hidden py-2 pr-4 sm:table-cell">{nomPropre(p.ville) || "—"}</td>
               <td className="py-2 pr-4 whitespace-nowrap">{telephoneLisible(p.telephone) || "—"}</td>
               <td className="py-2">
                 {origine.client

@@ -79,6 +79,8 @@
   --color-ambre-fond: #33260d;
   --color-danger: #ffab9c;
   --color-danger-fond: #3a1a15;
+  --text-xs: 14px;
+  --text-sm: 16px;
   --radius-lg: 14px;
   --radius-xl: 18px;
   --radius-2xl: 28px;
@@ -498,6 +500,34 @@ main :is(h1, h2).t-petit {
   letter-spacing: 0;
   font-weight: 600;
   line-height: 1.35;
+}
+
+/* Les pages sans maquette (fiche, clients, candidatures…) : mêmes tailles de texte, de champs et de boutons. */
+main :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea).border {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-width: 1.5px;
+  border-radius: 16px;
+  background-color: var(--color-fond);
+  font-size: 16px;
+}
+main :is(a, button).rounded-lg:is(.bg-emerald-700, .bg-neutral-900, .border) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 18px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+main summary {
+  min-height: 44px;
+  align-content: center;
+}
+@media (max-width: 767px) {
+  .tableau-court :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(7)) {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Icone } from "@/components/icones";
 import { Squelette } from "@/components/squelette";
 import { connection } from "next/server";
 import {
@@ -60,8 +61,9 @@ export default function FichePage(props: PageProps<"/prospects/[id]">) {
   return (
     <div className="flex flex-1 flex-col">
       <main className="page-texte">
-        <Link href="/prospects" className="text-sm text-neutral-600 hover:text-neutral-900">
-          ← Tous les prospects
+        <Link href="/prospects" className="bouton-lien">
+          <Icone nom="gauche" taille={20} />
+          Toutes les entreprises
         </Link>
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Fiche params={props.params} />
@@ -205,7 +207,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       )}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">{p.nom}</h1>
+          <h1 className="text-2xl font-semibold">{nomPropre(p.nom)}</h1>
           {reg.nom_complet && reg.nom_complet !== p.nom && (
             <p className="text-neutral-600">{reg.nom_complet}</p>
           )}
@@ -285,7 +287,7 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
               {jumeaux.map((j) => (
                 <li key={j.id}>
                   <Link href={`/prospects/${j.id}`} className="font-medium underline">
-                    {j.nom}
+                    {nomPropre(j.nom)}
                   </Link>
                 </li>
               ))}
