@@ -178,6 +178,7 @@ revoke execute on function public.est_opposee(text, text, text) from public, ano
 grant execute on function public.est_opposee(text, text, text) to authenticated;
 
 -- Appels du jour : inchangée, sauf la vérification « ne plus contacter » qui passe par la fonction.
+-- « domaine » et « site » existent déjà dans la base en ligne (audit avant appel, 21/12/2026) : une vue ne peut pas perdre de colonnes.
 create or replace view public.liste_du_jour with (security_invoker = true) as
 select id, nom, metier, ville, code_postal, telephone, statut, prochain_appel, essais_sans_reponse, cree_le,
        case when statut in ('a_rappeler', 'interesse', 'audit_envoye', 'rendez_vous') then 1
@@ -189,7 +190,8 @@ select id, nom, metier, ville, code_postal, telephone, statut, prochain_appel, e
        + (case when donnees -> 'site' -> 'vitesse' ->> 'score_mobile' ~ '^[0-4]?[0-9](\.[0-9]+)?$' then 1 else 0 end)
        + (case when coalesce(donnees -> 'registre' ->> 'tranche_effectif_salarie', 'NN') in ('NN', '00') then 0 else 1 end)
        + (case when left(donnees -> 'registre' ->> 'date_creation', 10) < to_char(now() - interval '2 years', 'YYYY-MM-DD') then 1 else 0 end)
-       as priorite
+       as priorite,
+       domaine, donnees -> 'site' as site
   from public.prospects p
  where telephone is not null and canal = 'telephone'
    and (statut = 'a_appeler'
