@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function ApercuPage(props: PageProps<"/equipe/apercu">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page-texte">
         <Suspense fallback={<Squelette className="" />}>
           <Apercu searchParams={props.searchParams} />
         </Suspense>

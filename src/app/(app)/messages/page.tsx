@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function MessagesPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-3xl flex-1 p-6 md:p-10">
+      <main className="page-texte max-w-[860px]">
         <h1 className="text-2xl font-semibold">Messages</h1>
         <p className="mt-1 text-neutral-600">
           Une conversation par prospect, sur sa fiche. Pas besoin de réponse immédiate : chacun répond quand il peut.

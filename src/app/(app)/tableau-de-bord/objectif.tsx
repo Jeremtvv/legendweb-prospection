@@ -1,55 +1,57 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Icone } from "@/components/icones";
+import { Ligne } from "@/components/ligne";
 import { fixerObjectif } from "./actions";
 
-// L'objectif d'appels de la semaine : c'est l'appelant qui se le fixe, personne ne le lui impose.
-export function Objectif({ appels, objectif }: { appels: number; objectif: number | null }) {
-  const [ouvert, setOuvert] = useState(false);
-  const [erreur, action, enCours] = useActionState(async (_e: string | null, f: FormData) => {
-    const r = await fixerObjectif(f);
-    if (!r) setOuvert(false);
-    return r;
-  }, null);
+const PAS = 10;
 
+// L'objectif d'appels de la semaine : c'est l'appelant qui se le fixe, personne ne le lui impose.
+// Les boutons − et + changent le chiffre tout de suite ; il est enregistré une fois qu'on s'arrête d'appuyer.
+export function Objectif({ appels, objectif, detail }: { appels: number; objectif: number | null; detail: string }) {
+  const [vise, setVise] = useState(objectif ?? 0);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (attente.current && clearTimeout(attente.current)), []);
+
+  function changer(n: number) {
+    const v = Math.min(1000, Math.max(0, n));
+    setVise(v);
+    setErreur(null);
+    if (attente.current) clearTimeout(attente.current);
+    attente.current = setTimeout(async () => {
+      const f = new FormData();
+      f.set("appels", String(v));
+      try {
+        setErreur(await fixerObjectif(f));
+      } catch {
+        setErreur("L'objectif n'a pas pu être enregistré. Réessaie.");
+      }
+    }, 500);
+  }
+
+  const bouton = "b flex size-11 cursor-pointer items-center justify-center rounded-[14px] bg-actif text-2xl leading-none disabled:opacity-40";
   return (
-    <div className="mt-3 text-sm">
-      <p>
-        <span className="text-3xl font-semibold text-emerald-700">{appels}</span>{" "}
-        {objectif ? `appel${appels > 1 ? "s" : ""} sur ${objectif}` : `appel${appels > 1 ? "s" : ""} cette semaine`}
-        {objectif && appels >= objectif && <span className="text-emerald-700"> · objectif atteint, bravo !</span>}
-      </p>
-      {objectif && (
-        <div className="mt-2 h-2 w-full rounded-full bg-neutral-200">
-          <div
-            className="h-2 rounded-full bg-emerald-600"
-            style={{ width: `${Math.min(100, Math.max(3, Math.round((appels / objectif) * 100)))}%` }}
-          />
-        </div>
-      )}
-      {ouvert ? (
-        <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2">
-            Mon objectif d&apos;appels par semaine
-            <input
-              name="appels"
-              type="number"
-              min={0}
-              max={1000}
-              defaultValue={objectif ?? 20}
-              className="w-20 rounded-lg border border-neutral-300 bg-transparent px-2 py-1"
-            />
-          </label>
-          <button type="submit" disabled={enCours} className="rounded-lg border border-neutral-300 px-3 py-1 hover:bg-neutral-50">
-            Enregistrer
+    <section className="carte flex flex-col gap-3.5 py-6!">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="t-petit">Ma semaine</h2>
+        <span className="flex gap-1.5">
+          <button type="button" aria-label="Baisser mon objectif" disabled={vise <= 0} onClick={() => changer(Math.ceil(vise / PAS) * PAS - PAS)} className={bouton}>
+            −
           </button>
-        </form>
-      ) : (
-        <button type="button" onClick={() => setOuvert(true)} className="mt-2 text-neutral-600 underline">
-          {objectif ? "Changer mon objectif" : "Me fixer un objectif"}
-        </button>
-      )}
-      {erreur && <p className="mt-1 text-red-700">{erreur}</p>}
-    </div>
+          <button type="button" aria-label="Monter mon objectif" onClick={() => changer(Math.floor(vise / PAS) * PAS + PAS)} className={bouton}>
+            <Icone nom="plus" taille={20} />
+          </button>
+        </span>
+      </div>
+      <p aria-live="polite" className="text-[17px] text-doux tabular-nums">
+        <span className="chiffre text-[40px] leading-tight text-clair">{appels}</span> appel{appels > 1 ? "s" : ""}
+        {vise > 0 ? ` sur ${vise}` : " cette semaine"}
+      </p>
+      {vise > 0 && <Ligne part={(appels / vise) * 100} />}
+      <p className="text-base text-doux">{vise > 0 && appels >= vise ? "Objectif atteint, bravo !" : vise > 0 ? detail : "Appuie sur + pour te fixer un objectif."}</p>
+      {erreur && <p role="alert" className="text-base text-danger">{erreur}</p>}
+    </section>
   );
 }

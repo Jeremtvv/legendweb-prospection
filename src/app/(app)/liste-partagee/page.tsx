@@ -27,7 +27,7 @@ type Membre = { email: string; nom: string | null };
 export default function ListePartageePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+      <main className="page-texte">
         <Suspense fallback={<Squelette className="mt-6" />}>
           <Contenu />
         </Suspense>

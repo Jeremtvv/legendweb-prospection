@@ -58,7 +58,7 @@ const quand = (d: string) =>
 export default function EmailsPage({ searchParams }: PageProps<"/emails">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-4xl flex-1 p-6 md:p-10">
+      <main className="page-texte max-w-[960px]">
         <h1 className="text-2xl font-semibold">Emails</h1>
         <p className="mt-1 text-neutral-600">
           Relis un email, puis envoie-le. Chaque adresse ne reçoit qu&apos;un seul email.

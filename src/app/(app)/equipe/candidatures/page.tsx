@@ -30,7 +30,7 @@ import { BoutonConfirme } from "./bouton-confirme";
 export default function CandidaturesPage({ searchParams }: PageProps<"/equipe/candidatures">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page-texte">
         <Link href="/equipe" className="text-sm text-neutral-500 hover:text-neutral-900">
           ← Équipe
         </Link>

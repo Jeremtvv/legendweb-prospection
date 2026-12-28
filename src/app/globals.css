@@ -6,15 +6,15 @@
    réservé aux cartes, aux menus, aux boutons et à ce qui se clique. « emerald » est le vert de
    la marque (700 = #c3e99f), « neutral » des gris à peine teintés de vert. */
 @theme {
-  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-50: #3a1a15;
   --color-red-100: oklch(39.6% 0.141 25.723);
   --color-red-200: oklch(44.4% 0.177 26.899);
   --color-red-300: oklch(50.5% 0.213 27.518);
   --color-red-400: oklch(57.7% 0.245 27.325);
   --color-red-500: oklch(63.7% 0.237 25.331);
   --color-red-600: oklch(70.4% 0.191 22.216);
-  --color-red-700: oklch(80.8% 0.114 19.571);
-  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-700: #ffab9c;
+  --color-red-800: #ffc4b9;
   --color-red-900: oklch(93.6% 0.032 17.717);
   --color-red-950: oklch(97.1% 0.013 17.38);
   --color-green-50: oklch(26.6% 0.065 152.934);
@@ -28,7 +28,7 @@
   --color-green-800: oklch(92.5% 0.084 155.995);
   --color-green-900: oklch(96.2% 0.044 156.743);
   --color-green-950: oklch(98.2% 0.018 155.826);
-  --color-emerald-50: #0e2519;
+  --color-emerald-50: #1b3628;
   --color-emerald-100: #17402c;
   --color-emerald-200: #1f5238;
   --color-emerald-300: #2a6646;
@@ -39,23 +39,23 @@
   --color-emerald-800: #d5f3b9;
   --color-emerald-900: #e6f8d6;
   --color-emerald-950: #f4fcec;
-  --color-amber-50: #231808;
-  --color-amber-100: #4a3110;
+  --color-amber-50: #33260d;
+  --color-amber-100: #33260d;
   --color-amber-200: #6b4614;
   --color-amber-300: #8f5d18;
   --color-amber-400: #b87420;
   --color-amber-500: #d98a1e;
-  --color-amber-600: #eba53f;
-  --color-amber-700: #f5c069;
-  --color-amber-800: #f7d59c;
-  --color-amber-900: #fbe7c6;
+  --color-amber-600: #f5b445;
+  --color-amber-700: #f5b445;
+  --color-amber-800: #f5b445;
+  --color-amber-900: #f5b445;
   --color-amber-950: #fef6e7;
-  --color-neutral-50: #101914;
-  --color-neutral-100: #1a2820;
-  --color-neutral-200: #26382d;
-  --color-neutral-300: #375041;
+  --color-neutral-50: #1b3628;
+  --color-neutral-100: #1b3628;
+  --color-neutral-200: #1b3628;
+  --color-neutral-300: #2f5340;
   --color-neutral-400: #66806f;
-  --color-neutral-500: #9aaea1;
+  --color-neutral-500: #a7bbae;
   --color-neutral-600: #c5d1c8;
   --color-neutral-700: #dde5de;
   --color-neutral-800: #eff4ec;
@@ -63,15 +63,34 @@
   --color-neutral-950: #ffffff;
   --color-white: #07130e;
   --color-black: oklch(100% 0 none);
+
+  /* Les couleurs et les arrondis des maquettes (28/12/2026). */
+  --color-fond: #080c0a;
+  --color-carte: #10231a;
+  --color-actif: #1b3628;
+  --color-bord: #2f5340;
+  --color-vert: #c3e99f;
+  --color-vert-clair: #d5f3b9;
+  --color-encre: #07130e;
+  --color-encre-douce: #2c4630;
+  --color-clair: #eff4ec;
+  --color-doux: #a7bbae;
+  --color-ambre: #f5b445;
+  --color-ambre-fond: #33260d;
+  --color-danger: #ffab9c;
+  --color-danger-fond: #3a1a15;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 28px;
 }
 
 :root {
   color-scheme: dark;
   --background: #080c0a;
   --foreground: #eff4ec;
-  --carte: #0d1913;
-  --menu: #10271b;
-  --menu-bord: #2a6646;
+  --carte: #10231a;
+  --menu: #10231a;
+  --menu-bord: #2f5340;
   --vert: #c3e99f;
   --vert-clair: #d5f3b9;
 }
@@ -80,10 +99,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
+  --font-titre: var(--font-schibsted), var(--font-geist-sans);
 }
 
 body {
-  background: radial-gradient(75rem 36rem at 50% -4rem, rgb(42 102 70 / 0.6), transparent 72%) no-repeat var(--background);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
@@ -93,18 +113,14 @@ body {
   color: #07130e;
 }
 
-/* Les cartes : un fond à peine plus clair que la page. Une classe bg-… posée sur la carte l'emporte. */
+/* Les cartes : une surface pleine, sans trait. Une classe bg-… posée sur la carte l'emporte. */
 @layer components {
-  .border:is(.rounded-2xl, .rounded-xl):not(input, textarea, select, button) {
+  .border:is(.rounded-2xl, .rounded-xl):not(input, textarea, select, button, a, label) {
     background-color: var(--carte);
-    background-image: linear-gradient(160deg, rgb(195 233 159 / 0.055), transparent 55%);
-  }
-  /* Carte mise en avant (cagnotte…) : le dégradé vert de legendweb.fr ; carte d'alerte : ambre. */
-  .border.border-emerald-300:is(.rounded-2xl, .rounded-xl):not(input, button) {
-    background-image: linear-gradient(135deg, #1a4430, #0e2018 75%);
+    border-color: transparent;
   }
   .border.border-amber-300:is(.rounded-2xl, .rounded-xl):not(input, button) {
-    background-image: linear-gradient(135deg, rgb(217 138 30 / 0.16), transparent 70%);
+    background-color: #33260d;
   }
   main tbody tr {
     transition: background-color 0.15s;
@@ -123,7 +139,7 @@ body {
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
 }
 .border:is(.shadow-xl, .shadow-lg) :is(a, button):is(:hover, .bg-neutral-100) {
-  background-color: rgb(195 233 159 / 0.12);
+  background-color: #1b3628;
 }
 
 /* Les boutons principaux et les choix cochés, blancs avant : le vert clair de la marque. */
@@ -137,13 +153,13 @@ body {
   background-color: var(--vert-clair);
 }
 
-/* Champs et navigation au clavier : repère vert. */
+/* Champs et navigation au clavier : repère ambre, bien visible. */
 :is(input, textarea, select):focus {
   border-color: var(--vert);
 }
-:is(a, button, summary):focus-visible {
-  outline: 2px solid var(--vert);
-  outline-offset: 2px;
+:is(a, button, summary, input, textarea, select):focus-visible {
+  outline: 2.5px solid #f5b445;
+  outline-offset: 3px;
 }
 input:is([type="checkbox"], [type="radio"]) {
   accent-color: var(--vert);
@@ -217,4 +233,357 @@ main a.underline {
   color: var(--foreground);
   font-weight: 600;
   font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les pièces des maquettes : titres, cartes, boutons, champs, lignes. */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .page {
+    flex: 1;
+    width: 100%;
+    max-width: 1312px;
+    margin: 0 auto;
+    padding: 12px clamp(16px, 4vw, 32px) 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  /* Les pages secondaires (fiche, réglages, guides…) : même cadre, colonne plus étroite. */
+  .page-texte {
+    flex: 1;
+    width: 100%;
+    max-width: 1088px;
+    margin: 0 auto;
+    padding: 12px clamp(16px, 4vw, 32px) 48px;
+  }
+
+  /* Une seule carte verte par écran : la chose à faire maintenant. */
+  .carte-verte {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: 32px;
+    background: var(--color-vert);
+    color: var(--color-encre);
+  }
+  .carte {
+    min-width: 0;
+    padding: 28px clamp(20px, 3vw, 32px);
+    border-radius: 28px;
+    background: var(--color-carte);
+  }
+
+  .bouton,
+  .bouton-2,
+  .bouton-lien {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 16px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .bouton {
+    min-height: 52px;
+    padding: 6px 24px;
+    background: var(--color-vert);
+    color: var(--color-encre);
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .bouton:hover {
+    background: var(--color-vert-clair);
+  }
+  .bouton-2 {
+    min-height: 48px;
+    padding: 6px 20px;
+    border: 1.5px solid var(--color-bord);
+    color: var(--color-clair);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .bouton-2:hover {
+    border-color: var(--color-vert);
+  }
+  .bouton-lien {
+    min-height: 44px;
+    color: var(--color-vert);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .bouton-grand {
+    min-height: 68px;
+    padding: 8px clamp(18px, 3vw, 30px);
+    border-radius: 22px;
+    font-size: clamp(18px, 2vw, 20px);
+  }
+  /* Sur la carte verte, les couleurs s'inversent. */
+  .carte-verte .bouton {
+    background: var(--color-encre);
+    color: var(--color-vert);
+  }
+  .carte-verte .bouton:hover {
+    background: #10231a;
+  }
+  .carte-verte .bouton-2 {
+    border-color: var(--color-encre);
+    color: var(--color-encre);
+  }
+  .carte-verte .bouton-lien {
+    color: var(--color-encre);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  :is(.bouton, .bouton-2, .bouton-lien):disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .champ {
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--color-bord);
+    border-radius: 16px;
+    background: var(--color-fond);
+    color: var(--color-clair);
+    font-size: 16px;
+  }
+  .champ::placeholder {
+    color: #7f958a;
+  }
+  .carte-verte .champ {
+    border-color: var(--color-encre);
+    background: #e1f4cd;
+    color: var(--color-encre);
+    color-scheme: light;
+  }
+  .carte-verte .champ::placeholder {
+    color: #4d6650;
+  }
+
+  .pastille {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: var(--color-actif);
+    color: var(--color-vert);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .pastille-ambre {
+    background: var(--color-ambre-fond);
+    color: var(--color-ambre);
+  }
+  .pastille-rouge {
+    background: var(--color-danger-fond);
+    color: var(--color-danger);
+  }
+  .carte-verte .pastille {
+    background: var(--color-encre);
+    color: var(--color-vert);
+  }
+
+  /* Les choix en haut d'une liste : un fond sur celui qui est ouvert. */
+  .onglet {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    color: var(--color-doux);
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .onglet:hover {
+    color: var(--color-clair);
+  }
+  .onglet:is([aria-pressed="true"], [aria-current]) {
+    background: var(--color-actif);
+    color: var(--color-vert);
+  }
+
+  /* Une ligne sur laquelle on appuie. */
+  .rangee {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0 -14px;
+    padding: 14px;
+    border-radius: 20px;
+    transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rangee:hover {
+    background: var(--color-actif);
+  }
+
+  .chiffre {
+    font-family: var(--font-titre);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Sous 1024 px, le menu est en bas de l'écran : la page garde la place. */
+@media (max-width: 1023px) {
+  body:has(.menu-bas) {
+    padding-bottom: 92px;
+  }
+  body:has(.menu-bas) .avis {
+    bottom: 104px;
+  }
+}
+
+/* Hors calque : les titres gardent leur dessin même sur les pages d'avant les maquettes. */
+main h1 {
+  font-family: var(--font-schibsted), var(--font-geist-sans), sans-serif;
+  font-weight: 700;
+  font-size: clamp(34px, 4.4vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+main .carte-verte :is(h1, h2.t-hero) {
+  font-family: var(--font-schibsted), var(--font-geist-sans), sans-serif;
+  font-weight: 700;
+  font-size: clamp(38px, 5.4vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+main h2 {
+  font-family: var(--font-schibsted), var(--font-geist-sans), sans-serif;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+main :is(h1, h2).t-petit {
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 17px;
+  letter-spacing: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les animations : 300 ms au plus, jamais à vitesse constante.        */
+/* ------------------------------------------------------------------ */
+.b,
+.bouton,
+.bouton-2,
+.bouton-lien,
+.onglet {
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  :is(.b, .bouton, .bouton-2):not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+}
+:is(.b, .bouton, .bouton-2, .onglet):not(:disabled):active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+.glisse {
+  transition:
+    left 0.28s cubic-bezier(0.34, 1.4, 0.64, 1),
+    transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1),
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Un tiroir : il s'ouvre à la hauteur de ce qu'il contient. Fermé, il est « inert ». */
+.tiroir {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tiroir[data-ouvert="true"] {
+  grid-template-rows: 1fr;
+}
+.tiroir > * {
+  min-height: 0;
+  overflow: hidden;
+}
+@keyframes entre {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+@keyframes suivante {
+  from {
+    opacity: 0;
+    transform: translateX(56px) rotate(2deg);
+  }
+}
+@keyframes sort {
+  to {
+    opacity: 0;
+    transform: translateX(-48px) rotate(-2deg);
+  }
+}
+@keyframes surgit {
+  from {
+    transform: scale(0.4);
+  }
+}
+@keyframes eclat {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0.4);
+  }
+}
+.entre {
+  animation: entre 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.suivante {
+  animation: suivante 0.28s cubic-bezier(0.34, 1.3, 0.64, 1) backwards;
+}
+.sort {
+  animation: sort 0.16s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.surgit {
+  animation: surgit 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+.eclat {
+  animation: eclat 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .eclat {
+    display: none;
+  }
+}
+
+/* Une impression (facture) garde ses titres lisibles sur fond blanc. */
+@media print {
+  .sans-impression {
+    display: none !important;
+  }
 }

@@ -1,20 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Entete } from "@/components/entete";
+import { Entete, EnteteVide } from "@/components/entete";
+import { Icone } from "@/components/icones";
 import { Marque } from "@/components/liens-menu";
 import { estMembreConnecte } from "@/lib/session";
 
-export const BOUTON_PRINCIPAL =
-  "inline-flex items-center justify-center rounded-xl bg-[#c3e99f] px-5 py-2.5 font-medium text-[#07130e] transition hover:bg-[#d5f3b9]";
-export const BOUTON_SECONDAIRE =
-  "inline-flex items-center justify-center rounded-xl border border-neutral-300 px-5 py-2.5 font-medium text-neutral-800 transition hover:border-neutral-500 hover:text-neutral-950";
+export const BOUTON_PRINCIPAL = "bouton";
+export const BOUTON_SECONDAIRE = "bouton-2";
 
 // La barre des pages publiques : un membre connecté retrouve le menu de l'outil,
 // un visiteur voit « Se connecter » et « Postuler ».
 export function EnteteAccueil() {
   return (
-    <Suspense fallback={<BarreAttente />}>
+    <Suspense fallback={<EnteteVide />}>
       <Choix />
     </Suspense>
   );
@@ -25,31 +24,18 @@ async function Choix() {
   return (await estMembreConnecte()) ? <Entete /> : <BarreVisiteur />;
 }
 
-// Pendant le tout premier chargement : la barre et le logo, sans les liens.
-function BarreAttente() {
+function BarreVisiteur() {
   return (
-    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-7xl items-center px-4 md:px-8">
+    <header className="sticky top-0 z-30 bg-fond print:hidden">
+      <div className="mx-auto flex w-full max-w-[1312px] items-center justify-between gap-3 px-[clamp(16px,4vw,32px)] py-4">
         <Marque />
-      </div>
-    </header>
-  );
-}
-
-function BarreVisiteur({ postuler = true }: { postuler?: boolean }) {
-  return (
-    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-2 px-4 md:gap-4 md:px-8">
-        <Marque />
-        <nav className="flex items-center gap-2 md:gap-3">
-          <Link href="/login" className="rounded-lg py-2 text-sm whitespace-nowrap text-neutral-600 hover:text-neutral-900 md:px-4 md:text-base">
+        <nav aria-label="Menu" className="flex items-center gap-1 sm:gap-3">
+          <Link href="/login" className="bouton-lien px-2 whitespace-nowrap text-clair! sm:px-4">
             Se connecter
           </Link>
-          {postuler && (
-            <Link href="/postuler" className={`${BOUTON_PRINCIPAL} px-3! py-2 text-sm md:px-4! md:text-base`}>
-              Postuler
-            </Link>
-          )}
+          <Link href="/postuler" className="bouton min-h-12! px-4! text-base! sm:px-5!">
+            Postuler
+          </Link>
         </nav>
       </div>
     </header>
@@ -119,8 +105,8 @@ function LiensVisiteur() {
 
 export function PiedDePage() {
   return (
-    <footer className="border-t border-neutral-200">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-neutral-500 md:px-8">
+    <footer className="print:hidden">
+      <div className="mx-auto flex w-full max-w-[1312px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,32px)] py-8 text-[15px] text-doux">
         <p>Legend Web · l&apos;espace des appelants</p>
         <nav className="flex flex-wrap gap-5">
           <a href="https://legendweb.fr/" target="_blank" rel="noopener noreferrer" className="hover:text-neutral-900">

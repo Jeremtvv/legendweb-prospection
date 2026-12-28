@@ -16,7 +16,7 @@ const MAX = 200;
 export default function AppelsPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+      <main className="page-texte">
         <h1 className="text-2xl font-semibold">Appels du jour</h1>
         <p className="mt-1 text-neutral-600">
           D&apos;abord les rappels du jour, puis les nouveaux prospects, en commençant par ceux à qui tu as le plus à dire. Tous tes rappels sont rangés à part

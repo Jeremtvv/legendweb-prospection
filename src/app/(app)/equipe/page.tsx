@@ -16,7 +16,7 @@ type Membre = { email: string; nom: string; role: string; zone: string | null; f
 export default function EquipePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page-texte">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">Équipe</h1>
           <div className="flex flex-wrap gap-2">

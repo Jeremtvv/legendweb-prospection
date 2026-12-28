@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function TableauDeBord() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page">
         <Suspense fallback={<Squelette className="" />}>
           <Contenu />
         </Suspense>

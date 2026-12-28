@@ -59,7 +59,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default function FichePage(props: PageProps<"/prospects/[id]">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+      <main className="page-texte">
         <Link href="/prospects" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Tous les prospects
         </Link>

@@ -115,6 +115,9 @@ export function eur(n: number) {
   return n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
 }
 
+// À l'écran : « 150 € » plutôt que « 150,00 € ». Les factures gardent les centimes (eur).
+export const eurCourt = (n: number) => eur(n).replace(/,00(?=\D*$)/, "");
+
 export function dateFr(d: Date | string) {
   const x = typeof d === "string" ? jour(d) : d;
   return x.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });

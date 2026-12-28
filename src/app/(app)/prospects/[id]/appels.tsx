@@ -1,77 +1,80 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { ChoixDate } from "@/components/choix-date";
-import { creneauOuvert, libelleMoment, prochainCreneau } from "@/lib/creneaux";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
+import { Icone } from "@/components/icones";
+import { useMaintenant } from "@/components/ligne-horaires";
+import { creneauOuvert, jourOuvreDans, libelleMoment, prochainCreneau } from "@/lib/creneaux";
 import { telephoneLisible } from "@/lib/fiche";
+import { heureDeParis, momentParle } from "@/lib/heure";
 import { STATUTS_CHAUDS, STATUTS_PROSPECT } from "@/lib/recherches";
 import { type EtatAppel, annulerAppel, noterAppel } from "./actions";
 
 const ETAT_INITIAL: EtatAppel = { statut: "vide" };
 
-// D'abord ce qui s'est passé, en un mot ; puis le détail seulement s'il en faut un.
-type Choix = "a_rappeler" | "interesse" | "pas_interesse";
-const CHOIX: { cle: Choix; texte: string; style: string }[] = [
-  { cle: "a_rappeler", texte: "À rappeler", style: "border-amber-400 text-amber-800" },
-  { cle: "interesse", texte: "Intéressé", style: "border-emerald-400 text-emerald-800" },
-  { cle: "pas_interesse", texte: "Pas intéressé", style: "border-neutral-300" },
+type Choix = "a_rappeler" | "interesse" | "pas_interesse" | "note";
+const CHOIX: { cle: Choix; texte: string; encre: string }[] = [
+  { cle: "a_rappeler", texte: "À rappeler", encre: "text-ambre" },
+  { cle: "interesse", texte: "Intéressé", encre: "text-vert" },
+  { cle: "pas_interesse", texte: "Pas intéressé", encre: "text-clair" },
 ];
 
 const CHAUDS = [
-  { valeur: "interesse", texte: "Intéressé", aide: "Il veut en savoir plus" },
+  { valeur: "interesse", texte: "Il veut en savoir plus", aide: "Il est intéressé" },
   { valeur: "audit_envoye", texte: "Lien d'audit envoyé", aide: "Il lance ou regarde son audit" },
-  { valeur: "rendez_vous", texte: "Rendez-vous", aide: "Un moment précis est fixé" },
+  { valeur: "rendez_vous", texte: "Rendez-vous fixé", aide: "Un moment précis est prévu" },
 ];
 
 const NEGATIFS = [
   { valeur: "refus", texte: "Refus", aide: "Il n'est pas intéressé" },
-  { valeur: "hors_cible", texte: "Hors cible", aide: "Entreprise fermée, ou l'offre n'a pas de sens pour elle" },
-  { valeur: "ne_plus_contacter", texte: "Ne plus contacter", aide: "Il ne veut plus jamais être appelé" },
+  { valeur: "hors_cible", texte: "Hors cible", aide: "Entreprise fermée, ou pas concernée" },
 ];
 
-export function BoutonAppeler({ telephone, bloque }: { telephone: string | null; bloque: boolean }) {
+const RACCOURCIS: [string, number][] = [
+  ["Demain", 1],
+  ["Dans 2 jours", 2],
+  ["Dans une semaine", 5],
+];
+
+// grand : le gros bouton de la carte verte, en mode appel.
+export function BoutonAppeler({ telephone, bloque, grand = false }: { telephone: string | null; bloque: boolean; grand?: boolean }) {
   // L'heure change : on revérifie le créneau toutes les 30 secondes.
-  const [maintenant, setMaintenant] = useState<Date | null>(null);
-  useEffect(() => {
-    const maj = () => setMaintenant(new Date());
-    maj();
-    const t = setInterval(maj, 30_000);
-    return () => clearInterval(t);
-  }, []);
+  const maintenant = useMaintenant();
 
   if (bloque) return null;
-  if (!telephone) {
-    return <p className="text-sm text-neutral-500">Pas encore de téléphone pour appeler.</p>;
-  }
-  if (!maintenant) return null;
+  if (!telephone) return <p className="text-base">Pas encore de téléphone pour appeler.</p>;
+  const forme = `bouton tabular-nums whitespace-nowrap ${grand ? "min-h-[76px]! w-full rounded-[22px]! px-3! text-[21px]!" : "bouton-grand"}`;
+  const texte = (
+    <>
+      <Icone nom="telephone" taille={24} />
+      Appeler {telephoneLisible(telephone)}
+    </>
+  );
+  if (!maintenant) return <span className={`${forme} invisible`}>{texte}</span>;
   if (creneauOuvert(maintenant)) {
     return (
-      <a
-        href={`tel:${telephone}`}
-        className="inline-block rounded-lg bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800"
-      >
-        Appeler le {telephoneLisible(telephone)}
+      <a href={`tel:${telephone}`} className={forme}>
+        {texte}
       </a>
     );
   }
   const prochain = prochainCreneau(maintenant);
   return (
-    <div className="text-sm">
-      <span className="inline-block rounded-lg bg-neutral-200 px-4 py-2 font-medium text-neutral-500">
-        Appeler le {telephoneLisible(telephone)}
+    <div className="flex flex-col gap-2 text-base">
+      <span aria-disabled className={`${forme} pointer-events-none opacity-50`}>
+        {texte}
       </span>
-      <p className="mt-1 text-neutral-500">
-        Hors des créneaux légaux (lundi au vendredi, 10 h-13 h et 14 h-20 h, hors fériés).
-        {prochain && ` Prochain créneau : ${libelleMoment(prochain)}.`}
+      <p>
+        On appelle du lundi au vendredi, de 10 h à 13 h et de 14 h à 20 h, hors jours fériés.
+        {prochain && ` Prochain moment : ${libelleMoment(prochain)}.`}
       </p>
     </div>
   );
 }
 
+// D'abord ce qui s'est passé, en un mot ; puis le détail seulement s'il en faut un.
 // suivant : en mode appel, l'adresse du prospect suivant, ouverte dès que le résultat est noté.
 // chaud : la même adresse, mais qui propose d'abord de transmettre le prospect.
-// fixe : en mode appel, le formulaire est dans une barre collée en bas de l'écran. Le détail s'ouvre alors
-// au-dessus des boutons, et défile s'il est trop haut.
+// fixe : en mode appel, la barre est collée en bas de l'écran et le détail s'ouvre au-dessus des boutons.
 // admin : seuls les admins peuvent marquer un client ; l'appelant transmet le prospect.
 export function FormulaireAppel({
   prospectId,
@@ -79,17 +82,23 @@ export function FormulaireAppel({
   chaud,
   fixe = false,
   admin = false,
+  dernier,
 }: {
   prospectId: string;
   suivant?: string;
   chaud?: string;
   fixe?: boolean;
   admin?: boolean;
+  dernier?: ReactNode;
 }) {
   const [note, setNote] = useState("");
   const [date, setDate] = useState("");
   const [choix, setChoix] = useState<Choix | null>(null);
+  // Le contenu du tiroir reste en place pendant qu'il se referme.
+  const [montre, setMontre] = useState<Choix>("a_rappeler");
   const [detail, setDetail] = useState("interesse");
+  const [sur, setSur] = useState(false);
+  const [parti, setParti] = useState<string | null>(null);
   const [etat, action, enCours] = useActionState(async (precedent: EtatAppel, formData: FormData) => {
     const estChaud = STATUTS_CHAUDS.includes(String(formData.get("resultat")));
     const r = await noterAppel(prospectId, (estChaud && !admin ? chaud : suivant) ?? null, precedent, formData);
@@ -102,149 +111,198 @@ export function FormulaireAppel({
     return r;
   }, ETAT_INITIAL);
 
-  const bouton = "rounded-lg border px-4 py-2.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-40";
-  const defile = fixe ? "max-h-[45dvh] overflow-y-auto" : "";
-  const boutons = (
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <button
-          type="submit"
-          name="resultat"
-          value="pas_de_reponse"
-          formNoValidate
-          disabled={enCours}
-          onClick={() => setChoix(null)}
-          className={`${bouton} border-neutral-300`}
+  function noter(resultat: string, rappel = "") {
+    if (enCours) return;
+    const f = new FormData();
+    f.set("resultat", resultat);
+    f.set("note", note);
+    f.set("rappel", rappel);
+    setParti(resultat);
+    startTransition(() => action(f));
+  }
+  function ouvrir(c: Choix) {
+    setSur(false);
+    if (choix === c) return setChoix(null);
+    setMontre(c);
+    setChoix(c);
+  }
+
+  const carte = "b flex min-h-[68px] flex-[1_1_190px] cursor-pointer flex-col items-start justify-center gap-0.5 rounded-[18px] px-5 py-2.5 text-left disabled:opacity-50";
+  const aDater = montre === "interesse" ? detail : "a_rappeler";
+  const isoDate = date ? heureDeParis(date) : null;
+
+  const tiroir = (
+    <div className="tiroir" data-ouvert={!!choix} inert={!choix}>
+      <div>
+        <div
+          key={montre}
+          className={`entre flex flex-col gap-4 px-1 ${fixe ? "max-h-[52dvh] overflow-y-auto pt-1 pb-4" : "pt-5 pb-1"}`}
         >
-          Pas de réponse
-        </button>
-        {CHOIX.map((c) => (
-          <button
-            key={c.cle}
-            type="button"
-            aria-expanded={choix === c.cle}
-            disabled={enCours}
-            onClick={() => setChoix(choix === c.cle ? null : c.cle)}
-            className={`${bouton} ${c.style} ${choix === c.cle ? "bg-neutral-100 ring-1 ring-neutral-500" : ""}`}
-          >
-            {c.texte}
-          </button>
-        ))}
-      </div>
-  );
-  const detailDuChoix = (
-    <>
-      {(choix === "interesse" || choix === "a_rappeler") && (
-        <div className={`flex flex-col gap-4 rounded-xl bg-neutral-50 p-4 ${defile}`}>
-          {choix === "interesse" && (
-            <fieldset className="grid gap-2 text-sm sm:grid-cols-3">
-              <legend className="mb-2">Où en est-il ?</legend>
+          {montre === "interesse" && (
+            <fieldset disabled={enCours} className="flex flex-wrap gap-3">
+              <legend className="mb-2 text-base text-doux">Où en est-il ?</legend>
               {CHAUDS.map((c) => (
-                <label
+                <button
                   key={c.valeur}
-                  className="flex cursor-pointer items-start gap-2 rounded-lg border border-neutral-300 p-3 has-checked:border-emerald-400"
+                  type="button"
+                  aria-pressed={detail === c.valeur}
+                  onClick={() => setDetail(c.valeur)}
+                  className={`${carte} border-2 ${detail === c.valeur ? "border-vert bg-actif" : "border-bord"}`}
                 >
-                  <input
-                    type="radio"
-                    name="detail"
-                    value={c.valeur}
-                    checked={detail === c.valeur}
-                    onChange={() => setDetail(c.valeur)}
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="font-medium">{c.texte}</span>
-                    <span className="block text-xs text-neutral-500">{c.aide}</span>
-                  </span>
-                </label>
+                  <span className="text-[17px] font-semibold">{c.texte}</span>
+                  <span className="text-[15px] text-doux">{c.aide}</span>
+                </button>
               ))}
             </fieldset>
           )}
-          <ChoixDate
-            nom="rappel"
-            libelle={choix === "interesse" ? "Quand le recontactes-tu ?" : "Quand le rappelles-tu ?"}
-            valeur={date}
-            changer={setDate}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              name="resultat"
-              value={choix === "interesse" ? detail : "a_rappeler"}
-              disabled={enCours}
-              className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-            >
-              {enCours ? "Enregistrement…" : "Enregistrer"}
-            </button>
-            {choix === "interesse" && !admin && (
-              <span className="text-sm text-neutral-500">Ensuite, tu pourras le transmettre aux responsables.</span>
-            )}
-          </div>
-        </div>
-      )}
 
-      {choix === "pas_interesse" && (
-        <div className={`grid gap-2 rounded-xl bg-neutral-50 p-4 sm:grid-cols-3 ${defile}`}>
-          {NEGATIFS.map((n) => (
-            <button
-              key={n.valeur}
-              type="submit"
-              name="resultat"
-              value={n.valeur}
-              disabled={enCours}
-              onClick={(e) => {
-                if (
-                  n.valeur === "ne_plus_contacter" &&
-                  !confirm("L'entreprise ne sera plus jamais proposée, même dans une nouvelle recherche. Confirmer ?")
-                ) {
-                  e.preventDefault();
-                }
-              }}
-              className={`rounded-lg border p-3 text-left text-sm hover:bg-neutral-100 disabled:opacity-40 ${
-                n.valeur === "ne_plus_contacter" ? "border-red-300 text-red-700" : "border-neutral-300"
-              }`}
-            >
-              <span className="font-medium">{n.texte}</span>
-              <span className="block text-xs text-neutral-500">{n.aide}</span>
-            </button>
-          ))}
+          {(montre === "interesse" || montre === "a_rappeler") && (
+            <fieldset disabled={enCours} className="flex flex-wrap items-end gap-3">
+              <legend className="mb-2 text-base text-doux">
+                {montre === "interesse" ? "Quand le recontactes-tu ?" : "Quand le rappelles-tu ?"}
+              </legend>
+              {RACCOURCIS.map(([texte, n]) => {
+                const v = jourOuvreDans(n);
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => noter(aDater, v)}
+                    className={`${carte} ${montre === "interesse" ? "bg-vert text-encre hover:bg-vert-clair" : "bg-actif hover:bg-bord"}`}
+                  >
+                    <span className="text-[17px] font-semibold">{texte}</span>
+                    <span className={`text-[15px] ${montre === "interesse" ? "text-encre-douce" : "text-doux"}`}>
+                      {momentParle(heureDeParis(v)!)}
+                    </span>
+                  </button>
+                );
+              })}
+              <div className="flex flex-[2_1_300px] flex-col gap-1.5">
+                <label htmlFor={`rappel-${prospectId}`} className="text-[15px] text-doux">
+                  Ou un autre moment
+                </label>
+                <span className="flex gap-2">
+                  <input
+                    id={`rappel-${prospectId}`}
+                    type="datetime-local"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="champ min-w-0 flex-1"
+                  />
+                  <button type="button" disabled={!date} onClick={() => noter(aDater, date)} className="bouton-2 min-h-[52px]! text-vert!">
+                    Valider
+                  </button>
+                </span>
+              </div>
+              {isoDate && !creneauOuvert(new Date(isoDate)) && (
+                <p className="w-full text-[15px] text-ambre">
+                  Ce moment est hors des horaires d&apos;appel (lundi au vendredi, 10 h à 13 h et 14 h à 20 h, hors jours fériés).
+                </p>
+              )}
+            </fieldset>
+          )}
+
+          {montre === "pas_interesse" && (
+            <fieldset disabled={enCours} className="flex flex-wrap gap-3">
+              <legend className="mb-2 text-base text-doux">Pourquoi non ?</legend>
+              {NEGATIFS.map((n) => (
+                <button key={n.valeur} type="button" onClick={() => noter(n.valeur)} className={`${carte} bg-actif hover:bg-bord`}>
+                  <span className="text-[17px] font-semibold">{n.texte}</span>
+                  <span className="text-[15px] text-doux">{n.aide}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => (sur ? noter("ne_plus_contacter") : setSur(true))}
+                className={`${carte} ${sur ? "bg-danger text-encre" : "bg-danger-fond text-danger"}`}
+              >
+                <span className="text-[17px] font-semibold">{sur ? "Oui, plus jamais" : "Ne plus contacter"}</span>
+                <span className="text-[15px]">
+                  {sur ? "Appuie encore : elle ne sera plus jamais proposée" : "Il ne veut plus jamais être appelé"}
+                </span>
+              </button>
+            </fieldset>
+          )}
+
+          <label className="flex flex-col gap-1.5 text-[15px] text-doux">
+            Note (facultative)
+            <textarea
+              rows={1}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Ce qui s'est dit, son prénom…"
+              className="champ field-sizing-content"
+            />
+          </label>
         </div>
-      )}
-    </>
+      </div>
+    </div>
   );
-  return (
-    <form action={action} className={`flex flex-col ${fixe ? "gap-3" : "gap-4"}`}>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className={fixe ? "sr-only" : ""}>Note (facultative)</span>
-        <textarea
-          name="note"
-          rows={fixe ? 1 : 2}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={fixe ? "Note (facultative)" : "Ce qui s'est dit, le prénom de l'interlocuteur…"}
-          className="rounded-lg border border-neutral-300 px-3 py-2 outline-none focus:border-neutral-900"
-        />
-      </label>
 
+  const bouton =
+    "b flex min-h-[60px] cursor-pointer items-center justify-center gap-3 rounded-[20px] border-2 px-3 text-[17px] font-semibold disabled:opacity-60 sm:min-h-[68px] sm:text-lg";
+  const boutons = (
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+      <button type="button" disabled={enCours} onClick={() => noter("pas_de_reponse")} className={`${bouton} border-bord bg-fond hover:bg-actif`}>
+        {enCours && parti === "pas_de_reponse" ? "Un instant…" : "Pas de réponse"}
+      </button>
+      {CHOIX.map((c) => (
+        <button
+          key={c.cle}
+          type="button"
+          aria-expanded={choix === c.cle}
+          disabled={enCours}
+          onClick={() => ouvrir(c.cle)}
+          className={`${bouton} ${c.encre} ${choix === c.cle ? "border-vert bg-actif" : "border-bord bg-fond hover:bg-actif"}`}
+        >
+          {c.texte}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[17px]">
+        {dernier && !choix ? (
+          dernier
+        ) : (
+          <>
+            <h2 className="t-petit text-lg!">{fixe ? "Comment ça s'est passé ?" : "Noter un appel"}</h2>
+            <button type="button" aria-expanded={choix === "note"} onClick={() => ouvrir("note")} className="bouton-lien">
+              {note ? "Voir ma note" : "Ajouter une note"}
+            </button>
+          </>
+        )}
+      </div>
       {fixe ? (
         <>
-          {detailDuChoix}
+          {tiroir}
           {boutons}
         </>
       ) : (
         <>
           {boutons}
-          {detailDuChoix}
+          {tiroir}
         </>
       )}
-
-      {etat?.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
+      {enCours && parti !== "pas_de_reponse" && (
+        <p role="status" className="mt-3 text-base text-doux">
+          Enregistrement…
+        </p>
+      )}
+      {etat?.statut === "erreur" && !enCours && (
+        <p role="alert" className="mt-3 text-base text-danger">
+          {etat.message}
+        </p>
+      )}
       {etat?.statut === "ok" && !enCours && (
-        <p role="status" className="text-sm text-green-700">
+        <p role="status" className="mt-3 text-base text-vert">
           Noté : {STATUTS_PROSPECT[etat.resultat]}.
           {etat.resultat === "pas_de_reponse" && " Il reviendra tout seul dans tes appels du jour."}
         </p>
       )}
-    </form>
+    </div>
   );
 }
 
@@ -254,10 +312,10 @@ export function AnnulerAppel({ prospectId, retour }: { prospectId: string; retou
   const [erreur, action, enCours] = useActionState(annulerAppel.bind(null, prospectId, retour ?? null), null);
   return (
     <form action={action} className="inline">
-      <button type="submit" disabled={enCours} className="text-sm underline disabled:opacity-50">
+      <button type="submit" disabled={enCours} className="bouton-lien">
         {enCours ? "Annulation…" : "Je me suis trompé, annuler"}
       </button>
-      {erreur && <span className="ml-2 text-sm text-red-700">{erreur}</span>}
+      {erreur && <span className="ml-2 text-base text-danger">{erreur}</span>}
     </form>
   );
 }

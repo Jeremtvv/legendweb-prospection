@@ -18,7 +18,7 @@ import { FormulaireRecherche } from "./formulaire";
 export default function RecherchesPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-4xl flex-1 p-8">
+      <main className="page-texte max-w-[960px]">
         <h1 className="text-2xl font-semibold">Nouvelle recherche</h1>
         <p className="mt-1 text-neutral-600">Un ou plusieurs métiers dans une zone.</p>
         <Suspense>

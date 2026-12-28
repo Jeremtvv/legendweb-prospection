@@ -23,7 +23,7 @@ export function ChoixDate({
 }) {
   const iso = valeur ? heureDeParis(valeur) : null;
   return (
-    <div className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-col gap-3 text-base">
       <label className="flex flex-col gap-1 sm:w-72">
         {libelle}
         <input
@@ -32,7 +32,7 @@ export function ChoixDate({
           required
           value={valeur}
           onChange={(e) => changer(e.target.value)}
-          className="rounded-lg border border-neutral-300 bg-transparent px-3 py-2 outline-none focus:border-neutral-900"
+          className="champ"
         />
       </label>
       <div className="flex flex-wrap gap-2">
@@ -41,7 +41,7 @@ export function ChoixDate({
             key={n}
             type="button"
             onClick={() => changer(jourOuvreDans(n))}
-            className="rounded-full border border-neutral-300 px-3 py-1 text-neutral-600 hover:bg-neutral-50"
+            className="b min-h-11 cursor-pointer rounded-[14px] bg-actif px-4 text-clair"
           >
             {texte}, 10 h
           </button>

@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte, nomPropre } from "@/lib/recherches";
+import { STATUTS_CHAUDS, STATUTS_PROSPECT, nomPropre } from "@/lib/recherches";
+import { momentParle } from "@/lib/heure";
 import { createClient } from "@/lib/supabase/server";
 
-// « Mes prospects chauds » : intéressés, audits envoyés et rendez-vous, par date. Ils restent ici
+const VISIBLES = 4;
+
+// « Ils ont dit oui » : intéressés, audits envoyés et rendez-vous, par date. Ils restent ici
 // jusqu'à ce qu'on les transmette ou qu'ils disent non.
-export async function ProspectsChauds({ admin }: { admin: boolean }) {
+export async function ProspectsChauds({ admin, className = "" }: { admin: boolean; className?: string }) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("prospects")
@@ -15,43 +18,43 @@ export async function ProspectsChauds({ admin }: { admin: boolean }) {
   const lignes = data ?? [];
   const maintenant = new Date().toISOString();
 
+  const ligne = (l: (typeof lignes)[number]) => {
+    const du = !l.prochain_appel || l.prochain_appel <= maintenant;
+    return (
+      <li key={l.id} className="rangee justify-between gap-3!">
+        <Link href={`/prospects/${l.id}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[17px] font-semibold">{nomPropre(l.nom) || "Prospect"}</span>
+          <span className={`text-[15px] ${du ? "text-ambre" : "text-doux"}`}>
+            {STATUTS_PROSPECT[l.statut]}
+            {l.prochain_appel && (du ? ", à recontacter maintenant" : `, à recontacter ${momentParle(l.prochain_appel)}`)}
+            {admin && l.reserve_a && `, suivi par ${nomPropre(l.reserve_a.split("@")[0])}`}
+          </span>
+        </Link>
+        {!admin && (
+          <Link href={`/prospects/${l.id}#transmettre`} aria-label={`Transmettre ${nomPropre(l.nom)}`} className="bouton-2 min-h-11! shrink-0 px-4! text-vert!">
+            Transmettre
+          </Link>
+        )}
+      </li>
+    );
+  };
+
   return (
-    <section className="mt-8 rounded-2xl border border-amber-300 p-5">
-      <h2 className="font-semibold">
-        {admin ? "Prospects chauds de l'équipe" : "Mes prospects chauds"} ({lignes.length})
-      </h2>
-      {lignes.length === 0 ? (
-        <p className="mt-2 text-sm text-neutral-500">
-          Personne pour l&apos;instant. Dès que tu notes « Intéressé », l&apos;entreprise s&apos;affiche ici et y reste.
-        </p>
-      ) : (
-        <ul className="mt-3 divide-y divide-neutral-200 text-sm">
-          {lignes.map((l) => {
-            const du = !l.prochain_appel || l.prochain_appel <= maintenant;
-            return (
-              <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                <Link href={`/prospects/${l.id}`} className="hover:underline">
-                  <span className="font-medium">{nomPropre(l.nom) || "Prospect"}</span>
-                  <span className="text-neutral-500"> · {nomPropre(l.ville) || "—"}</span>
-                  <span className={`block ${du ? "font-medium text-amber-700" : "text-neutral-500"}`}>
-                    {STATUTS_PROSPECT[l.statut]}
-                    {l.prochain_appel &&
-                      ` · à recontacter ${du ? "maintenant" : `le ${dateCourte(l.prochain_appel)}`}`}
-                    {admin && l.reserve_a && ` · ${l.reserve_a.split("@")[0]}`}
-                  </span>
-                </Link>
-                {!admin && (
-                  <Link
-                    href={`/prospects/${l.id}#transmettre`}
-                    className="rounded-lg border border-emerald-400 px-3 py-1.5 text-emerald-800 hover:bg-neutral-50"
-                  >
-                    Transmettre aux responsables
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+    <section className={`carte flex flex-col gap-2 ${className}`}>
+      <h2>{admin ? "Ils ont dit oui, pas encore transmis" : "Ils ont dit oui"}</h2>
+      <p className="mb-2 text-base text-doux">
+        {lignes.length === 0
+          ? "Personne pour l'instant. Dès que tu notes « Intéressé », l'entreprise s'affiche ici et y reste."
+          : admin
+            ? "Les entreprises intéressées que les appelants suivent encore."
+            : "Transmets-les à Kylian et Jerem, ils concluent pour toi."}
+      </p>
+      <ul>{lignes.slice(0, VISIBLES).map(ligne)}</ul>
+      {lignes.length > VISIBLES && (
+        <details>
+          <summary className="bouton-lien list-none">Voir les {lignes.length - VISIBLES} autres</summary>
+          <ul>{lignes.slice(VISIBLES).map(ligne)}</ul>
+        </details>
       )}
     </section>
   );

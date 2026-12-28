@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function GainsPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page-texte">
         <h1 className="text-2xl font-semibold">Ma cagnotte</h1>
         <p className="mt-1 text-neutral-600">
           Tes commissions s&apos;ajoutent ici. Retire ce que tu veux, quand tu veux : le site prépare ta facture et Legend

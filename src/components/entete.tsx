@@ -5,19 +5,22 @@ import { nombreARappeler, nombreNonLus } from "@/lib/messages";
 import { monProfil } from "@/lib/profil";
 import { nombreCandidatures } from "@/lib/candidatures";
 
-// La barre de navigation du haut, avec les catégories en menus déroulants.
+// Le menu de l'outil : en haut sur ordinateur, en bas de l'écran sur téléphone et tablette.
 export function Entete() {
   return (
-    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-[var(--background)]/90 backdrop-blur">
-      <Suspense
-        fallback={
-          <div className="mx-auto flex h-20 w-full max-w-7xl items-center px-4 md:px-8">
-            <Marque />
-          </div>
-        }
-      >
-        <Barre />
-      </Suspense>
+    <Suspense fallback={<EnteteVide />}>
+      <Barre />
+    </Suspense>
+  );
+}
+
+// Pendant le chargement : le logo seul, à la même place.
+export function EnteteVide() {
+  return (
+    <header className="sticky top-0 z-30 bg-fond print:hidden">
+      <div className="mx-auto flex min-h-20 w-full max-w-[1312px] items-center px-[clamp(16px,4vw,32px)] py-4">
+        <Marque />
+      </div>
     </header>
   );
 }
@@ -38,6 +41,7 @@ async function Barre() {
       nonLus={nonLus}
       aRappeler={aRappeler}
       candidatures={candidatures}
+      nom={profil?.nom ?? ""}
       email={profil?.email ?? ""}
       detail={admin ? "Responsable" : `Appelant${profil?.zone ? ` · ${profil.zone}` : ""}`}
     />

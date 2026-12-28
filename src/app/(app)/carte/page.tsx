@@ -9,7 +9,7 @@ import { CarteFrance } from "./carte-france";
 export default function CartePage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-7xl flex-1 p-8">
+      <main className="page-texte max-w-[1312px]">
         <h1 className="text-2xl font-semibold">Carte</h1>
         <p className="mt-1 text-neutral-600">
           Où on a déjà cherché et appelé. En rouge, les communes déjà recherchées. Les bulles comptent les entreprises

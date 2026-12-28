@@ -10,7 +10,7 @@ export function generateStaticParams() {
 export default function GuidePage(props: PageProps<"/guides/[slug]">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-3xl flex-1 p-6 md:p-10">
+      <main className="page-texte max-w-[860px]">
         <Link href="/guides" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Guides
         </Link>

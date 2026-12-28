@@ -34,7 +34,7 @@ type Registre = {
 export default function RecherchePage(props: PageProps<"/recherches/[id]">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-6xl flex-1 p-8">
+      <main className="page-texte max-w-[1312px]">
         <Link href="/recherches" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Toutes les recherches
         </Link>

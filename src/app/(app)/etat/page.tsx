@@ -18,7 +18,7 @@ const LIBELLES: Record<string, string> = {
 export default function EtatPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-3xl flex-1 p-8">
+      <main className="page-texte max-w-[860px]">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold">État</h1>

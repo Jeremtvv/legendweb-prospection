@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function ARappelerPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page-texte">
         <h1 className="text-2xl font-semibold">À rappeler</h1>
         <p className="mt-1 text-neutral-600">
           Tes prospects chauds, tes rappels promis et les entreprises qui n&apos;ont pas répondu, rangés par date. Aucune obligation : rappelle

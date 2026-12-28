@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Icone } from "@/components/icones";
 import { ChoixDate } from "@/components/choix-date";
 import { type EtatRelais, changerDate, transmettreProspect } from "./actions";
 
-const CHAMP = "rounded-lg border border-neutral-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-neutral-900";
+const CHAMP = "champ font-normal";
 
 // L'appelant transmet son prospect chaud : la note en trois parties évite d'avoir à s'appeler.
 // resume : la note du dernier appel, pour ne pas la retaper.
@@ -14,44 +15,47 @@ export function FormulaireRelais({ prospectId, resume = "" }: { prospectId: stri
     { statut: "vide" },
   );
   if (etat.statut === "ok") {
-    return <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">Transmis. Les responsables prennent la suite, et le prospect reste à ton nom.</p>;
+    return <p className="text-[17px]">Transmis. Les responsables prennent la suite, et le prospect reste à ton nom.</p>;
   }
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-4 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="radio" name="chaleur" value="chaud" defaultChecked /> Prospect chaud
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" name="chaleur" value="a_negocier" /> À convaincre
-        </label>
-      </div>
-      <label className="flex flex-col gap-1 text-sm">
-        Pourquoi il est chaud
-        <textarea name="pourquoi" rows={2} required placeholder="Son site sort mal sur Google, il veut plus de clients dans sa ville…" className={CHAMP} />
+    <form action={action} className="flex flex-col gap-5">
+      <fieldset className="flex flex-wrap gap-2.5">
+        <legend className="mb-2 text-[17px] font-semibold">Où en est-il ?</legend>
+        {[
+          ["chaud", "Il est partant"],
+          ["a_negocier", "Il reste à convaincre"],
+        ].map(([v, texte]) => (
+          <label key={v} className="b flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border-[1.5px] border-current/40 px-4 text-base font-medium has-checked:border-current" style={{ borderRadius: 16 }}>
+            <input type="radio" name="chaleur" value={v} defaultChecked={v === "chaud"} className="size-4 accent-current!" />
+            {texte}
+          </label>
+        ))}
+      </fieldset>
+      <label className="flex flex-col gap-2 text-[17px] font-semibold">
+        Pourquoi ça l&apos;intéresse ?
+        <textarea name="pourquoi" rows={2} required placeholder="Il veut plus de chantiers dans sa ville, son site sort mal sur Google…" className={CHAMP} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Résumé de l&apos;appel
-        <textarea name="resume" rows={3} required defaultValue={resume} placeholder="Ce qui s'est dit, son prénom, ses questions, ses objections…" className={CHAMP} />
+      <label className="flex flex-col gap-2 text-[17px] font-semibold">
+        Ce qui s&apos;est dit
+        <textarea name="resume" rows={2} required defaultValue={resume} placeholder="Son prénom, ses questions, ses objections…" className={CHAMP} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Ce qui a été convenu
+      <label className="flex flex-col gap-2 text-[17px] font-semibold">
+        Ce qui est convenu
         <textarea name="convenu" rows={2} required placeholder="Il a lancé son audit, il attend votre appel jeudi après-midi…" className={CHAMP} />
       </label>
-      <label className="flex flex-col gap-1 text-sm sm:w-72">
-        Meilleur moment pour le rappeler (facultatif)
+      <label className="flex flex-col gap-2 text-[17px] font-semibold sm:w-80">
+        Quand le rappeler ? (facultatif)
         <input type="datetime-local" name="creneau" className={CHAMP} />
       </label>
-      <div>
-        <button
-          type="submit"
-          disabled={enCours}
-          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
-        >
-          {enCours ? "Envoi…" : "Transmettre aux responsables"}
-        </button>
-      </div>
-      {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
+      {etat.statut === "erreur" && (
+        <p role="alert" className="rounded-2xl bg-danger-fond px-4 py-3 text-base text-danger">
+          {etat.message}
+        </p>
+      )}
+      <button type="submit" disabled={enCours} className="bouton min-h-[60px]! self-start">
+        {enCours ? "Envoi…" : "Transmettre aux responsables"}
+        <Icone nom="droite" taille={20} />
+      </button>
     </form>
   );
 }
@@ -70,27 +74,27 @@ export function ChangerDate({ prospectId }: { prospectId: string }) {
   );
   if (!ouvert) {
     return (
-      <button type="button" onClick={() => setOuvert(true)} className="text-sm text-neutral-600 underline">
+      <button type="button" onClick={() => setOuvert(true)} className="bouton-lien">
         Changer la date
       </button>
     );
   }
   return (
-    <form action={action} className="mt-3 flex flex-col gap-3 rounded-xl bg-neutral-50 p-4">
+    <form action={action} className="entre mt-3 flex flex-col gap-4 rounded-[20px] bg-fond p-5">
       <ChoixDate nom="le" libelle="Nouvelle date" valeur={le} changer={setLe} />
       <div className="flex gap-3">
         <button
           type="submit"
           disabled={enCours}
-          className="rounded-lg border border-neutral-300 px-4 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50"
+          className="bouton-2"
         >
           {enCours ? "Enregistrement…" : "Enregistrer la date"}
         </button>
-        <button type="button" onClick={() => setOuvert(false)} className="text-sm text-neutral-500 hover:underline">
+        <button type="button" onClick={() => setOuvert(false)} className="bouton-lien">
           Fermer
         </button>
       </div>
-      {etat.statut === "erreur" && <p className="text-sm text-red-700">{etat.message}</p>}
+      {etat.statut === "erreur" && <p className="text-base text-danger">{etat.message}</p>}
     </form>
   );
 }

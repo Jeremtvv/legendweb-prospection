@@ -17,7 +17,7 @@ const JOURS = 14;
 export default function SuiviAppelant(props: PageProps<"/equipe/[email]">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6 md:p-10">
+      <main className="page-texte">
         <Link href="/equipe" className="text-sm text-neutral-600 hover:text-neutral-900">
           ← Équipe
         </Link>

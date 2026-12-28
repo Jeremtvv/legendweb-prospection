@@ -1,3 +1,5 @@
+import { nomPropre } from "@/lib/recherches";
+
 // Données du registre gardées sur chaque prospect (donnees.registre, écrites par le worker).
 export type Dirigeant = { nom?: string; prenoms?: string; denomination?: string; qualite?: string };
 export type Registre = {
@@ -106,4 +108,13 @@ export function sourceNumero(
   if (!telephone) return null;
   const s = donnees.saisie?.telephone ?? (donnees.sources?.telephone?.valeur === telephone ? donnees.sources.telephone : undefined);
   return s ? `${s.source}${s.par ? ` par ${s.par.split("@")[0]}` : ""}, le ${dateJour(s.date.slice(0, 10))}` : null;
+}
+
+// La personne à demander au téléphone : le premier dirigeant connu, en « Prénom Nom ».
+export function personneADemander(reg: Registre | null | undefined): string | null {
+  for (const d of reg?.dirigeants ?? []) {
+    const nom = [d.prenoms?.split(/[\s,]+/)[0], d.nom].filter(Boolean).join(" ") || d.denomination;
+    if (nom) return nomPropre(nom);
+  }
+  return null;
 }

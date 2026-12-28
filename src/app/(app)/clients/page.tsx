@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export default function ClientsPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-5xl flex-1 p-8">
+      <main className="page-texte">
         <h1 className="text-2xl font-semibold">Clients</h1>
         <p className="mt-1 text-neutral-600">
           Les entreprises qui ont signé, à saisir dans Legend Web.

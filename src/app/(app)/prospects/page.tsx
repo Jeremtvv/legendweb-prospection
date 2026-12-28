@@ -63,7 +63,7 @@ function lien(f: Filtres, changes: Partial<Filtres>) {
 export default function ProspectsPage(props: PageProps<"/prospects">) {
   return (
     <div className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-6xl flex-1 p-8">
+      <main className="page-texte max-w-[1312px]">
         <h1 className="text-2xl font-semibold">Prospects</h1>
         <p className="mt-1 text-neutral-600">
           Toutes les entreprises trouvées par vos recherches, sans doublon.

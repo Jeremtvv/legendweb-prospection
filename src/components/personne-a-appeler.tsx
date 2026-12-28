@@ -1,10 +1,8 @@
 import Link from "next/link";
+import { Icone } from "@/components/icones";
 import { jourDeParis } from "@/lib/heure";
 import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
-
-const PRINCIPAL = "rounded-lg bg-emerald-700 px-5 py-3 font-medium text-white hover:bg-emerald-800";
-const SECOND = "rounded-lg border border-neutral-300 px-5 py-3 font-medium hover:bg-neutral-50";
 
 // La liste d'appels est vide : on dit pourquoi, et quoi faire pour la remplir.
 // passes : en mode appel, la personne vient de faire le tour de sa liste.
@@ -20,52 +18,52 @@ export async function PersonneAAppeler({ passes = false, admin }: { passes?: boo
   const sansNumero = count ?? 0;
 
   return (
-    <div className="mt-6 rounded-2xl border border-neutral-200 p-8 text-center">
-      <p className="text-xl font-semibold">{passes ? "Tu as fait le tour de ta liste." : "Personne à appeler pour l'instant."}</p>
+    <section className="carte-verte suivante w-full max-w-[860px] sm:p-12!">
+      <h1 className="sm:text-[56px]!">{passes ? "Ta liste est vide, bien joué." : "Personne à appeler pour l'instant"}</h1>
       {fini ? (
-        <p className="mt-2 text-neutral-600">
-          Ton contrat est terminé. Pour reprendre,{" "}
-          <Link href="/messages" className="underline">
-            écris à un responsable
+        <>
+          <p className="text-[19px] leading-normal text-encre-douce">Ton contrat est terminé. Pour reprendre, écris à un responsable.</p>
+          <Link href="/messages" className="bouton bouton-grand self-start">
+            Écrire à un responsable
           </Link>
-          .
-        </p>
+        </>
       ) : (
         <>
-          <p className="mt-2 text-neutral-600">
+          <p className="text-[19px] leading-normal text-encre-douce">
             {aPrendre > 0
               ? `${aPrendre} entreprise${aPrendre > 1 ? "s" : ""} repérée${aPrendre > 1 ? "s" : ""} par les responsables ${aPrendre > 1 ? "attendent" : "attend"} un appelant.`
-              : "Lance une recherche par métier et par ville pour trouver des entreprises."}
+              : "Choisis un métier et une ville pour trouver de nouvelles entreprises."}
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap gap-3">
             {aPrendre > 0 && (
-              <Link href="/liste-partagee" className={PRINCIPAL}>
+              <Link href="/liste-partagee" className="bouton min-h-[60px]!">
                 Prendre des entreprises
+                <Icone nom="droite" taille={20} />
               </Link>
             )}
-            <Link href="/recherches" className={aPrendre > 0 ? SECOND : PRINCIPAL}>
+            <Link href="/recherches" className={aPrendre > 0 ? "bouton-2 min-h-[60px]!" : "bouton min-h-[60px]!"}>
               Lancer une recherche
             </Link>
+            {passes && (
+              <Link href="/appels/mode" className="bouton-2 min-h-[60px]!">
+                Revoir celles que j&apos;ai passées
+              </Link>
+            )}
           </div>
-          <p className="mx-auto mt-5 max-w-lg text-sm text-neutral-500">
-            Une entreprise arrive ici dès qu&apos;elle a un numéro de téléphone. Une recherche ne le donne pas : cherche-le, puis
-            ajoute-le sur la fiche.
+          <p className="max-w-xl text-base text-encre-douce">
+            Une entreprise arrive ici dès qu&apos;elle a un numéro de téléphone.
             {sansNumero > 0 && (
               <>
                 {" "}
-                <Link href="/prospects?statut=a_appeler&tri=recent" className="underline">
-                  {sansNumero} entreprise{sansNumero > 1 ? "s" : ""} sans numéro
+                <Link href="/prospects?statut=a_appeler&tri=recent" className="font-medium text-encre! underline underline-offset-4">
+                  {sansNumero === 1 ? "1 entreprise n'en a pas encore" : `${sansNumero} entreprises n'en ont pas encore`}
                 </Link>
+                {" "}: cherche-le, puis ajoute-le sur sa fiche.
               </>
             )}
           </p>
         </>
       )}
-      {passes && (
-        <Link href="/appels/mode" className="mt-5 inline-block text-sm underline">
-          Reprendre les prospects passés
-        </Link>
-      )}
-    </div>
+    </section>
   );
 }

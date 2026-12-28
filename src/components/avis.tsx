@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Icone } from "@/components/icones";
 import type { Retour } from "@/lib/montants";
 
 const EVENEMENT = "avis";
@@ -22,18 +23,18 @@ export function Avis() {
     return () => clearTimeout(t);
   }, [avis]);
   return (
-    <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-6 z-50 flex justify-center">
+    <div role="status" aria-live="polite" className="avis fixed inset-x-4 bottom-6 z-50 flex justify-center">
       {avis && (
         <div
           key={avis.n}
-          className={`flex max-w-lg items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium shadow-2xl ${
-            avis.ok ? "bg-emerald-700 text-white" : "border border-red-500 bg-red-50 text-red-800"
+          className={`entre flex max-w-lg items-center gap-3 rounded-[20px] px-5 py-4 text-base font-medium shadow-[0_0_0_8px_var(--background)] ${
+            avis.ok ? "bg-vert text-encre" : "bg-danger-fond text-danger"
           }`}
         >
-          <span aria-hidden>{avis.ok ? "✓" : "!"}</span>
+          <Icone nom={avis.ok ? "coche" : "croix"} />
           <span>{avis.message}</span>
-          <button type="button" onClick={() => setAvis(null)} aria-label="Fermer" className="ml-2 opacity-70 hover:opacity-100">
-            ✕
+          <button type="button" onClick={() => setAvis(null)} aria-label="Fermer" className="b ml-1 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+            <Icone nom="croix" taille={18} />
           </button>
         </div>
       )}
@@ -93,18 +94,18 @@ export function Confirmation({
         surNon();
       }}
       aria-label={titre}
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-neutral-300 p-6 text-left text-sm whitespace-normal text-neutral-900 backdrop:bg-[rgb(0_0_0/0.7)]"
+      className="entre m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[28px] bg-carte p-7 text-left text-base whitespace-normal text-clair backdrop:bg-[rgb(0_0_0/0.7)]"
     >
-      <p className="text-lg font-semibold">{titre}</p>
-      <div className="mt-3 flex flex-col gap-2 text-neutral-600">{children}</div>
+      <p className="font-titre text-2xl leading-tight font-semibold">{titre}</p>
+      <div className="mt-3 flex flex-col gap-2 text-doux">{children}</div>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={surNon} className="rounded-lg border border-neutral-300 px-4 py-2 hover:bg-neutral-100">
+        <button type="button" onClick={surNon} className="bouton-2">
           Annuler
         </button>
         <button
           type="button"
           onClick={surOui}
-          className={`rounded-lg px-4 py-2 font-medium text-white ${danger ? "bg-red-700 hover:bg-red-800" : "bg-emerald-700 hover:bg-emerald-800"}`}
+          className={`bouton ${danger ? "bg-danger! hover:bg-[#ffc4b9]!" : ""}`}
         >
           {oui}
         </button>

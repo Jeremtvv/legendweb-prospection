@@ -12,7 +12,7 @@ export function BoutonCopier({ texte, libelle = "Copier" }: { texte: string; lib
         setCopie(true);
         setTimeout(() => setCopie(false), 2000);
       }}
-      className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50"
+      className="bouton-2 min-h-11! px-4!"
     >
       {copie ? "Copié" : libelle}
     </button>

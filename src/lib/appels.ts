@@ -1,4 +1,5 @@
-import { STATUTS_CHAUDS, STATUTS_PROSPECT, dateCourte } from "@/lib/recherches";
+import { STATUTS_CHAUDS, STATUTS_PROSPECT } from "@/lib/recherches";
+import { momentParle } from "@/lib/heure";
 
 // Une ligne de la vue liste_du_jour.
 export type LigneDuJour = {
@@ -21,7 +22,7 @@ export const COLONNES_DU_JOUR =
 // Pourquoi ce prospect est dans la liste du jour.
 export function motif(l: Pick<LigneDuJour, "statut" | "prochain_appel" | "essais_sans_reponse">) {
   if (l.statut === "a_rappeler") {
-    return l.prochain_appel ? `Rappel promis (${dateCourte(l.prochain_appel)})` : "Rappel promis";
+    return l.prochain_appel ? `Rappel promis ${momentParle(l.prochain_appel)}` : "Rappel promis";
   }
   if (STATUTS_CHAUDS.includes(l.statut)) return `${STATUTS_PROSPECT[l.statut]}, à recontacter`;
   if (l.statut === "pas_de_reponse") {
