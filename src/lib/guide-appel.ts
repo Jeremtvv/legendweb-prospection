@@ -57,7 +57,7 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« C'est une arnaque ? »",
-    r: "Je comprends la méfiance. Il n'y a rien à payer pour l'audit, et il ne vous engage à rien. Vous pouvez aller voir le site de Legend Web.",
+    r: "Je comprends la méfiance. L'audit est gratuit, sans carte bancaire et sans accès à votre site. Qu'est-ce qui vous fait douter ?",
   },
 ];
 
@@ -209,7 +209,7 @@ export const GUIDE_APPEL: Guide = {
             { qui: "Client", dit: "Plus, ce serait bien, oui." },
             {
               qui: "Toi",
-              dit: "Alors je vous propose un audit gratuit : vous allez sur legendweb.fr, vous cliquez sur « Audit gratuit », vous entrez l'adresse de votre site et votre email. Vous recevez sous 24 h ce qui vous freine sur Google et dans les IA. Ça ne vous engage à rien. Je vous envoie le lien par mail ?",
+              dit: "Alors je vous propose un audit gratuit : il faut juste l'adresse de votre site et votre email, et vous recevez sous 24 h ce qui vous freine sur Google et dans les IA. Ça ne vous engage à rien. On le lance ensemble maintenant ?",
             },
           ],
         },
