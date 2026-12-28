@@ -6,6 +6,7 @@ import { envoyerEmail } from "@/lib/email";
 import { jourDeParis } from "@/lib/heure";
 import { messageConnexion } from "@/lib/message-connexion";
 import { lireMontant, verifierPalier, verifierPlan, type Retour, type SaisiePlan } from "@/lib/montants";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatAjout =
@@ -38,6 +39,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
       message: error.code === "23505" ? "Cette adresse fait déjà partie de l'équipe." : `Ajout impossible : ${error.message}`,
     };
   }
+  signaler("membre_ajoute", { cible: nom, chemin: "/equipe" });
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { statut: "ok", email, admin: role === "admin" };
@@ -45,10 +47,12 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
 
 // Change un appelant. Sans ligne rendue, la base n'a rien changé : on le dit.
 // Les responsables ne se gèrent pas ici mais dans Supabase : personne ne peut donc se couper l'accès par erreur.
-async function modifierMembre(email: string, valeurs: Record<string, unknown>, message: string): Promise<Retour> {
+// action : ce qui part sur Discord ; rien pour un nom ou une zone.
+async function modifierMembre(email: string, valeurs: Record<string, unknown>, message: string, action?: string): Promise<Retour> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).eq("role", "appelant").select("email");
   if (error || !data?.length) return RATE;
+  if (action) signaler(action, { membre: email, chemin: "/equipe" });
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { ok: true, message };
@@ -77,7 +81,7 @@ export async function passerResponsable(email: string, confirmation: string): Pr
   if (m.fin_contrat && m.fin_contrat < jourDeParis()) {
     return { ok: false, message: "Son contrat est terminé : change d'abord sa fin de contrat." };
   }
-  return modifierMembre(email, { role: "admin", fin_contrat: null }, `${m.nom || email} est maintenant responsable.`);
+  return modifierMembre(email, { role: "admin", fin_contrat: null }, `${m.nom || email} est maintenant responsable.`, "role_modifie");
 }
 
 // L'email qui explique comment entrer sur le site, pour une première connexion ou un mot de passe oublié.
@@ -102,7 +106,7 @@ export async function envoyerConnexion(email: string): Promise<Retour> {
 
 export async function changerFinContrat(email: string, fin: string): Promise<Retour> {
   if (fin && !DATE.test(String(fin))) return { ok: false, message: "Cette date n'est pas valide." };
-  return modifierMembre(email, { fin_contrat: fin || null }, "Fin de contrat bien enregistrée.");
+  return modifierMembre(email, { fin_contrat: fin || null }, "Fin de contrat bien enregistrée.", "fin_contrat");
 }
 
 export async function changerAcces(email: string, actif: boolean): Promise<Retour> {
@@ -116,7 +120,9 @@ export async function changerAcces(email: string, actif: boolean): Promise<Retou
   const jour = jourDeParis();
   if (!valeurs.actif && (!fin || fin > jour)) valeurs.fin_contrat = jour;
   if (valeurs.actif && fin && fin <= jour) valeurs.fin_contrat = null;
-  return modifierMembre(email, valeurs, valeurs.actif ? "Accès réactivé." : "Accès désactivé.");
+  return valeurs.actif
+    ? modifierMembre(email, valeurs, "Accès réactivé.", "acces_rendu")
+    : modifierMembre(email, valeurs, "Accès désactivé.", "acces_coupe");
 }
 
 // Plans d'abonnement et leurs commissions. Un contrat signé garde sa propre copie des montants :
@@ -137,6 +143,7 @@ export async function enregistrerPlan(id: string | null, saisie: SaisiePlan): Pr
     ? await supabase.from("plans").update(valeurs).eq("id", String(id)).select("id")
     : await supabase.from("plans").insert({ ...valeurs, ordre }).select("id");
   if (error || !data?.length) return RATE;
+  signaler("tarif_modifie", { cible: valeurs.nom, chemin: "/argent" });
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { ok: true, message: `Plan « ${valeurs.nom} » bien ${id ? "enregistré" : "ajouté"}.` };
@@ -146,6 +153,7 @@ export async function supprimerPlan(id: string): Promise<Retour> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("plans").delete().eq("id", String(id)).select("nom");
   if (error || !data?.length) return RATE;
+  signaler("tarif_supprime", { cible: data[0].nom, chemin: "/argent" });
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { ok: true, message: `Plan « ${data[0].nom} » supprimé.` };
@@ -158,8 +166,9 @@ export async function resilierContrat(id: string, appelant: string): Promise<Ret
     .update({ resilie_le: jourDeParis() })
     .eq("id", String(id))
     .is("resilie_le", null)
-    .select("id");
+    .select("prospect_id");
   if (error || !data?.length) return RATE;
+  signaler("contrat_resilie", { chemin: `/prospects/${data[0].prospect_id}` });
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
   return { ok: true, message: "Résiliation bien enregistrée." };
 }
@@ -181,6 +190,7 @@ export async function ajouterVersement(
     })
     .select("id");
   if (error || !data?.length) return RATE;
+  signaler("virement_confirme", { membre: String(appelant), montant });
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
   return { ok: true, message: "Versement bien noté." };
 }
@@ -194,6 +204,10 @@ export async function virementFait(id: string): Promise<Retour> {
   revalidatePath("/equipe");
   revalidatePath("/argent");
   if (!appelant) return { ok: false, message: "Cette demande n'est plus en attente : elle a déjà été traitée. Rien de plus n'a été noté." };
+  signaler("virement_confirme", async (s) => {
+    const { data: d } = await s.from("demandes_versement").select("montant").eq("id", String(id)).maybeSingle();
+    return { membre: String(appelant), montant: d?.montant };
+  });
   revalidatePath(`/equipe/${encodeURIComponent(appelant)}`);
   return { ok: true, message: "Virement bien noté." };
 }
@@ -221,6 +235,7 @@ export async function enregistrerPalier(id: string | null, saisie: { clients: st
     return { ok: false, message: `Il y a déjà un bonus à ${r.valeurs.clients} clients : modifie celui qui existe.` };
   }
   if (error || !data?.length) return RATE;
+  signaler("bonus_modifie", { cible: `${r.valeurs.clients} clients`, chemin: "/argent" });
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { ok: true, message: `Bonus bien ${id ? "enregistré" : "ajouté"}.` };
@@ -229,8 +244,9 @@ export async function enregistrerPalier(id: string | null, saisie: { clients: st
 export async function supprimerPalier(id: string): Promise<Retour> {
   const supabase = await createClient();
   if (!(await crediterBonusGagnes(supabase))) return RATE;
-  const { data, error } = await supabase.from("paliers").delete().eq("id", String(id)).select("id");
+  const { data, error } = await supabase.from("paliers").delete().eq("id", String(id)).select("clients");
   if (error || !data?.length) return RATE;
+  signaler("bonus_supprime", { cible: `${data[0].clients} clients`, chemin: "/argent" });
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { ok: true, message: "Bonus supprimé." };

@@ -328,3 +328,22 @@ Testé par Claude : dans un navigateur, sur ordinateur et téléphone, avec une 
 - Les liens des emails ne changent pas. Pas de migration.
 
 Testé par Claude : première connexion et mot de passe oublié, dans un navigateur, avec un faux service de connexion. Pas testé avec un vrai email.
+
+## Logs du site sur Discord (28/12/2026, demande de Kylian)
+
+- Le site écrit dans trois salons, par webhook. Chaque adresse est une variable Vercel (Production, « Sensitive »), lue au déploiement suivant. **Une adresse de webhook est un secret : jamais dans le code, un fichier ou un message.** Une variable absente : rien ne part dans ce salon.
+
+  | Variable | Salon | Ce qui part |
+  |---|---|---|
+  | `DISCORD_WEBHOOK_ALERTES` | #alertes-site (responsables) | les actions de la page Connexions, avec qui et quoi, plus les connexions et les nouvelles candidatures |
+  | `DISCORD_WEBHOOK_ACTIVITE` | #activité (appelants) | recherche lancée (métier et ville), prospect transmis, nouvelle personne, bilan de l'équipe |
+  | `DISCORD_WEBHOOK_VICTOIRES` | #victoires (appelants) | un client a signé |
+
+- Jamais de nom, téléphone, email ou site d'un prospect, d'un client ou d'un candidat, ni d'IBAN (`src/lib/discord.ts`). Dans les salons des appelants : aucune personne nommée, aucun montant.
+- **Bilan** : appels, rendez-vous, prospects transmis et clients signés, comptés dans la base. Il part à la première connexion d'un responsable dans la journée et couvre les jours finis depuis le bilan précédent (sept au plus). Rien ne part si rien n'a eu lieu. Il a besoin de la migration `20261228170000_connexions_et_journal.sql` ; le reste marche sans. Il est lu avec les droits de ce responsable : pas de clé Supabase supplémentaire à confier au site.
+- L'envoi part après la réponse du site : un Discord en panne ou lent ne bloque ni ne ralentit rien. Un message perdu n'est pas renvoyé ; la page Connexions reste la référence.
+- Une connexion est signalée une fois par visite et par appareil (cookie `visite`, moins de dix minutes).
+- Les actions faites directement dans Supabase ne sont pas signalées.
+- La page Confidentialité et la page Connexions citent Discord. **Prévenir l'équipe avant de mettre les variables.** Les messages Discord ne s'effacent pas au bout de six mois, contrairement au journal du site.
+
+Testé par Claude : `npm test`, et le site en local avec une fausse base et un faux Discord (connexion, bilan, fichier clients, IBAN, candidat ajouté, Discord en panne et muet). Pas testé avec le vrai Discord.

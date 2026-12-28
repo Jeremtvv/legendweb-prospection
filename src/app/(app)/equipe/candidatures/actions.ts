@@ -7,6 +7,7 @@ import { type Candidature, DELAIS_REFUS, MOTIFS_REFUS, STATUTS_CANDIDATURE, emai
 import { ESPACE_CV } from "@/lib/cv";
 import { envoyerEmail } from "@/lib/email";
 import { dansDesMois } from "@/lib/heure";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 // La RLS ne laisse faire que les admins : un appelant ne change rien.
@@ -56,6 +57,8 @@ export async function ajouterALEquipe(formData: FormData) {
   if (!c) redirect("/equipe/candidatures");
   const { error } = await supabase.from("equipe").insert({ email: c.email, nom: `${c.prenom} ${c.nom}`, role: "appelant", zone });
   if (error && error.code !== "23505") redirect(`/equipe/candidatures?echec=${id}`);
+  // Sans nom : c'était un candidat il y a un instant.
+  if (!error) signaler("membre_ajoute", { chemin: "/equipe" });
   await supabase.from("candidatures").update({ statut: "retenue", traite_par: email, traite_le: new Date().toISOString() }).eq("id", id);
   revalidatePath("/equipe");
   redirect(`/equipe/candidatures?${error ? "deja" : "ajoute"}=${id}`);

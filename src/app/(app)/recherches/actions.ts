@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { RAYONS_KM, TAILLES, trouverMetier } from "@/lib/metiers";
 import { type Bilan, codesCommune } from "@/lib/recherches";
 import { dansLaZone, monProfil } from "@/lib/profil";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 // Recherches déjà faites pour un métier dans la commune choisie.
@@ -107,6 +108,10 @@ export async function creerRecherches(
   );
   if (error) return { statut: "erreur", message: `Enregistrement impossible : ${error.message}` };
 
+  signaler("recherche_lancee", {
+    cible: `${metiers.length === 1 ? metiers[0].nom : `${metiers.length} métiers`} à ${zone.nom}`,
+    chemin: "/recherches",
+  });
   revalidatePath("/recherches");
   return { statut: "ok", nombre: metiers.length };
 }

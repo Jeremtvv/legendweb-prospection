@@ -20,7 +20,8 @@ export default function ConnexionsPage() {
           <Contenu />
         </Suspense>
         <p className="text-[15px] leading-normal text-doux">
-          L&apos;équipe est prévenue que ses connexions et ses actions importantes sont enregistrées.
+          L&apos;équipe est prévenue que ses connexions et ses actions importantes sont enregistrées, et signalées aux
+          responsables sur Discord.
         </p>
       </main>
     </div>

@@ -35,7 +35,12 @@ export default function Confidentialite() {
           Nous enregistrons aussi tes heures de connexion à l&apos;outil et tes actions importantes : recherche lancée,
           prospect transmis, versement demandé, IBAN changé, fichier de clients téléchargé et, pour les responsables,
           contrats, virements, emails envoyés, accès et tarifs. Cela sert à suivre l&apos;activité et à protéger les
-          données. Seuls les responsables voient ces informations, effacées au bout de six mois.
+          données. Seuls les responsables voient ces informations, effacées du site au bout de six mois.
+        </p>
+        <p>
+          Ces connexions et ces actions sont aussi signalées, avec ton nom, dans un salon Discord réservé aux responsables.
+          Les messages y restent jusqu&apos;à ce qu&apos;un responsable les efface. Les salons ouverts à toute l&apos;équipe ne
+          reçoivent que des nouvelles et des totaux, sans nom.
         </p>
       </Partie>
       <Partie titre="Votre entreprise a été appelée">
@@ -56,8 +61,9 @@ export default function Confidentialite() {
         <p>
           Les responsables de Legend Web et, pour les entreprises qu&apos;il suit, l&apos;appelant concerné. Nous ne les
           vendons à personne. Nos prestataires techniques les traitent pour nous : Vercel (site), Supabase (base de
-          données, à Francfort), Brevo (emails) et Anthropic (préparation du texte d&apos;appel à partir de la fiche de
-          l&apos;entreprise). Vercel et Anthropic sont des sociétés américaines : des données peuvent donc être traitées
+          données, à Francfort), Brevo (emails), Anthropic (préparation du texte d&apos;appel à partir de la fiche de
+          l&apos;entreprise) et Discord (messages à l&apos;équipe sur l&apos;activité de l&apos;outil, sans aucune information sur les
+          entreprises appelées ni sur les candidats). Vercel, Anthropic et Discord sont des sociétés américaines : des données peuvent donc être traitées
           hors de l&apos;Union européenne, avec les garanties prévues par leurs contrats.
         </p>
       </Partie>
@@ -68,7 +74,7 @@ export default function Confidentialite() {
         </p>
         <p>
           Ce site ne dépose aucun cookie publicitaire ni de mesure d&apos;audience. Les seuls cookies utilisés gardent la
-          connexion des membres de l&apos;équipe.
+          connexion des membres de l&apos;équipe et évitent de signaler deux fois la même visite.
         </p>
       </Partie>
       <Partie titre="Vos droits">

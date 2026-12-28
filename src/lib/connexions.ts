@@ -21,6 +21,9 @@ export function dureeParlee(m: number) {
 }
 
 const ACTIONS: Record<string, string> = {
+  // Ces deux-là ne sont pas dans le journal de la base : elles servent aux messages Discord.
+  connexion: "Connexion à l'outil",
+  candidature: "Nouvelle candidature",
   recherche_lancee: "Recherche lancée",
   prospect_transmis: "Prospect transmis",
   contrat_signe: "Contrat signé",

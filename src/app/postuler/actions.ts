@@ -3,6 +3,7 @@
 import { DISPONIBILITES, SITUATIONS } from "@/lib/candidatures-libelles";
 import { dateLongue } from "@/lib/candidatures";
 import { ESPACE_CV, erreurCv } from "@/lib/cv";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 export type Valeurs = Record<string, string>;
@@ -67,5 +68,6 @@ export async function postuler(_etat: EtatCandidature, formData: FormData): Prom
       return erreur("Ton CV n'a pas pu être envoyé. Réessaie dans un instant.");
     }
   }
+  if (reponse !== "deja") signaler("candidature", { chemin: "/equipe/candidatures" });
   return { statut: "envoye", prenom: v.prenom, deja: reponse === "deja" };
 }

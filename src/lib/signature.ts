@@ -2,6 +2,7 @@ import { eur } from "@/lib/commissions";
 import { jourDeParis } from "@/lib/heure";
 import { prevenirAppelant } from "@/lib/notifications";
 import { nomPropre } from "@/lib/recherches";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 type Signature = { prospectId: string; appelant: string; planId: string; signeLe: string; auteur: string };
@@ -30,6 +31,8 @@ export async function enregistrerSignature(s: Signature): Promise<"contrat" | "a
     .single();
   // Un client a déjà un contrat en cours : on ne marque rien de plus.
   if (error || !contrat) return error?.code === "23505" ? "contrat" : "autre";
+
+  signaler("contrat_signe", { chemin: `/prospects/${s.prospectId}` });
 
   await supabase
     .from("relais")

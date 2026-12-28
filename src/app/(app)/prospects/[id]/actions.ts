@@ -8,6 +8,7 @@ import { PitchImpossible, ecrirePitch } from "@/lib/pitch";
 import { heureDeParis } from "@/lib/heure";
 import { monProfil } from "@/lib/profil";
 import { enregistrerSignature } from "@/lib/signature";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatContact =
@@ -93,6 +94,7 @@ export async function transmettreProspect(prospectId: string, _e: EtatRelais, fo
     `${nom} vient d'être transmis.\n\nPourquoi : ${pourquoi}\nCe qui est convenu : ${convenu}`,
     "/a-conclure",
   );
+  signaler("prospect_transmis", { chemin: "/a-conclure" });
   revalidatePath(`/prospects/${prospectId}`);
   revalidatePath("/a-conclure");
   return { statut: "ok" };

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { signaler } from "@/lib/signaler";
 import { envoyerParLaBoite } from "@/lib/smtp";
 import { createClient } from "@/lib/supabase/server";
 
@@ -82,6 +83,7 @@ export async function envoyerEmailProspection(formData: FormData) {
     erreur_: r.etat === "parti" ? null : r.raison,
   });
   if (note) retour("incertain", m.id);
+  if (r.etat === "parti") signaler("email_envoye", { chemin: "/emails" });
   retour(r.etat === "parti" ? "envoye" : "refuse", m.id);
 }
 
@@ -91,6 +93,7 @@ export async function trancherEmail(formData: FormData) {
   const parti = champ(formData, "parti") === "oui";
   const supabase = await createClient();
   const { error } = await supabase.rpc("terminer_email", { id_: id, parti_: parti });
+  if (!error && parti) signaler("email_envoye", { chemin: "/emails" });
   retour(error ? "echec" : parti ? "envoye" : "enregistre", id);
 }
 

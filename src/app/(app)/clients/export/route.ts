@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { champsExport, chargerExports, csvExport } from "@/lib/export";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 // CSV des clients (ou d'un seul prospect avec ?id=), à saisir dans Legend Web.
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
     return new Response(`Lecture impossible : ${(e as Error).message}`, { status: 500 });
   }
   await supabase.rpc("noter_export"); // journal de la page Équipe → Connexions
+  signaler("export_clients");
   const origine = request.nextUrl.origin;
   const csv = csvExport(
     exports.map(({ prospect, origine: o }) => champsExport(prospect, o, `${origine}/prospects/${prospect.id}`)),

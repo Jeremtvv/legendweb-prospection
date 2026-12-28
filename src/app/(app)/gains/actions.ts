@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ibanValide } from "@/lib/iban";
+import { signaler } from "@/lib/signaler";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatDemande = { statut: "vide" } | { statut: "ok"; numero: string } | { statut: "erreur"; message: string };
@@ -27,8 +28,10 @@ export async function enregistrerFacturation(_e: EtatFacturation, formData: Form
   const erreur = (message: string): EtatFacturation => ({ statut: "erreur", message, saisie });
   if (saisie.siret && !/^\d{14}$/.test(saisie.siret)) return erreur("Ton SIRET doit faire 14 chiffres.");
   if (saisie.iban && !ibanValide(saisie.iban)) return erreur("Ton IBAN n'est pas valide : recopie-le depuis ton RIB.");
+  const { data: avant } = await supabase.from("facturation").select("iban").eq("email", email).maybeSingle();
   const { error } = await supabase.from("facturation").upsert({ email, ...saisie, maj_le: new Date().toISOString() });
   if (error) return erreur("L'enregistrement n'a pas marché. Réessaie.");
+  if (saisie.iban && saisie.iban !== avant?.iban) signaler("iban_modifie");
   revalidatePath("/gains");
   return { statut: "ok" };
 }
@@ -40,6 +43,7 @@ export async function demanderVersement(_e: EtatDemande, formData: FormData): Pr
   const { supabase } = await moi();
   const { data: numero, error } = await supabase.rpc("demander_versement", { montant_: montant });
   if (error) return { statut: "erreur", message: `${error.message}.` };
+  signaler("versement_demande", { montant, chemin: "/argent" });
   revalidatePath("/gains");
   return { statut: "ok", numero };
 }
