@@ -88,7 +88,9 @@ const sansGuillemets = (t: string) => t.replace(/^«\s*/, "").replace(/\s*»$/, 
 // Les objections du pitch, puis celles du guide. Le conseil entre parenthèses, à la fin, est pour l'appelant.
 export function objectionsAppel(pitch?: Pitch): ObjectionScript[] {
   const duGuide = [4, 1, 6, 5, 0, 3, 2, 7, 8, 9, 10, 11, 12, 13].map((i) => OBJECTIONS[i]).filter(Boolean);
-  const toutes = [...(pitch?.objections ?? []).map((o) => ({ q: o.objection, r: o.reponse })), ...duGuide];
+  // Le prix : toujours la réponse du guide. Les pitchs déjà écrits renvoient encore vers le site.
+  const duPitch = (pitch?.objections ?? []).filter((o) => !/co[uû]t|prix|tarif/i.test(o.objection));
+  const toutes = [...duPitch.map((o) => ({ q: o.objection, r: o.reponse })), ...duGuide];
   const vues = new Set<string>();
   return toutes
     .map(({ q, r }) => {

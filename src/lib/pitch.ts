@@ -98,8 +98,8 @@ const SYSTEME =
   "plus facilement ; rien ne change sans l'accord du client. Décris l'offre ainsi, sans la réduire à « quelques modifications » ou " +
   "« des titres ». Si le prospect demande le détail : l'audit le montre, puis un responsable l'explique. Legend Web ne refait pas les sites et n'en crée pas : ne propose jamais de refonte. " +
   "Les constats servent à montrer ce qui empêche l'entreprise d'être bien trouvée. L'appelant ne vend pas : " +
-  "n'écris jamais de prix, de forfait, de remise ni de durée d'engagement. Si le prospect demande le prix, l'appelant répond que les prix sont affichés " +
-  "sur legendweb.fr, où il peut aussi lancer son audit gratuit. " +
+  "n'écris jamais de prix, de forfait, de remise ni de durée d'engagement. N'écris pas d'objection sur le prix : " +
+  "l'outil affiche déjà la réponse. " +
   "L'appel vise une seule chose : obtenir l'accord pour un audit gratuit de sa visibilité sur Google et dans les IA (ou, sans site, un échange sur " +
   "la présence en ligne). On ne vend pas pendant ce premier appel. " +
   "L'audit, c'est le client qui le lance lui-même sur legendweb.fr (bouton « Audit gratuit ») avec l'adresse de son site et son email ; " +

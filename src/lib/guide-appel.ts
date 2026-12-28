@@ -28,7 +28,8 @@ export const OBJECTIONS: { q: string; r: string }[] = [
   },
   {
     q: "« Ça coûte combien ? »",
-    r: "Les prix sont affichés sur legendweb.fr. Vous pouvez les regarder et lancer votre audit gratuit en même temps. (Ne conseille pas de forfait et ne propose jamais de remise : un responsable s'en occupe.)",
+    // Prix public de legendweb.fr/tarifs (Essentiel, TTC) : s'il change là-bas, le changer ici aussi.
+    r: "L'audit est gratuit. Et si vous voulez aller plus loin, c'est à partir de 79 € par mois, sans engagement. Mais voyez d'abord ce qu'il trouve sur votre site : on le lance ensemble, pendant que je vous ai au téléphone ? (Il dit oui ? Envoie-lui le lien et reste en ligne pendant qu'il le lance. Ne conseille pas de forfait et ne propose jamais de remise : un responsable s'en occupe.)",
   },
   {
     q: "« C'est trop cher. »",
@@ -390,7 +391,7 @@ export const GUIDE_APPEL: Guide = {
         },
         {
           texte:
-            "Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, renvoie vers ceux de legendweb.fr. Ton travail : donner envie, envoyer le lien de l'audit, puis transmettre le prospect. Il voit dans son rapport ce qui freine son site, un responsable le recontacte et conclut. S'il signe, tu es prévenu dans tes messages et ta commission arrive dans ta cagnotte, 14 jours après la signature. S'il s'inscrit tout seul après son audit, un responsable peut le rattacher à toi : note donc bien chaque appel.",
+            "Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, dis « à partir de 79 € par mois, sans engagement », puis reviens à l'audit gratuit. Ton travail : donner envie, envoyer le lien de l'audit, puis transmettre le prospect. Il voit dans son rapport ce qui freine son site, un responsable le recontacte et conclut. S'il signe, tu es prévenu dans tes messages et ta commission arrive dans ta cagnotte, 14 jours après la signature. S'il s'inscrit tout seul après son audit, un responsable peut le rattacher à toi : note donc bien chaque appel.",
         },
         {
           encadre:
