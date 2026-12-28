@@ -6,9 +6,6 @@ import { Icone } from "@/components/icones";
 import { Marque } from "@/components/liens-menu";
 import { estMembreConnecte } from "@/lib/session";
 
-export const BOUTON_PRINCIPAL = "bouton";
-export const BOUTON_SECONDAIRE = "bouton-2";
-
 // La barre des pages publiques : un membre connecté retrouve le menu de l'outil,
 // un visiteur voit « Se connecter » et « Postuler ».
 export function EnteteAccueil() {
@@ -28,7 +25,7 @@ function BarreVisiteur() {
   return (
     <header className="sticky top-0 z-30 bg-fond print:hidden">
       <div className="mx-auto flex w-full max-w-[1312px] items-center justify-between gap-3 px-[clamp(16px,4vw,32px)] py-4">
-        <Marque />
+        <Marque court />
         <nav aria-label="Menu" className="flex items-center gap-1 sm:gap-3">
           <Link href="/login" className="bouton-lien px-2 whitespace-nowrap text-clair! sm:px-4">
             Se connecter
@@ -42,40 +39,32 @@ function BarreVisiteur() {
   );
 }
 
-// Les boutons d'appel à l'action : postuler (visiteur) ou ouvrir l'outil (membre).
-export function BoutonsAction({ centre = false }: { centre?: boolean }) {
+// Le bouton principal : postuler (visiteur) ou ouvrir l'outil (membre).
+const GRAND = "bouton min-h-16! rounded-[20px]! px-[30px]! text-[19px]!";
+
+export function BoutonAction() {
   return (
-    <Suspense fallback={<BoutonsVisiteur centre={centre} />}>
-      <ChoixBoutons centre={centre} />
+    <Suspense fallback={<BoutonPostuler />}>
+      <ChoixBouton />
     </Suspense>
   );
 }
 
-async function ChoixBoutons({ centre }: { centre: boolean }) {
-  await connection();
-  if (!(await estMembreConnecte())) return <BoutonsVisiteur centre={centre} />;
+function BoutonPostuler() {
   return (
-    <div className={`flex flex-wrap gap-3 ${centre ? "justify-center" : ""}`}>
-      <Link href="/tableau-de-bord" className={BOUTON_PRINCIPAL}>
-        Ouvrir mon tableau de bord
-      </Link>
-      <Link href="/appels" className={BOUTON_SECONDAIRE}>
-        Mes appels du jour
-      </Link>
-    </div>
+    <Link href="/postuler" className={GRAND}>
+      Postuler en deux minutes
+    </Link>
   );
 }
 
-function BoutonsVisiteur({ centre }: { centre: boolean }) {
+async function ChoixBouton() {
+  await connection();
+  if (!(await estMembreConnecte())) return <BoutonPostuler />;
   return (
-    <div className={`flex flex-wrap gap-3 ${centre ? "justify-center" : ""}`}>
-      <Link href="/postuler" className={BOUTON_PRINCIPAL}>
-        Postuler
-      </Link>
-      <Link href="/login" className={BOUTON_SECONDAIRE}>
-        J&apos;ai déjà un compte
-      </Link>
-    </div>
+    <Link href="/tableau-de-bord" className={GRAND}>
+      Ouvrir mon tableau de bord
+    </Link>
   );
 }
 

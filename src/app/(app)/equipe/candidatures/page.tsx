@@ -76,7 +76,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/equipe/cand
           ? `Candidature de ${cible.prenom} ${cible.nom} refusée, mais l'email n'a pas pu partir. Réessaie avec « Renvoyer l'email » sur sa fiche.`
           : `Candidature de ${cible.prenom} ${cible.nom} refusée. L'envoi automatique d'emails n'est pas encore branché : clique « Envoyer depuis ma messagerie » sur sa fiche, le message est déjà écrit.`
       : params.ajoute
-      ? `${cible.prenom} ${cible.nom} fait maintenant partie de l'équipe, comme appelant. Dis-lui d'aller sur le site, de cliquer « Se connecter » puis « Première connexion » pour choisir son mot de passe.`
+      ? `${cible.prenom} ${cible.nom} fait maintenant partie de l'équipe, comme appelant. Dis-lui d'aller sur le site, de cliquer « Se connecter » puis « Première fois, ou mot de passe oublié » pour choisir son mot de passe.`
       : params.deja
         ? `${cible.prenom} ${cible.nom} faisait déjà partie de l'équipe. Sa candidature est marquée retenue.`
         : `L'ajout de ${cible.prenom} ${cible.nom} n'a pas marché. Réessaie, ou ajoute-le depuis la page Équipe.`

@@ -41,7 +41,7 @@ export async function seConnecter(_etat: EtatConnexion, formData: FormData): Pro
       email,
       message:
         error.code === "invalid_credentials"
-          ? "Email ou mot de passe incorrect. Pas encore de mot de passe ? Utilise « Première connexion » ci-dessous."
+          ? "L'adresse et le mot de passe ne vont pas ensemble. Vérifie les deux, ou reçois un lien par email."
           : isAuthRetryableFetchError(error)
             ? BASE_EN_VEILLE
             : `Connexion impossible : ${error.message}`,

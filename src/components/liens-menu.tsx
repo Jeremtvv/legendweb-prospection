@@ -163,15 +163,15 @@ function Compte({ admin, nom, email, detail, chemin }: Props & { chemin: string 
   );
 }
 
-export function Marque() {
+export function Marque({ court = false }: { court?: boolean }) {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-3">
+    <Link href="/" aria-label="Legend Web, accueil" className="flex shrink-0 items-center gap-3">
       <svg aria-hidden viewBox="0 0 32 32" width="38" height="38" className="shrink-0">
         <rect width="32" height="32" rx="8" fill="#10231a" />
         <path d="M8.5 6v17h8.5L25.5 11" fill="none" stroke="#c3e99f" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="25.5" cy="24" r="3.2" fill="#f5b445" />
       </svg>
-      <span className="text-lg font-semibold whitespace-nowrap">Legend Web</span>
+      <span className={`text-lg font-semibold whitespace-nowrap ${court ? "max-[430px]:hidden" : ""}`}>Legend Web</span>
     </Link>
   );
 }
