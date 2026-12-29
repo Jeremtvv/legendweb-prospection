@@ -49,6 +49,9 @@ const VERIFS: Partial<Record<Cle, (v: string) => string | false>>[] = [
   },
 ];
 
+// Le bouton retour du téléphone passe par l'adresse : « /postuler#2 » est la deuxième page.
+const pageDeLAdresse = () => Math.min(Math.max(Number(location.hash.slice(1)) || 1, 1), 3) - 1;
+
 // Trois petites pages, un seul envoi à la fin. Rien n'est perdu quand on revient en arrière ou après une erreur.
 export function FormulaireCandidature() {
   const [etat, envoyer, enCours] = useActionState<EtatCandidature, FormData>(postuler, { statut: "vide" });
@@ -71,12 +74,32 @@ export function FormulaireCandidature() {
     window.scrollTo({ top: 0 });
   }, [rang, bouge]);
 
+  // Le bouton retour (ou avancer) du navigateur change de page dans le formulaire, sans rien effacer.
+  const valeurs = useRef(v);
+  useEffect(() => {
+    valeurs.current = v;
+  }, [v]);
+  useEffect(() => {
+    // Page rechargée : on repart de la première.
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    const suivre = () => {
+      // Jamais plus loin que la première page mal remplie.
+      const bloque = VERIFS.findIndex((page) => (Object.keys(page) as Cle[]).some((c) => page[c]!(valeurs.current[c].trim())));
+      setBouge(true);
+      setVu(false);
+      setEtape(bloque < 0 ? pageDeLAdresse() : Math.min(pageDeLAdresse(), bloque));
+    };
+    addEventListener("popstate", suivre);
+    return () => removeEventListener("popstate", suivre);
+  }, []);
+
   const changer = (c: Cle) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [c]: e.target.value }));
   const souci = (c: Cle) => (vu && VERIFS[etape][c]?.(v[c].trim())) || null;
   const aller = (k: number) => {
     setBouge(true);
     setVu(false);
     setEtape(k);
+    history.pushState(null, "", `#${k + 1}`);
   };
 
   async function choisirCv(e: React.ChangeEvent<HTMLInputElement>) {
@@ -287,7 +310,7 @@ export function FormulaireCandidature() {
               {enCours ? "Envoi…" : etape === 2 ? "Envoyer ma candidature" : "Continuer"}
             </button>
             {etape > 0 && (
-              <button type="button" disabled={enCours} onClick={() => aller(etape - 1)} className="b min-h-16 cursor-pointer rounded-[20px] px-5 text-lg font-medium">
+              <button type="button" disabled={enCours} onClick={() => history.back()} className="b min-h-16 cursor-pointer rounded-[20px] px-5 text-lg font-medium">
                 Revenir
               </button>
             )}
