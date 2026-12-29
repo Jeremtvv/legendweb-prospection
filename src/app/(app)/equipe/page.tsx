@@ -81,6 +81,8 @@ async function Contenu() {
     .map((m) => ({
       email: m.email,
       nom: m.nom || m.email,
+      actif: m.actif,
+      moi: m.email === moi?.email,
       cagnotte: !avecClients.has(m.email) ? null : m.email === moi?.email ? "/gains" : `/equipe/${encodeURIComponent(m.email)}`,
       ...(!m.actif ? COUPE : jamais.has(m.email) ? JAMAIS : { etat: "Actif", ton: "" as const }),
     }));

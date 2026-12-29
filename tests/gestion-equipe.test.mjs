@@ -39,6 +39,24 @@ test("devenir responsable garde l'argent et les clients, et on peut encore deman
   assert.equal(await solde(), avant - 10);
 });
 
+test("un responsable coupe l'accès d'un autre, le rend, et le repasse appelant ; un appelant ne le peut pas", async () => {
+  const bruno = { id: uuid(4), email: "bruno@test.fr" };
+  const zoe = { id: uuid(5), email: "zoe@test.fr" };
+  for (const m of [bruno, zoe]) await sql("insert into auth.users (id, email) values ($1, $2)", [m.id, m.email]);
+  await sql("insert into equipe (email, nom, role) values ($1,'Bruno','admin'), ($2,'Zoé','appelant')", [bruno.email, zoe.email]);
+  const agir = (qui, valeurs) => comme(qui, `update equipe set ${valeurs} where email = $1 and role = 'admin' returning email`, [bruno.email]);
+  const admin = async () => (await comme(bruno, "select est_admin() as a"))[0].a;
+  assert.equal((await agir(zoe, "actif = false")).length, 0);
+  assert.equal(await admin(), true);
+  assert.equal((await agir(CHEF, "actif = false")).length, 1);
+  assert.equal(await admin(), false);
+  assert.equal((await agir(CHEF, "actif = true")).length, 1);
+  assert.equal(await admin(), true);
+  assert.equal((await agir(CHEF, "role = 'appelant'")).length, 1);
+  assert.equal(await admin(), false);
+  assert.equal((await comme(bruno, "select est_membre() as m"))[0].m, true);
+});
+
 test("le message de connexion mène à la bonne page, sans l'adresse dans le lien", () => {
   const m = messageConnexion("Anna Démo", ANNA.email, "https://site.test");
   assert.match(m, /^Bonjour Anna,/);

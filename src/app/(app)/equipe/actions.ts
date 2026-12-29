@@ -6,6 +6,7 @@ import { envoyerEmail } from "@/lib/email";
 import { jourDeParis } from "@/lib/heure";
 import { messageConnexion } from "@/lib/message-connexion";
 import { lireMontant, verifierPalier, verifierPlan, type Retour, type SaisiePlan } from "@/lib/montants";
+import { monProfil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatAjout =
@@ -43,15 +44,28 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   return { statut: "ok", email, admin: role === "admin" };
 }
 
-// Change un appelant. Sans ligne rendue, la base n'a rien changé : on le dit.
-// Les responsables ne se gèrent pas ici mais dans Supabase : personne ne peut donc se couper l'accès par erreur.
-async function modifierMembre(email: string, valeurs: Record<string, unknown>, message: string): Promise<Retour> {
+// Change un membre qui a encore ce rôle. Sans ligne rendue, la base n'a rien changé : on le dit.
+async function modifierMembre(
+  email: string,
+  valeurs: Record<string, unknown>,
+  message: string,
+  role: "appelant" | "admin" = "appelant",
+): Promise<Retour> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).eq("role", "appelant").select("email");
+  const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).eq("role", role).select("email");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
   revalidatePath("/argent");
   return { ok: true, message };
+}
+
+// Personne ne touche à son propre accès : il reste donc toujours au moins le responsable qui agit.
+async function refusPourSoi(email: string): Promise<Retour | null> {
+  const moi = await monProfil();
+  if (!moi) return RATE;
+  return moi.email === String(email).trim().toLowerCase()
+    ? { ok: false, message: "Tu ne peux pas changer ton propre accès : demande à un autre responsable." }
+    : null;
 }
 
 export async function changerZone(email: string, zone: string): Promise<Retour> {
@@ -80,6 +94,13 @@ export async function passerResponsable(email: string, confirmation: string): Pr
   return modifierMembre(email, { role: "admin", fin_contrat: null }, `${m.nom || email} est maintenant responsable.`);
 }
 
+// Un responsable nommé par erreur redevient appelant. Clients, cagnotte et messages ne bougent pas.
+export async function repasserAppelant(email: string): Promise<Retour> {
+  const refus = await refusPourSoi(email);
+  if (refus) return refus;
+  return modifierMembre(email, { role: "appelant" }, "C'est fait : cette personne est de nouveau appelant.", "admin");
+}
+
 // L'email qui explique comment entrer sur le site, pour une première connexion ou un mot de passe oublié.
 export async function envoyerConnexion(email: string): Promise<Retour> {
   const supabase = await createClient();
@@ -106,17 +127,19 @@ export async function changerFinContrat(email: string, fin: string): Promise<Ret
 }
 
 export async function changerAcces(email: string, actif: boolean): Promise<Retour> {
+  const refus = await refusPourSoi(email);
+  if (refus) return refus;
   const supabase = await createClient();
   // Désactivé : il ne travaille plus avec nous à partir d'aujourd'hui, ce qui compte pour ses commissions.
   // Réactivé : une date de fin passée ne vaut plus.
-  const { data, error } = await supabase.from("equipe").select("fin_contrat").eq("email", String(email)).maybeSingle();
+  const { data, error } = await supabase.from("equipe").select("role, fin_contrat").eq("email", String(email)).maybeSingle();
   if (error || !data) return RATE;
   const valeurs: Record<string, unknown> = { actif: actif === true };
   const fin = data.fin_contrat as string | null;
   const jour = jourDeParis();
   if (!valeurs.actif && (!fin || fin > jour)) valeurs.fin_contrat = jour;
   if (valeurs.actif && fin && fin <= jour) valeurs.fin_contrat = null;
-  return modifierMembre(email, valeurs, valeurs.actif ? "Accès réactivé." : "Accès désactivé.");
+  return modifierMembre(email, valeurs, valeurs.actif ? "Accès réactivé." : "Accès désactivé.", data.role === "admin" ? "admin" : "appelant");
 }
 
 // Plans d'abonnement et leurs commissions. Un contrat signé garde sa propre copie des montants :
