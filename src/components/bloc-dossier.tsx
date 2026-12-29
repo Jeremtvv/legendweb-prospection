@@ -1,5 +1,7 @@
 import { dateJour } from "@/lib/fiche";
 import type { Dossier } from "@/lib/dossier";
+import { BoutonCopier } from "@/components/bouton-copier";
+import { ouVoir } from "@/lib/ou-voir";
 
 // Recherche Google qui ouvre la fiche et les avis de l'entreprise.
 export function lienAvis(nom: string, ville: string | null) {
@@ -26,6 +28,7 @@ export function BlocDossier({ dossier: d, nom, ville }: { dossier: Dossier; nom:
                 Voir la page
               </a>
             )}
+            <AideConstat probleme={a.probleme} url={a.url} />
           </li>
         ))}
       </ol>
@@ -58,5 +61,30 @@ export function BlocDossier({ dossier: d, nom, ville }: { dossier: Dossier; nom:
       </p>
       <p className="mt-5 text-xs text-neutral-500">Site relu et vérifié le {dateJour(d.verifie_le)}.</p>
     </div>
+  );
+}
+
+// Beaucoup de constats ne se voient pas en regardant la page : on dit où les trouver, et pourquoi ils comptent.
+function AideConstat({ probleme, url }: { probleme: string; url?: string }) {
+  const aide = ouVoir(probleme, url);
+  if (!aide) return null;
+  return (
+    <details className="mt-3">
+      <summary className="cursor-pointer font-medium text-neutral-700">
+        {aide.invisible ? "Invisible sur la page : où le voir ?" : "Où le voir ?"}
+      </summary>
+      <p className="mt-2 text-neutral-700">{aide.ou}</p>
+      <p className="mt-2 text-neutral-700">Pourquoi ça compte : {aide.pourquoi}</p>
+      {(aide.lien || aide.code) && (
+        <div className="mt-3 flex flex-wrap items-center gap-4">
+          {aide.code && <BoutonCopier texte={aide.code} libelle="Copier l'adresse du code" />}
+          {aide.lien && (
+            <a href={aide.lien.url} target="_blank" rel="noreferrer" className="underline">
+              {aide.lien.libelle}
+            </a>
+          )}
+        </div>
+      )}
+    </details>
   );
 }

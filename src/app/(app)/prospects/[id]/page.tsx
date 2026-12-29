@@ -42,6 +42,8 @@ import { ActionsAdminProspect } from "@/app/(app)/liste-partagee/actions-prospec
 import { BlocDossier } from "@/components/bloc-dossier";
 import type { Dossier } from "@/lib/dossier";
 import { BlocPitch } from "./pitch";
+import { Questions, type QuestionPosee } from "./questions";
+import { questionsActives } from "@/lib/questions";
 import { FormulaireSignature } from "./signature";
 import { BlocSite } from "./site";
 import { dateFr } from "@/lib/commissions";
@@ -163,6 +165,10 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           .limit(1)
           .maybeSingle()
       : { data: null };
+  // null pour un appelant : la zone de questions n'existe pas pour lui.
+  const { data: questions } = admin
+    ? await supabase.from("questions_fiche").select("id, question, reponse").eq("prospect_id", id).not("reponse", "is", null).order("cree_le")
+    : { data: null };
   const reg = donnees.registre ?? {};
   const saisie = donnees.saisie ?? {};
   // Téléphone trouvé tout seul (sur le site de l'entreprise, puis Google).
@@ -296,6 +302,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
       {!bloque && donnees.dossier && (
         <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
           <BlocDossier dossier={donnees.dossier} nom={p.nom} ville={p.ville} />
+        </section>
+      )}
+
+      {!bloque && questions && (
+        <section className="mt-6 rounded-2xl border border-neutral-200 p-6">
+          <Questions prospectId={p.id} posees={questions as QuestionPosee[]} active={questionsActives()} />
         </section>
       )}
 
