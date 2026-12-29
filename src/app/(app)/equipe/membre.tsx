@@ -15,6 +15,7 @@ import {
   changerZone,
   envoyerConnexion,
   passerResponsable,
+  repasserAppelant,
   resilierContrat,
 } from "./actions";
 
@@ -29,7 +30,7 @@ export type Membre = {
   connexion: string; // le message qui explique comment entrer sur le site
 };
 
-export type Responsable = Pick<Membre, "email" | "nom" | "etat" | "ton"> & { cagnotte: string | null };
+export type Responsable = Pick<Membre, "email" | "nom" | "actif" | "etat" | "ton"> & { cagnotte: string | null; moi: boolean };
 
 const simple = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -99,7 +100,22 @@ export function Personnes({ appelants, responsables, emailBranche }: { appelants
                     {m.cagnotte === "/gains" ? "Ma cagnotte" : "Voir sa cagnotte"}
                   </Link>
                 )}
-                <span className={`pastille ${m.ton ? `pastille-${m.ton}` : ""}`}>{m.etat}</span>
+                <span className={`pastille ${m.ton ? `pastille-${m.ton}` : ""}`}>{m.moi ? "Toi" : m.etat}</span>
+                {!m.moi && (
+                  <span className="flex w-full flex-wrap gap-3 pb-2">
+                    <BoutonConfirme
+                      action={() => repasserAppelant(m.email)}
+                      libelle="Repasser appelant"
+                      titre={`Repasser ${m.nom} appelant ?`}
+                      oui="Oui, repasser appelant"
+                      danger
+                      className="bouton-2 min-h-[52px]!"
+                    >
+                      <p>Cette personne ne verra plus que ses recherches, ses entreprises et ses appels. Ses clients signés, sa cagnotte et ses messages sont gardés.</p>
+                    </BoutonConfirme>
+                    <AccesMembre email={m.email} nom={m.nom} actif={m.actif} responsable />
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -301,7 +317,7 @@ function RoleMembre({ email, nom }: { email: string; nom: string }) {
             Cette personne verra et modifiera tout : l&apos;équipe, les clients, l&apos;argent et les emails.
           </p>
           <p>Ses clients signés, sa cagnotte et ses messages sont gardés. Sa fin de contrat, s&apos;il y en a une, est effacée.</p>
-          <p>Pour revenir en arrière, il faudra passer par Supabase.</p>
+          <p>Un responsable pourra revenir en arrière sur cette page.</p>
           <label className="mt-2 flex flex-col gap-2 text-clair">
             <span>
               Pour confirmer, retape son email : <span className="break-all">{email}</span>
@@ -314,7 +330,7 @@ function RoleMembre({ email, nom }: { email: string; nom: string }) {
   );
 }
 
-function AccesMembre({ email, nom, actif }: { email: string; nom: string; actif: boolean }) {
+function AccesMembre({ email, nom, actif, responsable }: { email: string; nom: string; actif: boolean; responsable?: boolean }) {
   return (
     <BoutonConfirme
       action={() => changerAcces(email, !actif)}
@@ -329,6 +345,7 @@ function AccesMembre({ email, nom, actif }: { email: string; nom: string; actif:
           ? "Cette personne perd tout accès au site, cagnotte comprise, et son contrat se termine aujourd'hui."
           : "Cette personne retrouve son accès au site. Si sa fin de contrat est passée, elle est effacée."}
       </p>
+      {responsable && !actif && <p className="font-medium text-clair">Elle est responsable : elle verra et modifiera tout.</p>}
     </BoutonConfirme>
   );
 }
