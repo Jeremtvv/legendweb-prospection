@@ -349,3 +349,14 @@ Testé par Claude : ancienne et nouvelle version dans un navigateur, avec un fau
 - Migration : `20261229180000_role_stagiaire.sql`, à appliquer avant le code.
 
 Testé par Claude : droits sur une base en mémoire (`tests/stagiaire.test.mjs`), et parcours stagiaire, responsable et appelant dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées. L'envoi réel des emails n'a pas été testé.
+
+## Comprendre un constat et poser une question sur une fiche (29/12/2026, demande de Jérémy)
+
+- Sous chaque constat du dossier, « Où le voir ? » dit où regarder et pourquoi ça compte (`src/lib/ou-voir.ts`). De simples règles sur la phrase du constat : pas d'IA, pas de coût. Sans règle sûre, rien ne s'affiche.
+- Zone « Une question sur cette entreprise ? », pour les responsables seulement : Claude relit le site (accueil et pages citées, 4 au plus, plan du site, robots.txt), reçoit la fiche, et répond. Les réponses restent sur la fiche.
+- Le texte des sites est envoyé comme une donnée, jamais comme une consigne. Le site n'est lu que sur internet, jamais une machine interne (`src/lib/lire-site.ts`). Ni notes d'appel, ni emails, ni téléphones de la fiche ne sont envoyés ; ceux écrits sur les pages du site peuvent l'être.
+- Dépense : 2 $ par mois au plus, bloqués par la base (`reserver_question`) avant chaque appel. Le coût le plus haut possible est réservé, puis remplacé par le vrai. Après une erreur, la réserve est gardée.
+- Modèle : `claude-haiku-5-5`, réglable par `QUESTIONS_MODELE` (son prix doit être dans `src/lib/questions.ts`). Clé : la même que le pitch.
+- Migration : `20261229200000_questions_fiche.sql`. Tant qu'elle n'est pas appliquée, la zone ne s'affiche pas.
+
+Testé par Claude : droits et plafond sur une base en mémoire (`tests/questions.test.mjs`), parcours dans un navigateur avec une fausse base et un faux Claude. **Aucune vraie réponse de Claude n'a été testée** : elle coûte, et attend l'accord de Jérémy.

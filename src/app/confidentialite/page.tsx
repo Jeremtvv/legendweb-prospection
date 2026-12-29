@@ -56,8 +56,8 @@ export default function Confidentialite() {
         <p>
           Les responsables de Legend Web et, pour les entreprises qu&apos;il suit, l&apos;appelant concerné. Nous ne les
           vendons à personne. Nos prestataires techniques les traitent pour nous : Vercel (site), Supabase (base de
-          données, à Francfort), Brevo (emails) et Anthropic (préparation du texte d&apos;appel à partir de la fiche de
-          l&apos;entreprise). Vercel et Anthropic sont des sociétés américaines : des données peuvent donc être traitées
+          données, à Francfort), Brevo (emails) et Anthropic (préparation du texte d&apos;appel et réponses aux
+          questions des responsables, à partir de la fiche et du site de l&apos;entreprise). Vercel et Anthropic sont des sociétés américaines : des données peuvent donc être traitées
           hors de l&apos;Union européenne, avec les garanties prévues par leurs contrats.
         </p>
       </Partie>
