@@ -243,7 +243,7 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                       <td className="py-2 pr-4">
                         {nomPropre(p.ville) || "—"}
                         {p.code_postal && <span className="text-neutral-500"> ({p.code_postal})</span>}
-                        {p.adresse && <span className="block text-xs text-neutral-500">{p.adresse}</span>}
+                        {p.adresse && <span className="hidden text-xs text-neutral-500 md:block">{p.adresse}</span>}
                       </td>
                       <td className="py-2 pr-4 whitespace-nowrap">
                         {libelleTranche(registre.tranche_effectif_salarie)}
@@ -255,7 +255,7 @@ async function Liste({ searchParams }: Pick<PageProps<"/prospects">, "searchPara
                           : "—"}
                       </td>
                       <td className="py-2 pr-4 md:whitespace-nowrap">
-                        <span className="inline-block rounded-2xl bg-neutral-100 px-2.5 py-0.5 text-xs">
+                        <span className="inline-block rounded-2xl bg-neutral-100 px-2.5 py-0.5 text-xs whitespace-nowrap">
                           {STATUTS_PROSPECT[p.statut] ?? p.statut}
                         </span>
                       </td>

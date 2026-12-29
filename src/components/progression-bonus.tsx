@@ -28,7 +28,7 @@ export function ProgressionBonus({ valides, paliers }: { valides: number; palier
           <span key={x.clients} className="absolute top-0 -ml-[66px] flex w-[100px] flex-col items-end text-right" style={{ left: `${((k + 1) / tous.length) * 100}%` }}>
             <span className="h-[58px] font-titre text-[clamp(20px,2.4vw,30px)] font-bold">{eurCourt(Number(x.bonus))}</span>
             <span className={`mt-[9px] mr-6 mb-3.5 size-5 rounded-full shadow-[0_0_0_5px_var(--carte)] ${x.clients <= valides ? "bg-vert" : "bg-bord"}`} />
-            <span className="text-[15px] whitespace-nowrap text-doux">{x.clients} clients</span>
+            <span className="text-[15px] whitespace-nowrap text-doux max-[359px]:text-[13px]">{x.clients} clients</span>
           </span>
         ))}
         <span className="surgit absolute top-16 -ml-[13px] size-[26px] rounded-full bg-ambre" style={{ left: `${part}%` }} />

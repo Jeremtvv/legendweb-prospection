@@ -87,7 +87,8 @@ export function BarreHaut(props: Props) {
               key={e.href}
               href={e.href}
               aria-current={actif ? "page" : undefined}
-              className={`relative flex min-h-14 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 text-xs whitespace-nowrap ${
+              // Chaque entrée prend la place de son mot : « Aujourd'hui » ne déborde pas sur sa voisine.
+              className={`relative flex min-h-14 flex-auto flex-col items-center justify-center gap-1 text-xs whitespace-nowrap max-[379px]:text-[13px] max-[359px]:text-[12px] ${
                 actif ? "bg-actif font-semibold text-vert" : "font-medium text-doux"
               }`}
               style={{ borderRadius: 16 }}

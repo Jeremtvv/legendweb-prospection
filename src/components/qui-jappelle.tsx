@@ -35,7 +35,7 @@ export function QuiJAppelle({
       : [];
 
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-base wrap-anywhere max-sm:gap-x-4">
       <dt className="text-neutral-500">À demander</dt>
       <dd className="font-medium">
         {dirigeants.length ? (

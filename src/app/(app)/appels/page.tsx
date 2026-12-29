@@ -117,9 +117,9 @@ async function Liste() {
             <thead className="border-b border-neutral-200 text-neutral-500">
               <tr>
                 <th className="py-2 pr-4 font-normal">Entreprise</th>
-                <th className="py-2 pr-4 font-normal">Ville</th>
-                <th className="py-2 pr-4 font-normal">Téléphone</th>
-                <th className="py-2 font-normal">Pourquoi aujourd&apos;hui</th>
+                <th className="hidden py-2 pr-4 font-normal md:table-cell">Ville</th>
+                <th className="py-2 pr-4 font-normal max-md:pr-0 max-md:text-right">Téléphone</th>
+                <th className="hidden py-2 font-normal md:table-cell">Pourquoi aujourd&apos;hui</th>
                 {admin && <th className="py-2 font-normal" />}
               </tr>
             </thead>
@@ -131,10 +131,14 @@ async function Liste() {
                       {l.nom}
                     </Link>
                     <span className="block text-xs text-neutral-500">{l.metier ?? ""}</span>
+                    {/* Sur téléphone, la ville et la raison passent sous le nom : le numéro reste entier. */}
+                    <span className="block text-xs text-neutral-500 md:hidden">
+                      {[nomPropre(l.ville), motif(l)].filter(Boolean).join(" · ")}
+                    </span>
                   </td>
-                  <td className="py-2 pr-4">{nomPropre(l.ville) || "—"}</td>
-                  <td className="py-2 pr-4 whitespace-nowrap">{telephoneLisible(l.telephone)}</td>
-                  <td className="py-2">
+                  <td className="hidden py-2 pr-4 md:table-cell">{nomPropre(l.ville) || "—"}</td>
+                  <td className="py-2 pr-4 whitespace-nowrap max-md:pr-0 max-md:text-right">{telephoneLisible(l.telephone)}</td>
+                  <td className="hidden py-2 md:table-cell">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${
                         l.rang === 1 ? "bg-amber-100 text-amber-900" : "bg-neutral-100 text-neutral-700"
