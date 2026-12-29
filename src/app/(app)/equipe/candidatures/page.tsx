@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Icone } from "@/components/icones";
+import { OngletsEquipe } from "@/components/onglets-equipe";
 import { Squelette } from "@/components/squelette";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -32,11 +32,8 @@ export default function CandidaturesPage({ searchParams }: PageProps<"/equipe/ca
   return (
     <div className="flex flex-1 flex-col">
       <main className="page-texte">
-        <Link href="/equipe" className="bouton-lien">
-          <Icone nom="gauche" taille={20} />
-          Équipe
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Candidatures</h1>
+        <OngletsEquipe ici="/equipe/candidatures" />
+        <h1 className="mt-6 text-2xl font-semibold">Candidatures</h1>
         <p className="mt-1 text-neutral-600">
           Les personnes qui veulent devenir appelant. Quand tu en retiens une, « Ajouter à l&apos;équipe » crée son
           accès appelant.
