@@ -136,7 +136,7 @@ export async function signerClient(prospectId: string, _e: EtatRelais, formData:
   const profil = await monProfil();
   if (profil?.role !== "admin") return { statut: "erreur", message: "Accès refusé." };
   const appelant = String(formData.get("appelant") ?? "").toLowerCase();
-  if (!appelant) return { statut: "erreur", message: "Choisis l'appelant qui touche la commission." };
+  if (!appelant) return { statut: "erreur", message: "Choisis qui a trouvé ce client." };
   const echec = await enregistrerSignature({
     prospectId,
     appelant,

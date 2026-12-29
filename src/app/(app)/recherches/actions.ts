@@ -59,9 +59,9 @@ export async function creerRecherches(
     return { statut: "erreur", message: "Taille invalide." };
   }
 
-  // Un appelant ne cherche que dans la zone que les admins lui ont attribuée.
+  // Un appelant ou un stagiaire ne cherche que dans la zone que les admins lui ont attribuée.
   const profil = await monProfil();
-  if (profil?.role === "appelant" && !dansLaZone(profil.zone, zone)) {
+  if (profil && profil.role !== "admin" && !dansLaZone(profil.zone, zone)) {
     return { statut: "erreur", message: `Ta zone est « ${profil.zone} » : choisis une ville de cette zone.` };
   }
 

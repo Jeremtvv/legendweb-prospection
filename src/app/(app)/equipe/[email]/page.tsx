@@ -8,6 +8,8 @@ import { Gains } from "@/components/gains";
 import { chargerBonus } from "@/lib/bonus";
 import { DemandesEnAttente } from "@/components/demandes";
 import { type Contrat, type Demande, type Versement, avecFin, dateFr, eur } from "@/lib/commissions";
+import { MENUS } from "@/lib/menu";
+import type { Profil } from "@/lib/profil";
 import { STATUTS_PROSPECT, nomPropre } from "@/lib/recherches";
 import { createClient } from "@/lib/supabase/server";
 import { Avis } from "@/components/avis";
@@ -52,6 +54,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
   ]);
   if (!membre.data) notFound();
   const m = membre.data;
+  const stagiaire = m.role === "stagiaire";
   const { bonus } = await chargerBonus(email);
 
   // Activité jour par jour (heure de Paris).
@@ -80,13 +83,19 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">{m.nom}</h1>
-          <Link href={`/equipe/apercu?qui=${encodeURIComponent(m.email)}`} className="text-sm underline">
-            Voir ce qu&apos;il voit
-          </Link>
+          {stagiaire ? (
+            <Link href="/missions" className="text-sm underline">
+              Voir ses missions
+            </Link>
+          ) : (
+            <Link href={`/equipe/apercu?qui=${encodeURIComponent(m.email)}`} className="text-sm underline">
+              Voir ce qu&apos;il voit
+            </Link>
+          )}
           <p className="mt-1 text-sm text-neutral-500">
-            {m.email} · {m.role === "admin" ? "Responsable" : "Appelant"}
+            {m.email} · {MENUS[m.role as Profil["role"]].titre}
             {m.zone ? ` · Zone : ${m.zone}` : ""}
-            {m.fin_contrat && ` · Fin de contrat : ${dateFr(m.fin_contrat)}`}
+            {m.fin_contrat && ` · Fin de ${stagiaire ? "stage" : "contrat"} : ${dateFr(m.fin_contrat)}`}
             {!m.actif && " · Désactivé"}
           </p>
         </div>
@@ -129,6 +138,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
         </div>
       </section>
 
+      {!stagiaire && (<>
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Clients rapportés et commissions</h2>
         <p className="mt-1 text-sm text-neutral-500">
@@ -181,6 +191,7 @@ async function Contenu({ params }: Pick<PageProps<"/equipe/[email]">, "params">)
         )}
         <FormulaireVersement appelant={email} nom={m.nom} />
       </section>
+      </>)}
 
       <section className="mt-8 rounded-2xl border border-neutral-200 p-5">
         <h2 className="font-semibold">Derniers appels</h2>

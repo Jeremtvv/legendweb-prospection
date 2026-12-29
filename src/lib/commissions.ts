@@ -22,6 +22,7 @@ export type Contrat = {
   commission_mensuelle: number;
   signe_le: string; // AAAA-MM-JJ
   resilie_le: string | null;
+  par_stagiaire?: boolean; // trouvé pendant un stage : aucune commission, et ne compte pas pour les bonus
   fin_appelant?: string | null; // fin du contrat de l'appelant, s'il y en a une
   prospects?: { nom: string } | null;
 };
@@ -86,7 +87,7 @@ export type Palier = { id: string; clients: number; bonus: number };
 export function clientsValides(contrats: Contrat[], aujourdhui = new Date()) {
   return contrats.filter((c) => {
     const fin = new Date(jour(c.signe_le).getTime() + RETRACTATION_JOURS * 86_400_000);
-    return fin <= aujourdhui && !(c.resilie_le && jour(c.resilie_le) < fin);
+    return !c.par_stagiaire && fin <= aujourdhui && !(c.resilie_le && jour(c.resilie_le) < fin);
   }).length;
 }
 

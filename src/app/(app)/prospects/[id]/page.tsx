@@ -110,12 +110,12 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
     admin ? supabase.from("equipe").select("email, nom, role").order("nom") : Promise.resolve({ data: [] }),
     admin ? supabase.from("plans").select("id, nom, prix_mensuel, commission_premier_mois, commission_mensuelle").eq("actif", true).order("ordre") : Promise.resolve({ data: [] }),
     admin
-      ? supabase.from("contrats").select("id, appelant_email, plan_nom, signe_le").eq("prospect_id", id).is("resilie_le", null).maybeSingle()
+      ? supabase.from("contrats").select("id, appelant_email, plan_nom, signe_le, par_stagiaire").eq("prospect_id", id).is("resilie_le", null).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   // La commission va à l'appelant qui a transmis, sinon au dernier qui a appelé l'entreprise.
   // S'il est devenu responsable depuis, il garde la commission de ce qu'il a transmis.
-  const appelants = (membres ?? []).filter((m) => m.role === "appelant" || m.email === r?.appelant_email.toLowerCase());
+  const appelants = (membres ?? []).filter((m) => m.role !== "admin" || m.email === r?.appelant_email.toLowerCase());
   const propose =
     [r?.appelant_email, ...(appels ?? []).map((a) => a.auteur_email)]
       .map((e) => e?.toLowerCase())
@@ -330,14 +330,14 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <h2 className="text-lg font-semibold">Client signé</h2>
           {contrat ? (
             <p className="mt-2 text-sm text-neutral-600">
-              Plan {contrat.plan_nom}, signé le {dateFr(contrat.signe_le)}. Commission pour{" "}
+              Plan {contrat.plan_nom}, signé le {dateFr(contrat.signe_le)}. {contrat.par_stagiaire ? "Trouvé par" : "Commission pour"}{" "}
               {(membres ?? []).find((m) => m.email === contrat.appelant_email.toLowerCase())?.nom ?? contrat.appelant_email}.
             </p>
           ) : (
             <>
               <p className="mt-1 mb-4 text-sm text-neutral-600">
                 À remplir quand l&apos;entreprise a signé, même si elle s&apos;est inscrite seule après son audit.
-                L&apos;appelant est prévenu, et sa commission va dans sa cagnotte.
+                L&apos;appelant est prévenu, et sa commission va dans sa cagnotte. Un stagiaire est prévenu aussi, sans commission.
               </p>
               <FormulaireSignature prospectId={p.id} client={nomPropre(p.nom) || "Cette entreprise"} appelants={appelants} propose={propose} plans={plans ?? []} />
             </>
@@ -353,8 +353,8 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
           <details open={chaud}>
             <summary className="cursor-pointer text-lg font-semibold">Transmettre aux responsables</summary>
             <p className="mt-1 text-sm text-neutral-600">
-              Il est vraiment intéressé ? Les responsables le rappellent et concluent, et il reste à ton nom pour ta
-              commission. Ta note évite de lui faire tout répéter.
+              Il est vraiment intéressé ? Les responsables le rappellent et concluent, et il reste à ton nom
+              {profil?.role === "stagiaire" ? "" : " pour ta commission"}. Ta note évite de lui faire tout répéter.
             </p>
             <div className="mt-4">
               <FormulaireRelais prospectId={p.id} resume={appels?.find((a) => a.note)?.note ?? ""} />
