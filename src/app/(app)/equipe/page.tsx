@@ -34,7 +34,7 @@ const VISIBLES = 4;
 async function Contenu() {
   await connection();
   const supabase = await createClient();
-  const [{ data, error }, { data: comptes }, { data: contrats }, { data: nouvelles, count }, h, moi] = await Promise.all([
+  const [{ data, error }, { data: comptes }, { data: contrats }, { data: nouvelles, count }, h, moi, { data: proprio }] = await Promise.all([
     supabase.from("equipe").select("email, nom, role, zone, fin_contrat, actif, cree_le").order("actif", { ascending: false }).order("nom"),
     // À part : tant que la base n'a pas cette colonne (migration du 28/12), la page marche, sans « Jamais connecté ».
     supabase.from("equipe").select("email").is("compte_id", null),
@@ -47,6 +47,7 @@ async function Contenu() {
       .limit(VISIBLES),
     headers(),
     monProfil(),
+    supabase.rpc("est_proprietaire"),
   ]);
   if (error) return <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">Lecture impossible : {error.message}</p>;
   const equipe = data ?? [];
@@ -90,10 +91,10 @@ async function Contenu() {
   const n = count ?? 0;
   return (
     <>
-      <TeteEquipe titre={actifs === 0 ? "Personne dans l'équipe pour l'instant" : `${actifs} appelant${actifs > 1 ? "s" : ""} dans l'équipe`} />
+      <TeteEquipe proprietaire={proprio === true} titre={actifs === 0 ? "Personne dans l'équipe pour l'instant" : `${actifs} appelant${actifs > 1 ? "s" : ""} dans l'équipe`} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-          <Personnes appelants={appelants} responsables={responsables} emailBranche={emailBranche()} />
+          <Personnes appelants={appelants} responsables={responsables} emailBranche={emailBranche()} proprietaire={proprio === true} />
         </div>
 
         <section className="carte flex min-w-0 flex-[1_1_340px] flex-col gap-3">
