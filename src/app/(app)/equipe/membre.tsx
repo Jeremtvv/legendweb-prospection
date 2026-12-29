@@ -35,7 +35,17 @@ export type Responsable = Pick<Membre, "email" | "nom" | "actif" | "etat" | "ton
 const simple = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // Toute l'équipe, avec la recherche et le filtre au-dessus.
-export function Personnes({ appelants, responsables, emailBranche }: { appelants: Membre[]; responsables: Responsable[]; emailBranche: boolean }) {
+export function Personnes({
+  appelants,
+  responsables,
+  emailBranche,
+  proprietaire,
+}: {
+  appelants: Membre[];
+  responsables: Responsable[];
+  emailBranche: boolean;
+  proprietaire: boolean; // Jérémy ou Kylian : eux seuls nomment, coupent ou changent un responsable
+}) {
   const [mot, setMot] = useState("");
   const [role, setRole] = useState("");
   const garde = (m: Pick<Membre, "nom" | "email">) => simple(`${m.nom} ${m.email}`).includes(simple(mot.trim()));
@@ -76,7 +86,7 @@ export function Personnes({ appelants, responsables, emailBranche }: { appelants
       )}
       {(a.length > 0 || !filtre) && (
         <>
-          <Membres membres={a} emailBranche={emailBranche} />
+          <Membres membres={a} emailBranche={emailBranche} proprietaire={proprietaire} />
           <p className="px-1 text-[15px] leading-normal text-doux">
             Après sa fin de contrat, un appelant ne peut plus appeler ni chercher, mais il garde sa cagnotte pour être payé.
             « Couper l&apos;accès » lui retire tout, cagnotte comprise.
@@ -101,7 +111,7 @@ export function Personnes({ appelants, responsables, emailBranche }: { appelants
                   </Link>
                 )}
                 <span className={`pastille ${m.ton ? `pastille-${m.ton}` : ""}`}>{m.moi ? "Toi" : m.etat}</span>
-                {!m.moi && (
+                {proprietaire && !m.moi && (
                   <span className="flex w-full flex-wrap gap-3 pb-2">
                     <BoutonConfirme
                       action={() => repasserAppelant(m.email)}
@@ -134,7 +144,7 @@ function Initiale({ nom }: { nom: string }) {
 }
 
 // Les appelants : une ligne chacun, qui s'ouvre sur ses réglages.
-function Membres({ membres, emailBranche }: { membres: Membre[]; emailBranche: boolean }) {
+function Membres({ membres, emailBranche, proprietaire }: { membres: Membre[]; emailBranche: boolean; proprietaire: boolean }) {
   const [ouvert, setOuvert] = useState<string | null>(null);
   if (!membres.length) {
     return <p className="rounded-[28px] border-[1.5px] border-dashed border-bord p-7 text-base text-doux">Ajoute une première personne, ou accepte une candidature.</p>;
@@ -194,7 +204,7 @@ function Membres({ membres, emailBranche }: { membres: Membre[]; emailBranche: b
                       ) : (
                         <BoutonCopier texte={m.connexion} libelle="Copier son message de connexion" />
                       ))}
-                    {m.actif && <RoleMembre email={m.email} nom={m.nom} />}
+                    {m.actif && proprietaire && <RoleMembre email={m.email} nom={m.nom} />}
                     <AccesMembre email={m.email} nom={m.nom} actif={m.actif} />
                     <span className="text-[15px] break-all text-doux">{m.email}</span>
                   </div>
@@ -317,7 +327,7 @@ function RoleMembre({ email, nom }: { email: string; nom: string }) {
             Cette personne verra et modifiera tout : l&apos;équipe, les clients, l&apos;argent et les emails.
           </p>
           <p>Ses clients signés, sa cagnotte et ses messages sont gardés. Sa fin de contrat, s&apos;il y en a une, est effacée.</p>
-          <p>Un responsable pourra revenir en arrière sur cette page.</p>
+          <p>Jérémy et Kylian peuvent revenir en arrière sur cette page.</p>
           <label className="mt-2 flex flex-col gap-2 text-clair">
             <span>
               Pour confirmer, retape son email : <span className="break-all">{email}</span>

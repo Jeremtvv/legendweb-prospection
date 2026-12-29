@@ -17,6 +17,7 @@ before(async () => {
   await sql("delete from equipe");
   for (const m of [CHEF, ANNA]) await sql("insert into auth.users (id, email) values ($1, $2)", [m.id, m.email]);
   await sql("insert into equipe (email, nom, role) values ($1,'Chef','admin'), ($2,'Anna','appelant')", [CHEF.email, ANNA.email]);
+  await sql("update equipe set proprietaire = true where email = $1", [CHEF.email]);
 });
 
 test("un appelant ne change ni son rôle ni son nom", async () => {
@@ -39,7 +40,7 @@ test("devenir responsable garde l'argent et les clients, et on peut encore deman
   assert.equal(await solde(), avant - 10);
 });
 
-test("un responsable coupe l'accès d'un autre, le rend, et le repasse appelant ; un appelant ne le peut pas", async () => {
+test("un propriétaire coupe l'accès d'un responsable, le rend, et le repasse appelant ; un appelant ne le peut pas", async () => {
   const bruno = { id: uuid(4), email: "bruno@test.fr" };
   const zoe = { id: uuid(5), email: "zoe@test.fr" };
   for (const m of [bruno, zoe]) await sql("insert into auth.users (id, email) values ($1, $2)", [m.id, m.email]);
@@ -55,6 +56,32 @@ test("un responsable coupe l'accès d'un autre, le rend, et le repasse appelant 
   assert.equal((await agir(CHEF, "role = 'appelant'")).length, 1);
   assert.equal(await admin(), false);
   assert.equal((await comme(bruno, "select est_membre() as m"))[0].m, true);
+});
+
+test("un responsable qui n'est pas propriétaire ne touche à aucun responsable, même en direct dans la base", async () => {
+  const intrus = { id: uuid(6), email: "intrus@test.fr" };
+  const leo = { id: uuid(7), email: "leo@test.fr" };
+  for (const m of [intrus, leo]) await sql("insert into auth.users (id, email) values ($1, $2)", [m.id, m.email]);
+  await sql("insert into equipe (email, nom, role) values ($1,'Intrus','admin'), ($2,'Léo','appelant')", [intrus.email, leo.email]);
+  const non = (qui, q, p) => assert.rejects(comme(qui, q, p), { code: "42501", message: /propriétaires|propre accès/ }, q);
+  await sql("grant select on auth.users to authenticated"); // pour le lien au compte que fait la base d'essai
+  for (const v of ["actif = false", "role = 'appelant'", "nom = 'X'", "email = 'x@test.fr'", "compte_id = null", "proprietaire = false"])
+    await non(intrus, `update equipe set ${v} where email = $1`, [CHEF.email]);
+  await non(intrus, "update equipe set proprietaire = true where email = $1", [intrus.email]);
+  await non(intrus, "update equipe set role = 'admin' where email = $1", [leo.email]);
+  await non(intrus, "insert into equipe (email, nom, role) values ('ami@test.fr','Ami','admin')");
+  await non(intrus, "insert into equipe (email, nom, role, proprietaire) values ('ami@test.fr','Ami','appelant',true)");
+  // Il garde la gestion des appelants, et ses réglages à lui passent encore par les fonctions de la base.
+  assert.equal((await comme(intrus, "update equipe set actif = false where email = $1 returning email", [leo.email])).length, 1);
+  await comme(intrus, "insert into equipe (email, nom, role) values ('ami@test.fr','Ami','appelant')");
+  await comme(intrus, "select fixer_objectif(5)");
+  // Un propriétaire ne change pas son propre accès et n'en nomme pas d'autre depuis le site.
+  await non(CHEF, "update equipe set actif = false where email = $1", [CHEF.email]);
+  await non(CHEF, "update equipe set role = 'appelant' where email = $1", [CHEF.email]);
+  await non(CHEF, "update equipe set proprietaire = true where email = $1", [intrus.email]);
+  assert.equal((await comme(CHEF, "update equipe set role = 'admin' where email = 'ami@test.fr' returning email")).length, 1);
+  assert.equal((await comme(CHEF, "update equipe set actif = false where email = $1 returning email", [intrus.email])).length, 1);
+  assert.equal((await comme(intrus, "select est_admin() as a, est_proprietaire() as p"))[0].p, false);
 });
 
 test("le message de connexion mène à la bonne page, sans l'adresse dans le lien", () => {

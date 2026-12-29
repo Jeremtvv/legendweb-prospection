@@ -315,7 +315,7 @@ Testé par Claude : les migrations et les droits sur une base Postgres en mémoi
 - Pour chaque appelant : corriger son nom, le passer responsable (en retapant son email), lui donner son message de connexion (première fois ou mot de passe oublié). Recherche par nom ou email, filtre par rôle.
 - État du compte : « Jamais connecté », contrat terminé, accès coupé, sinon son activité. « Jamais connecté » s'affiche seulement une fois la migration `20261228200000_acces_confirme_et_opposition.sql` appliquée. Pas de nouvelle migration.
 - Le message de connexion part par email si Brevo est branché (`BREVO_API_KEY`, `EMAIL_EXPEDITEUR`) ; sinon le bouton le copie.
-- Un responsable peut couper ou rendre l'accès d'un autre responsable, ou le repasser appelant (demande de Jérémy, 29/12/2026), avec confirmation. Personne ne peut changer son propre accès. Penser aussi à `EMAILS_AUTORISES` dans Vercel, qui décide qui reçoit les alertes par email.
+- Seuls les propriétaires, Jérémy et Kylian (`equipe.proprietaire`), nomment un responsable, coupent ou rendent son accès, ou le repassent appelant (demande de Jérémy, 29/12/2026). La base le bloque aussi (`20261229160000_proprietaires.sql`, à appliquer avant le code). Personne ne change son propre accès ; un propriétaire ne s'ajoute ou ne se retire que dans Supabase. Penser aussi à `EMAILS_AUTORISES` dans Vercel, qui décide qui reçoit les alertes par email.
 - Un appelant devenu responsable garde ses clients, sa cagnotte et ses messages.
 
 Testé par Claude : dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées, y compris sans la dernière migration. L'envoi réel de l'email n'a pas été testé.

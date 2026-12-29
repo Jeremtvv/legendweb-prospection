@@ -9,7 +9,7 @@ const ETIQUETTE = "flex min-w-0 flex-[1_1_200px] flex-col gap-2 text-base font-s
 const memeEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // Le titre de la page et son bouton : le formulaire glisse dessous.
-export function TeteEquipe({ titre }: { titre: string }) {
+export function TeteEquipe({ titre, proprietaire }: { titre: string; proprietaire: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   return (
     <div className="flex flex-col">
@@ -23,7 +23,7 @@ export function TeteEquipe({ titre }: { titre: string }) {
       <div className="tiroir" data-ouvert={ouvert} inert={!ouvert}>
         <div>
           <div className="pt-6">
-            <FormulaireAjout />
+            <FormulaireAjout proprietaire={proprietaire} />
           </div>
         </div>
       </div>
@@ -31,7 +31,7 @@ export function TeteEquipe({ titre }: { titre: string }) {
   );
 }
 
-function FormulaireAjout() {
+function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
   const [etat, action, enCours] = useActionState<EtatAjout, FormData>(ajouterMembre, { statut: "vide" });
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"appelant" | "admin">("appelant");
@@ -107,7 +107,7 @@ function FormulaireAjout() {
           }}
         >
           <option value="appelant">Appelant</option>
-          <option value="admin">Responsable</option>
+          {proprietaire && <option value="admin">Responsable</option>}
         </select>
       </label>
       {!confirmer && (

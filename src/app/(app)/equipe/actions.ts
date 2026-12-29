@@ -15,6 +15,7 @@ export type EtatAjout =
   | { statut: "erreur"; message: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const RESERVE = "Seuls Jérémy et Kylian peuvent gérer les responsables.";
 const RATE: Retour = { ok: false, message: "Rien n'a été enregistré. Recharge la page et réessaie." };
 
 // Ajoute un appelant. La table « equipe » n'accepte que les admins (RLS).
@@ -32,6 +33,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   }
 
   const supabase = await createClient();
+  if (role === "admin" && !(await estProprietaire(supabase))) return { statut: "erreur", message: RESERVE };
   const { error } = await supabase.from("equipe").insert({ email, nom, zone, role, fin_contrat: role === "appelant" ? fin_contrat : null });
   if (error) {
     return {
@@ -59,8 +61,15 @@ async function modifierMembre(
   return { ok: true, message };
 }
 
-// Personne ne touche à son propre accès : il reste donc toujours au moins le responsable qui agit.
-async function refusPourSoi(email: string): Promise<Retour | null> {
+// Seuls les propriétaires (equipe.proprietaire) nomment ou changent un responsable. La base le vérifie aussi :
+// ici, c'est pour l'expliquer.
+async function estProprietaire(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  return (await supabase.rpc("est_proprietaire")).data === true;
+}
+
+// Personne ne touche à son propre accès : il reste donc toujours au moins le propriétaire qui agit.
+async function refusResponsable(supabase: Awaited<ReturnType<typeof createClient>>, email: string): Promise<Retour | null> {
+  if (!(await estProprietaire(supabase))) return { ok: false, message: RESERVE };
   const moi = await monProfil();
   if (!moi) return RATE;
   return moi.email === String(email).trim().toLowerCase()
@@ -85,6 +94,7 @@ export async function passerResponsable(email: string, confirmation: string): Pr
     return { ok: false, message: "Pour confirmer, retape exactement son email." };
   }
   const supabase = await createClient();
+  if (!(await estProprietaire(supabase))) return { ok: false, message: RESERVE };
   const { data: m, error } = await supabase.from("equipe").select("nom, actif, fin_contrat").eq("email", String(email)).maybeSingle();
   if (error || !m) return RATE;
   if (!m.actif) return { ok: false, message: "Son accès est coupé : rends-le-lui d'abord." };
@@ -96,7 +106,7 @@ export async function passerResponsable(email: string, confirmation: string): Pr
 
 // Un responsable nommé par erreur redevient appelant. Clients, cagnotte et messages ne bougent pas.
 export async function repasserAppelant(email: string): Promise<Retour> {
-  const refus = await refusPourSoi(email);
+  const refus = await refusResponsable(await createClient(), email);
   if (refus) return refus;
   return modifierMembre(email, { role: "appelant" }, "C'est fait : cette personne est de nouveau appelant.", "admin");
 }
@@ -127,13 +137,13 @@ export async function changerFinContrat(email: string, fin: string): Promise<Ret
 }
 
 export async function changerAcces(email: string, actif: boolean): Promise<Retour> {
-  const refus = await refusPourSoi(email);
-  if (refus) return refus;
   const supabase = await createClient();
   // Désactivé : il ne travaille plus avec nous à partir d'aujourd'hui, ce qui compte pour ses commissions.
   // Réactivé : une date de fin passée ne vaut plus.
   const { data, error } = await supabase.from("equipe").select("role, fin_contrat").eq("email", String(email)).maybeSingle();
   if (error || !data) return RATE;
+  const refus = data.role === "admin" ? await refusResponsable(supabase, email) : null;
+  if (refus) return refus;
   const valeurs: Record<string, unknown> = { actif: actif === true };
   const fin = data.fin_contrat as string | null;
   const jour = jourDeParis();
