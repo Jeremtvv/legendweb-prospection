@@ -328,3 +328,11 @@ Testé par Claude : dans un navigateur, sur ordinateur et téléphone, avec une 
 - Les liens des emails ne changent pas. Pas de migration.
 
 Testé par Claude : première connexion et mot de passe oublié, dans un navigateur, avec un faux service de connexion. Pas testé avec un vrai email.
+
+## Barre du haut fausse alors qu'on est connecté (29/12/2026, demande de Jérémy)
+
+- Après une pause, renouveler la session prend plus de 1,5 s. Passé ce délai, l'accueil prenait un membre connecté pour un visiteur, et la barre « Se connecter / Postuler » restait ensuite sur les pages de l'outil, sans menu.
+- Maintenant : si une session est ouverte dans le navigateur, on attend la réponse jusqu'à 8 s (`src/lib/delai.ts`). Une barre qui ne correspond pas à la page est relue toute seule (`src/components/barre-a-jour.tsx`). Un membre connecté qui ouvre `/login` va droit au tableau de bord.
+- Aucune donnée n'était visible sans connexion : pages et tables vérifiées sur le vrai site sans session. Le verrou du lien reçu par email est inchangé. Pas de migration.
+
+Testé par Claude : ancienne et nouvelle version dans un navigateur, avec un faux service de connexion.
