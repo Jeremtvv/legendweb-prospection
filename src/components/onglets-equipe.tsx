@@ -2,14 +2,13 @@ import Link from "next/link";
 
 const ONGLETS = [
   { href: "/equipe", label: "Les personnes" },
-  { href: "/equipe/candidatures", label: "Candidatures" },
   { href: "/equipe/connexions", label: "Connexions" },
 ] as const;
 
-// Les vues de « Équipe » : le trait vert et le point ambre marquent celle qui est ouverte.
+// Les deux vues de « Équipe » : le trait vert et le point ambre marquent celle qui est ouverte.
 export function OngletsEquipe({ ici }: { ici: (typeof ONGLETS)[number]["href"] }) {
   return (
-    <nav aria-label="Équipe" className="flex flex-wrap gap-x-3 gap-y-1 self-start">
+    <nav aria-label="Équipe" className="flex gap-3 self-start">
       {ONGLETS.map(({ href, label }) => {
         const ouvert = href === ici;
         return (
