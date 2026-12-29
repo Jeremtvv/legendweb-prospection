@@ -27,7 +27,7 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   const role = formData.get("role") === "admin" ? "admin" : "appelant";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { statut: "erreur", message: "Adresse email invalide." };
   if (!nom) return { statut: "erreur", message: "Indique son prénom." };
-  // Un admin a accès à tout : il faut avoir retapé son email pour confirmer.
+  // Responsable : il faut avoir retapé son email pour confirmer.
   if (role === "admin" && String(formData.get("confirmation_admin") ?? "").trim().toLowerCase() !== email) {
     return { statut: "erreur", message: "Pour ajouter un responsable, confirme en retapant exactement son email." };
   }

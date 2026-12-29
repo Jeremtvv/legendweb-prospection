@@ -25,7 +25,7 @@ async function session({ id, email }, amr) {
   await sql("insert into auth.sessions (id, user_id) values ($1, $2)", [s, id]);
   return { id, email, session: s, amr };
 }
-const equipe = (email, role = "admin") => sql("insert into equipe (email, nom, role) values ($1, $1, $2)", [email, role]);
+const equipe = (email, role = "admin") => sql("insert into equipe (email, nom, role, acces_complet) values ($1, $1, $2, $2 = 'admin')", [email, role]);
 
 before(async () => {
   db = await creerBase({ membresConnectes: false });

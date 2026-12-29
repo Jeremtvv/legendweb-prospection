@@ -35,7 +35,7 @@ async function Contenu() {
   await connection();
   const supabase = await createClient();
   const [{ data, error }, { data: comptes }, { data: contrats }, { data: nouvelles, count }, h, moi, { data: proprio }] = await Promise.all([
-    supabase.from("equipe").select("email, nom, role, zone, fin_contrat, actif, cree_le").order("actif", { ascending: false }).order("nom"),
+    supabase.from("equipe").select("email, nom, role, zone, fin_contrat, actif, cree_le, proprietaire, acces_complet").order("actif", { ascending: false }).order("nom"),
     // À part : tant que la base n'a pas cette colonne (migration du 28/12), la page marche, sans « Jamais connecté ».
     supabase.from("equipe").select("email").is("compte_id", null),
     supabase.from("contrats").select("appelant_email"),
@@ -85,7 +85,7 @@ async function Contenu() {
       actif: m.actif,
       moi: m.email === moi?.email,
       cagnotte: !avecClients.has(m.email) ? null : m.email === moi?.email ? "/gains" : `/equipe/${encodeURIComponent(m.email)}`,
-      ...(!m.actif ? COUPE : jamais.has(m.email) ? JAMAIS : { etat: "Actif", ton: "" as const }),
+      ...(!m.actif ? COUPE : jamais.has(m.email) ? JAMAIS : !m.proprietaire && !m.acces_complet ? LIMITE : { etat: "Actif", ton: "" as const }),
     }));
   const actifs = appelants.filter((m) => m.actif).length;
   const n = count ?? 0;
@@ -135,6 +135,7 @@ async function Contenu() {
 }
 
 const COUPE = { etat: "Accès coupé", ton: "rouge" } as const;
+const LIMITE = { etat: "Accès limité", ton: "ambre" } as const;
 const JAMAIS = { etat: "Jamais connecté", ton: "ambre" } as const;
 
 // Ce que dit la pastille : l'accès coupé, le contrat terminé, le compte jamais ouvert, la fin de contrat qui approche, puis l'activité.
