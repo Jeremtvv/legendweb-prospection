@@ -26,7 +26,7 @@ export async function enregistrerSignature(s: Signature): Promise<"contrat" | "a
       commission_mensuelle: plan.commission_mensuelle,
       signe_le: /^\d{4}-\d{2}-\d{2}$/.test(s.signeLe) ? s.signeLe : jourDeParis(),
     })
-    .select("id")
+    .select("id, par_stagiaire")
     .single();
   // Un client a déjà un contrat en cours : on ne marque rien de plus.
   if (error || !contrat) return error?.code === "23505" ? "contrat" : "autre";
@@ -40,9 +40,12 @@ export async function enregistrerSignature(s: Signature): Promise<"contrat" | "a
   }
 
   const nom = nomPropre(p.nom) || "Ton prospect";
-  const texte = `Bravo, ${nom} a signé (${plan.nom}) ! Ta première commission de ${eur(Number(plan.commission_premier_mois))} arrive dans ta cagnotte 14 jours après la signature.`;
+  // Un stagiaire est félicité, sans un mot sur l'argent : la base a mis sa commission à zéro.
+  const texte = contrat.par_stagiaire
+    ? `Bravo, ${nom} a signé ! C'est toi qui l'avais trouvé.`
+    : `Bravo, ${nom} a signé (${plan.nom}) ! Ta première commission de ${eur(Number(plan.commission_premier_mois))} arrive dans ta cagnotte 14 jours après la signature.`;
   // Un message sur le site, et un email dès que l'envoi est branché.
   await supabase.from("messages").insert({ appelant_email: s.appelant, auteur_email: s.auteur, de_admin: true, texte });
-  await prevenirAppelant(s.appelant, `${nom} a signé !`, texte, "/gains");
+  await prevenirAppelant(s.appelant, `${nom} a signé !`, texte, contrat.par_stagiaire ? "/a-conclure" : "/gains");
   return null;
 }

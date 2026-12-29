@@ -63,7 +63,7 @@ async function Contenu() {
     return { dernier: siens[0], nonLus: siens.filter((m) => !m.lu_le && m.de_admin !== admin).length };
   };
   // Un appelant devenu responsable garde sa conversation.
-  const appelants = (equipe ?? []).filter((m) => m.role === "appelant" || general(m.email).dernier);
+  const appelants = (equipe ?? []).filter((m) => m.role !== "admin" || general(m.email).dernier);
 
   return (
     <>
@@ -100,7 +100,7 @@ async function Contenu() {
       <h2 className="mt-10 font-semibold">Hors prospect</h2>
       {admin ? (
         appelants.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-500">Pas encore d&apos;appelant.</p>
+          <p className="mt-2 text-sm text-neutral-500">Personne dans l&apos;équipe pour l&apos;instant.</p>
         ) : (
           <ul className="mt-3 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
             {appelants.map((a) => {

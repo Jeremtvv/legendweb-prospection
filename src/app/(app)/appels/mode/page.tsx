@@ -114,7 +114,7 @@ async function ProspectSuivant({ searchParams }: Pick<PageProps<"/appels/mode">,
             <p className="max-w-[620px] text-[19px] leading-normal text-encre-douce">
               {transmis
                 ? "Kylian et Jerem prennent la suite. Tu peux suivre où ça en est dans tes rappels, en bas de la page."
-                : "Transmets-le maintenant : Kylian ou Jerem le rappelle et conclut. Il reste à ton nom pour ta commission."}
+                : `Transmets-le maintenant : Kylian ou Jerem le rappelle et conclut. Il reste à ton nom${profil?.role === "stagiaire" ? "" : " pour ta commission"}.`}
             </p>
             {!transmis && <FormulaireRelais prospectId={dernier.id} resume={appel?.note ?? ""} />}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

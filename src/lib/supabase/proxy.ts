@@ -7,7 +7,7 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { avecDelai, delaiPublic, DELAI_OUTIL } from "@/lib/delai";
 import { supabaseEnv } from "@/lib/env";
-import { PAGES_ADMIN } from "@/lib/pages-admin";
+import { PAGES_ADMIN, PAGES_ARGENT } from "@/lib/pages-admin";
 import { pagePublique } from "@/lib/pages-publiques";
 import { motDePasseAChoisir, PAGE_MOT_DE_PASSE } from "@/lib/session-par-lien";
 
@@ -77,14 +77,15 @@ export async function updateSession(request: NextRequest) {
   if (!verif || verif.status >= 500 || verif.status === 0) return redirection(request, "reveil");
   if (!verif.data) return redirection(request, "refuse");
   if (bloque && pathname !== PAGE_MOT_DE_PASSE) return versMotDePasse();
-  if (PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    const { data: estAdmin } = await supabase.rpc("est_admin");
-    if (!estAdmin) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/tableau-de-bord";
-      url.search = "";
-      return NextResponse.redirect(url);
-    }
+  const parmi = (pages: string[]) => pages.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (
+    (parmi(PAGES_ADMIN) && !(await supabase.rpc("est_admin")).data) ||
+    (parmi(PAGES_ARGENT) && (await supabase.rpc("voit_l_argent")).data === false)
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/tableau-de-bord";
+    url.search = "";
+    return NextResponse.redirect(url);
   }
   return response;
 }

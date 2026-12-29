@@ -4,6 +4,8 @@ import { BarreHaut, Marque } from "@/components/liens-menu";
 import { nombreARappeler, nombreNonLus } from "@/lib/messages";
 import { monProfil } from "@/lib/profil";
 import { nombreCandidatures } from "@/lib/candidatures";
+import { MENUS } from "@/lib/menu";
+import { nombreMissions } from "@/lib/missions";
 
 // Le menu de l'outil : en haut sur ordinateur, en bas de l'écran sur téléphone et tablette.
 export function Entete() {
@@ -25,25 +27,27 @@ export function EnteteVide() {
   );
 }
 
-// Le rôle (admin ou appelant) décide des liens affichés ; lu à chaque requête.
+// Le rôle (responsable, appelant ou stagiaire) décide des liens affichés ; lu à chaque requête.
 async function Barre() {
   await connection();
   const profil = await monProfil();
-  const admin = profil?.role === "admin";
-  const [nonLus, aRappeler, candidatures] = await Promise.all([
+  const role = profil?.role ?? "appelant";
+  const [nonLus, aRappeler, candidatures, missions] = await Promise.all([
     nombreNonLus(),
     nombreARappeler(),
-    admin ? nombreCandidatures() : 0,
+    role === "admin" ? nombreCandidatures() : 0,
+    role === "stagiaire" ? nombreMissions() : 0,
   ]);
   return (
     <BarreHaut
-      admin={admin}
+      role={role}
       nonLus={nonLus}
       aRappeler={aRappeler}
       candidatures={candidatures}
+      missions={missions}
       nom={profil?.nom ?? ""}
       email={profil?.email ?? ""}
-      detail={admin ? "Responsable" : `Appelant${profil?.zone ? ` · ${profil.zone}` : ""}`}
+      detail={`${MENUS[role].titre}${role !== "admin" && profil?.zone ? ` · ${profil.zone}` : ""}`}
     />
   );
 }

@@ -12,6 +12,7 @@ import {
   changerAcces,
   changerFinContrat,
   changerNom,
+  changerStagiaire,
   changerZone,
   envoyerConnexion,
   passerResponsable,
@@ -22,6 +23,7 @@ import {
 export type Membre = {
   email: string;
   nom: string;
+  stagiaire: boolean;
   zone: string | null;
   fin: string | null;
   actif: boolean;
@@ -49,8 +51,8 @@ export function Personnes({
   const [mot, setMot] = useState("");
   const [role, setRole] = useState("");
   const garde = (m: Pick<Membre, "nom" | "email">) => simple(`${m.nom} ${m.email}`).includes(simple(mot.trim()));
-  const a = role === "admin" ? [] : appelants.filter(garde);
-  const r = role === "appelant" ? [] : responsables.filter(garde);
+  const a = role === "admin" ? [] : appelants.filter((m) => garde(m) && (!role || m.stagiaire === (role === "stagiaire")));
+  const r = role && role !== "admin" ? [] : responsables.filter(garde);
   const filtre = !!mot.trim() || !!role;
   return (
     <>
@@ -66,6 +68,7 @@ export function Personnes({
         <select value={role} onChange={(e) => setRole(e.target.value)} aria-label="Filtrer par rôle" className="champ w-auto! flex-[0_1_220px]">
           <option value="">Tous les rôles</option>
           <option value="appelant">Appelants</option>
+          <option value="stagiaire">Stagiaires</option>
           <option value="admin">Responsables</option>
         </select>
       </div>
@@ -89,14 +92,14 @@ export function Personnes({
           <Membres membres={a} emailBranche={emailBranche} proprietaire={proprietaire} />
           <p className="px-1 text-[15px] leading-normal text-doux">
             Après sa fin de contrat, un appelant ne peut plus appeler ni chercher, mais il garde sa cagnotte pour être payé.
-            « Couper l&apos;accès » lui retire tout, cagnotte comprise.
+            « Couper l&apos;accès » lui retire tout, cagnotte comprise. Un stagiaire n&apos;a pas de cagnotte.
           </p>
         </>
       )}
       {r.length > 0 && (
         <section className="carte">
           <h2 className="mb-2">Responsables</h2>
-          <p className="mb-2 text-base text-doux">Jérémy et Kylian voient tout. Un autre responsable a seulement les accès d&apos;un appelant, tant qu&apos;ils ne lui en ouvrent pas plus.</p>
+          <p className="mb-2 text-base text-doux">Jérémy et Kylian voient tout. Un appelant ou un stagiaire ne voit que ses recherches, ses entreprises et ses appels. Un autre responsable a seulement les accès d&apos;un appelant, tant qu&apos;ils ne lui en ouvrent pas plus.</p>
           <ul>
             {r.map((m) => (
               <li key={m.email} className="rangee flex-wrap">
@@ -143,7 +146,7 @@ function Initiale({ nom }: { nom: string }) {
   );
 }
 
-// Les appelants : une ligne chacun, qui s'ouvre sur ses réglages.
+// Les appelants et les stagiaires : une ligne chacun, qui s'ouvre sur ses réglages.
 function Membres({ membres, emailBranche, proprietaire }: { membres: Membre[]; emailBranche: boolean; proprietaire: boolean }) {
   const [ouvert, setOuvert] = useState<string | null>(null);
   if (!membres.length) {
@@ -164,7 +167,10 @@ function Membres({ membres, emailBranche, proprietaire }: { membres: Membre[]; e
               <Initiale nom={m.nom} />
               <span className="flex min-w-0 flex-[1_1_150px] flex-col gap-0.5">
                 <span className="text-[19px] font-semibold">{m.nom}</span>
-                <span className="text-base text-doux">{m.zone || "Toute la France"}</span>
+                <span className="text-base text-doux">
+                  {m.stagiaire && "Stagiaire, "}
+                  {m.zone || (m.stagiaire ? "toute la France" : "Toute la France")}
+                </span>
               </span>
               <span className={`pastille ${m.ton ? `pastille-${m.ton}` : ""}`}>{m.etat}</span>
               <span aria-hidden className={`text-doux transition-transform duration-200 ${o ? "rotate-180" : ""}`}>
@@ -183,12 +189,17 @@ function Membres({ membres, emailBranche, proprietaire }: { membres: Membre[]; e
                       vide="Toute la France"
                       enregistrer={(v) => changerZone(m.email, v)}
                     />
-                    <FinContratMembre key={`f${m.fin}`} email={m.email} nom={m.nom} fin={m.fin} />
+                    <FinContratMembre key={`f${m.fin}`} email={m.email} nom={m.nom} fin={m.fin} stagiaire={m.stagiaire} />
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href={`/equipe/${encodeURIComponent(m.email)}`} className="bouton-2 min-h-[52px]!">
-                      Voir ses appels et sa cagnotte
+                      {m.stagiaire ? "Voir ses appels" : "Voir ses appels et sa cagnotte"}
                     </Link>
+                    {m.stagiaire && m.actif && (
+                      <Link href="/missions" className="bouton-2 min-h-[52px]!">
+                        Ses missions
+                      </Link>
+                    )}
                     {m.actif &&
                       (emailBranche ? (
                         <BoutonConfirme
@@ -204,8 +215,9 @@ function Membres({ membres, emailBranche, proprietaire }: { membres: Membre[]; e
                       ) : (
                         <BoutonCopier texte={m.connexion} libelle="Copier son message de connexion" />
                       ))}
-                    {m.actif && proprietaire && <RoleMembre email={m.email} nom={m.nom} />}
-                    <AccesMembre email={m.email} nom={m.nom} actif={m.actif} />
+                    {m.actif && <BoutonStagiaire email={m.email} nom={m.nom} stagiaire={m.stagiaire} />}
+                    {m.actif && proprietaire && !m.stagiaire && <RoleMembre email={m.email} nom={m.nom} />}
+                    <AccesMembre email={m.email} nom={m.nom} actif={m.actif} stagiaire={m.stagiaire} />
                     <span className="text-[15px] break-all text-doux">{m.email}</span>
                   </div>
                 </div>
@@ -256,7 +268,30 @@ function TexteMembre({
   );
 }
 
-function FinContratMembre({ email, nom, fin }: { email: string; nom: string; fin: string | null }) {
+// Un stagiaire qui reste devient appelant ; un appelant ajouté par erreur devient stagiaire.
+function BoutonStagiaire({ email, nom, stagiaire }: { email: string; nom: string; stagiaire: boolean }) {
+  return (
+    <BoutonConfirme
+      action={() => changerStagiaire(email, !stagiaire)}
+      libelle={stagiaire ? "Passer appelant" : "Passer stagiaire"}
+      titre={`Passer ${nom} ${stagiaire ? "appelant" : "stagiaire"} ?`}
+      oui={`Oui, passer ${stagiaire ? "appelant" : "stagiaire"}`}
+      className="bouton-2 min-h-[52px]!"
+    >
+      {stagiaire ? (
+        <>
+          <p>Cette personne sera payée à la commission sur ses prochains clients et aura une cagnotte. Les clients trouvés pendant son stage ne lui rapportent rien.</p>
+          <p>Sa fin de stage est effacée, et elle ne verra plus ses missions.</p>
+        </>
+      ) : (
+        <p>Cette personne garde ses entreprises et ses appels. Elle ne touchera pas de commission et recevra des missions.</p>
+      )}
+    </BoutonConfirme>
+  );
+}
+
+function FinContratMembre({ email, nom, fin, stagiaire }: { email: string; nom: string; fin: string | null; stagiaire: boolean }) {
+  const quoi = stagiaire ? "Fin de stage" : "Fin de contrat";
   const [valeur, setValeur] = useState(fin ?? "");
   const [demande, setDemande] = useState(false);
   const { enCours, envoyer } = useEnvoi();
@@ -269,7 +304,7 @@ function FinContratMembre({ email, nom, fin }: { email: string; nom: string; fin
       className="flex flex-[1_1_220px] items-end gap-2"
     >
       <label className={ETIQUETTE}>
-        Fin de contrat
+        {quoi}
         <input type="date" value={valeur} onChange={(e) => setValeur(e.target.value)} className="champ w-full" />
       </label>
       {valeur !== (fin ?? "") && (
@@ -279,7 +314,7 @@ function FinContratMembre({ email, nom, fin }: { email: string; nom: string; fin
       )}
       {demande && (
         <Confirmation
-          titre={`Changer la fin de contrat de ${nom} ?`}
+          titre={`Changer la ${quoi.toLowerCase()} de ${nom} ?`}
           oui="Oui, changer"
           surNon={() => setDemande(false)}
           surOui={() => {
@@ -290,7 +325,10 @@ function FinContratMembre({ email, nom, fin }: { email: string; nom: string; fin
           <p className="font-medium text-clair">
             {fin ? dateFr(fin) : "Aucune date"} → {valeur ? dateFr(valeur) : "Aucune date"}
           </p>
-          <p>Après cette date, cette personne ne peut plus appeler, et ses commissions au-delà des 12 mois garantis s&apos;arrêtent.</p>
+          <p>
+            Après cette date, cette personne ne peut plus appeler
+            {stagiaire ? " ni rendre de mission." : ", et ses commissions au-delà des 12 mois garantis s'arrêtent."}
+          </p>
         </Confirmation>
       )}
     </form>
@@ -340,7 +378,20 @@ function RoleMembre({ email, nom }: { email: string; nom: string }) {
   );
 }
 
-function AccesMembre({ email, nom, actif, responsable }: { email: string; nom: string; actif: boolean; responsable?: boolean }) {
+function AccesMembre({
+  email,
+  nom,
+  actif,
+  responsable,
+  stagiaire,
+}: {
+  email: string;
+  nom: string;
+  actif: boolean;
+  responsable?: boolean;
+  stagiaire?: boolean;
+}) {
+  const contrat = stagiaire ? "stage" : "contrat";
   return (
     <BoutonConfirme
       action={() => changerAcces(email, !actif)}
@@ -352,8 +403,8 @@ function AccesMembre({ email, nom, actif, responsable }: { email: string; nom: s
     >
       <p>
         {actif
-          ? "Cette personne perd tout accès au site, cagnotte comprise, et son contrat se termine aujourd'hui."
-          : "Cette personne retrouve son accès au site. Si sa fin de contrat est passée, elle est effacée."}
+          ? `Cette personne perd tout accès au site${stagiaire ? "" : ", cagnotte comprise"}, et son ${contrat} se termine aujourd'hui.`
+          : `Cette personne retrouve son accès au site. Si sa fin de ${contrat} est passée, elle est effacée.`}
       </p>
       {responsable && !actif && <p className="font-medium text-clair">Elle retrouve les accès qu&apos;elle avait comme responsable.</p>}
     </BoutonConfirme>

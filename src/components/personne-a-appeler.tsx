@@ -22,7 +22,7 @@ export async function PersonneAAppeler({ passes = false, admin }: { passes?: boo
       <h1 className="sm:text-[56px]!">{passes ? "Ta liste est vide, bien joué." : "Personne à appeler pour l'instant"}</h1>
       {fini ? (
         <>
-          <p className="text-[19px] leading-normal text-encre-douce">Ton contrat est terminé. Pour reprendre, écris à un responsable.</p>
+          <p className="text-[19px] leading-normal text-encre-douce">{profil?.role === "stagiaire" ? "Ton stage est terminé" : "Ton contrat est terminé"}. Pour reprendre, écris à un responsable.</p>
           <Link href="/messages" className="bouton bouton-grand self-start">
             Écrire à un responsable
           </Link>
@@ -31,7 +31,7 @@ export async function PersonneAAppeler({ passes = false, admin }: { passes?: boo
         <>
           <p className="text-[19px] leading-normal text-encre-douce">
             {aPrendre > 0
-              ? `${aPrendre} entreprise${aPrendre > 1 ? "s" : ""} repérée${aPrendre > 1 ? "s" : ""} par les responsables ${aPrendre > 1 ? "attendent" : "attend"} un appelant.`
+              ? `${aPrendre} entreprise${aPrendre > 1 ? "s" : ""} repérée${aPrendre > 1 ? "s" : ""} par les responsables ${aPrendre > 1 ? "attendent" : "attend"} un appel.`
               : "Choisis un métier et une ville pour trouver de nouvelles entreprises."}
           </p>
           <div className="flex flex-wrap gap-3">

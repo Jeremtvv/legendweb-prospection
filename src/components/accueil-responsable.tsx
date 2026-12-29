@@ -36,10 +36,10 @@ export async function AccueilResponsable({ profil, lundi, date }: { profil: Prof
   const membres = equipe.data ?? [];
   const nomDe = (email: string | null) =>
     membres.find((m) => m.email.toLowerCase() === (email ?? "").toLowerCase())?.nom?.split(" ")[0] || nomPropre((email ?? "").split("@")[0]) || "Quelqu'un";
-  const appelants = membres.filter((m) => m.role === "appelant" && m.actif);
+  const quiAppelle = membres.filter((m) => m.role !== "admin" && m.actif);
   const semaine: Semaine[] = (
     await Promise.all(
-      appelants.map(async (m) => {
+      quiAppelle.map(async (m) => {
         const compter = (table: "appels" | "relais", colonne: string) =>
           supabase.from(table).select("id", { count: "exact", head: true }).ilike(colonne, m.email).gte("cree_le", lundi);
         const [a, i, t] = await Promise.all([
@@ -47,10 +47,13 @@ export async function AccueilResponsable({ profil, lundi, date }: { profil: Prof
           compter("appels", "auteur_email").in("resultat", STATUTS_CHAUDS),
           compter("relais", "appelant_email"),
         ]);
-        return { email: m.email, nom: m.nom?.split(" ")[0] || m.email, valeurs: [a.count ?? 0, i.count ?? 0, t.count ?? 0] as [number, number, number] };
+        return { stagiaire: m.role === "stagiaire", email: m.email, nom: m.nom?.split(" ")[0] || m.email, valeurs: [a.count ?? 0, i.count ?? 0, t.count ?? 0] as [number, number, number] };
       }),
     )
-  ).sort((a, b) => b.valeurs[0] - a.valeurs[0]);
+  )
+    // Un stagiaire a d'autres missions : il n'apparaît que les semaines où il appelle.
+    .filter((m) => !m.stagiaire || m.valeurs[0] > 0)
+    .sort((a, b) => b.valeurs[0] - a.valeurs[0]);
 
   const attentes = (relais.data ?? []) as unknown as Attente[];
   const premier = attentes[0];
@@ -130,7 +133,7 @@ export async function AccueilResponsable({ profil, lundi, date }: { profil: Prof
             <>
               <h1>Personne n&apos;attend ton appel</h1>
               <p className="max-w-[640px] text-xl leading-snug text-encre-douce">
-                Dès qu&apos;un appelant te transmet quelqu&apos;un, sa note s&apos;affiche ici.
+                Dès que l&apos;équipe te transmet quelqu&apos;un, sa note s&apos;affiche ici.
               </p>
               <div className="mt-auto flex flex-wrap gap-3 pt-3">
                 <Link href={duJour.count ? "/appels/mode" : "/recherches"} className="bouton bouton-grand">

@@ -337,3 +337,15 @@ Testé par Claude : première connexion et mot de passe oublié, dans un navigat
 - Aucune donnée n'était visible sans connexion : pages et tables vérifiées sur le vrai site sans session. Le verrou du lien reçu par email est inchangé. Pas de migration.
 
 Testé par Claude : ancienne et nouvelle version dans un navigateur, avec un faux service de connexion.
+
+## Rôle stagiaire et missions (29/12/2026, demande de Jérémy)
+
+- Troisième rôle, à côté d'appelant et de responsable : Équipe > « Ajouter quelqu'un » > Rôle « Stagiaire », avec sa fin de stage.
+- Il cherche des entreprises, appelle, rappelle et transmet comme un appelant. Il ne note pas de signature : un responsable conclut.
+- Rien sur l'argent : pas de cagnotte, de commission, de bonus, de factures, ni de guides de l'auto-entrepreneur. La base le bloque aussi (`voit_l_argent()` dans les règles de lecture).
+- Un client qu'il a trouvé garde son nom, avec une commission à 0 (`contrats.par_stagiaire`). S'il devient appelant ensuite, ce client ne lui rapporte toujours rien et ne compte pas pour les bonus.
+- Missions (`/missions`) : un responsable les donne, les modifie ou les supprime (menu de la lettre en haut à droite > « Missions des stagiaires ») ; le stagiaire les coche avec un mot ou un lien, et peut les rouvrir. Emails d'alerte si Brevo est branché. Réservées aux stagiaires : un appelant est indépendant, on ne lui donne pas de tâches.
+- « Passer appelant » et « Passer stagiaire » dans Équipe. Quelqu'un qui a déjà une cagnotte ne peut pas devenir stagiaire.
+- Migration : `20261229180000_role_stagiaire.sql`, à appliquer avant le code.
+
+Testé par Claude : droits sur une base en mémoire (`tests/stagiaire.test.mjs`), et parcours stagiaire, responsable et appelant dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées. L'envoi réel des emails n'a pas été testé.
