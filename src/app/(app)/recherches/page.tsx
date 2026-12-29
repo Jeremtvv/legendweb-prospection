@@ -43,7 +43,7 @@ async function Onglets() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <OngletsTrouver admin={profil?.role === "admin"} />
-      {profil?.role === "appelant" && profil.zone && <span className="pastille">Ta zone : {profil.zone}</span>}
+      {profil?.role !== "admin" && profil?.zone && <span className="pastille">Ta zone : {profil.zone}</span>}
     </div>
   );
 }

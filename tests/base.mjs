@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 const DOSSIER = new URL("../supabase/migrations/", import.meta.url);
 
 // `membresConnectes` : chaque compte a une session ouverte (même numéro que lui), et une personne ajoutée à
-// l'équipe est reliée à son compte, comme après sa première connexion.
+// l'équipe est reliée à son compte, comme après sa première connexion. Un responsable y a l'accès complet.
 export async function creerBase({ membresConnectes = true } = {}) {
   const db = new PGlite();
   // Ce que Supabase fournit d'habitude : les rôles et les schémas « auth » et « storage ».
@@ -41,7 +41,7 @@ export async function creerBase({ membresConnectes = true } = {}) {
         $$ begin insert into auth.sessions values (new.id, new.id); return null; end $$;
       create trigger ouvrir_session after insert on auth.users for each row execute function auth.ouvrir_session();
       create function auth.relier() returns trigger language plpgsql as
-        $$ begin new.compte_id := (select id from auth.users where email = new.email); return new; end $$;
+        $$ begin new.compte_id := (select id from auth.users where email = new.email); new.acces_complet := new.role = 'admin'; return new; end $$;
       create trigger relier before insert on public.equipe for each row execute function auth.relier();
     `);
   }

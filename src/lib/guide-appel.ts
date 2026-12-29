@@ -62,9 +62,9 @@ export const OBJECTIONS: { q: string; r: string }[] = [
 ];
 
 // Le guide complet des appelants : ce qui les attend, l'appel du début à la fin, les refus, le suivi.
-export const GUIDE_APPEL: Guide = {
+const guideAppel = (stagiaire: boolean): Guide => ({
   slug: "reussir-un-appel",
-  titre: "Le guide complet de l'appelant",
+  titre: stagiaire ? "Le guide complet pour appeler" : "Le guide complet de l'appelant",
   resume:
     "À lire avant ton premier appel : ce qui t'attend, comment mener un appel du début à la fin, quoi répondre aux objections et comment bien vivre les refus.",
   minutes: 15,
@@ -85,8 +85,9 @@ export const GUIDE_APPEL: Guide = {
           ],
         },
         {
-          texte:
-            "Tu es indépendant : tu travailles quand tu veux, dans les créneaux autorisés, et tu es payé à la commission quand un client signe. L'avantage, c'est la liberté. Le revers, c'est que les premiers résultats peuvent mettre du temps à arriver. Ne compte pas sur un revenu dès la première semaine.",
+          texte: stagiaire
+            ? "Appeler est une partie de ton stage, pas tout ton stage : tu as aussi tes missions. Les premiers résultats peuvent mettre du temps à arriver, et personne ne te jugera sur un nombre de « oui ». Le but est d'apprendre."
+            : "Tu es indépendant : tu travailles quand tu veux, dans les créneaux autorisés, et tu es payé à la commission quand un client signe. L'avantage, c'est la liberté. Le revers, c'est que les premiers résultats peuvent mettre du temps à arriver. Ne compte pas sur un revenu dès la première semaine.",
         },
         {
           encadre:
@@ -331,7 +332,9 @@ export const GUIDE_APPEL: Guide = {
             "Après un appel désagréable, lève-toi, respire, bois un verre d'eau. Ne rappelle pas tout de suite, énervé : le suivant l'entendrait.",
             "Après un bon appel, enchaîne : c'est là que ta voix est la meilleure.",
             "Après une série de refus, demande-toi une seule chose : à quel moment est-ce que je les perds ? Change ce point-là, et seulement lui.",
-            "Arrête-toi quand tu n'en peux plus. Tu es indépendant : une pause ou une journée sans appel, ce n'est pas un échec.",
+            stagiaire
+              ? "Arrête-toi quand tu n'en peux plus : fais une pause ou passe à une mission, ce n'est pas un échec."
+              : "Arrête-toi quand tu n'en peux plus. Tu es indépendant : une pause ou une journée sans appel, ce n'est pas un échec.",
           ],
         },
         {
@@ -386,12 +389,11 @@ export const GUIDE_APPEL: Guide = {
             "Mes prospects chauds : sur ton accueil, tous ceux qui sont intéressés, avec la prochaine date.",
             "À rappeler : tes prospects chauds, tes rappels promis et les entreprises qui n'ont pas répondu.",
             "Transmettre aux responsables : proposé juste après « Intéressé », et sur la fiche. Explique pourquoi il est chaud, ce qui s'est dit et ce qui est convenu.",
-            "Mes transmis : pour suivre où en sont tes prospects. Ma cagnotte : pour suivre tes commissions.",
+            `Mes transmis : pour suivre où en sont tes prospects.${stagiaire ? "" : " Ma cagnotte : pour suivre tes commissions."}`,
           ],
         },
         {
-          texte:
-            "Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, dis « à partir de 79 € par mois, sans engagement », puis reviens à l'audit gratuit. Ton travail : donner envie, envoyer le lien de l'audit, puis transmettre le prospect. Il voit dans son rapport ce qui freine son site, un responsable le recontacte et conclut. S'il signe, tu es prévenu dans tes messages et ta commission arrive dans ta cagnotte, 14 jours après la signature. S'il s'inscrit tout seul après son audit, un responsable peut le rattacher à toi : note donc bien chaque appel.",
+          texte: `Tu ne vends pas, tu ne négocies pas et tu ne fais pas signer. Si on te demande les prix, dis « à partir de 79 € par mois, sans engagement », puis reviens à l'audit gratuit. Ton travail : donner envie, envoyer le lien de l'audit, puis transmettre le prospect. Il voit dans son rapport ce qui freine son site, un responsable le recontacte et conclut. S'il signe, tu es prévenu dans tes messages${stagiaire ? "" : " et ta commission arrive dans ta cagnotte, 14 jours après la signature"}. S'il s'inscrit tout seul après son audit, un responsable peut le rattacher à toi : note donc bien chaque appel.`,
         },
         {
           encadre:
@@ -441,4 +443,7 @@ export const GUIDE_APPEL: Guide = {
       url: "https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/les-regles-du-demarchage-telephonique-simposant-aux-entreprises",
     },
   ],
-};
+});
+
+export const GUIDE_APPEL = guideAppel(false);
+export const GUIDE_APPEL_STAGIAIRE = guideAppel(true);

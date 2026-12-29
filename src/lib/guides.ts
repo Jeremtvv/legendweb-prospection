@@ -1,4 +1,5 @@
-import { GUIDE_APPEL } from "@/lib/guide-appel";
+import { GUIDE_APPEL, GUIDE_APPEL_STAGIAIRE } from "@/lib/guide-appel";
+import type { Profil } from "@/lib/profil";
 
 // Les guides des appelants. Pour ajouter ou modifier un article : changer ce fichier
 // (le guide complet des appels est dans guide-appel.ts).
@@ -17,6 +18,7 @@ export type Guide = {
   titre: string;
   resume: string;
   minutes: number;
+  independant?: boolean; // ne concerne que les appelants payés à la commission, pas les stagiaires
   sections: { titre: string; blocs: Bloc[] }[];
   sources?: { titre: string; url: string }[];
 };
@@ -100,6 +102,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "devenir-auto-entrepreneur",
+    independant: true,
     titre: "Devenir auto-entrepreneur",
     resume: "Pourquoi ce statut, et comment le créer gratuitement en ligne en une vingtaine de minutes.",
     minutes: 4,
@@ -146,6 +149,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "declarer-a-l-urssaf",
+    independant: true,
     titre: "Déclarer ses revenus à l'URSSAF",
     resume: "Combien tu paies, quand déclarer, et comment ne rien oublier.",
     minutes: 3,
@@ -184,6 +188,8 @@ export const GUIDES: Guide[] = [
   },
 ];
 
-export function trouverGuide(slug: string) {
-  return GUIDES.find((g) => g.slug === slug);
-}
+// Un stagiaire lit les mêmes guides, sans ceux de l'auto-entrepreneur ni les passages sur les commissions.
+export const guidesPour = (role: Profil["role"] | undefined): Guide[] =>
+  role === "stagiaire" ? GUIDES.filter((g) => !g.independant).map((g) => (g === GUIDE_APPEL ? GUIDE_APPEL_STAGIAIRE : g)) : GUIDES;
+
+export const trouverGuide = (slug: string, role: Profil["role"] | undefined) => guidesPour(role).find((g) => g.slug === slug);

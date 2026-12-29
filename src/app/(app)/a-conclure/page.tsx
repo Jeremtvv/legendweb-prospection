@@ -38,11 +38,12 @@ async function Contenu({ searchParams }: Pick<PageProps<"/a-conclure">, "searchP
   const [{ data, error }, { data: plans }, { data: equipe }] = await Promise.all([
     supabase.from("relais").select("*, prospects(nom, telephone, ville, metier, registre:donnees->registre)").order("cree_le"),
     admin ? supabase.from("plans").select("*").eq("actif", true).order("ordre") : Promise.resolve({ data: [] }),
-    supabase.from("equipe").select("email, nom"),
+    supabase.from("equipe").select("email, nom, role"),
   ]);
   if (error) return <p className="rounded-[20px] bg-danger-fond px-5 py-4 text-danger">Lecture impossible : {error.message}</p>;
   const lignes = (data ?? []) as unknown as Ligne[];
   const noms = new Map((equipe ?? []).map((m) => [m.email.toLowerCase(), (m.nom as string | null)?.split(" ")[0] ?? ""]));
+  const stagiaires = new Set((equipe ?? []).filter((m) => m.role === "stagiaire").map((m) => m.email.toLowerCase()));
   const bulles = await bullesParProspect(lignes.map((r) => r.prospect_id));
 
   const dossiers: Dossier[] = lignes.map((r) => {
@@ -58,6 +59,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/a-conclure">, "searchP
       qui: [personneADemander(p?.registre), [p?.metier, p?.ville && `à ${nomPropre(p.ville)}`].filter(Boolean).join(" ")].filter(Boolean).join(", "),
       telephone: p?.telephone ?? null,
       par,
+      parStagiaire: stagiaires.has(r.appelant_email.toLowerCase()),
       transmis: jourParle(r.cree_le),
       retard: r.etape === "a_conclure" && attente >= 1 ? `Attend un appel depuis ${attente} jour${attente > 1 ? "s" : ""}` : null,
       pourquoi: r.pourquoi,

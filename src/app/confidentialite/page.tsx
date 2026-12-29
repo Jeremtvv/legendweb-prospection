@@ -27,8 +27,8 @@ export default function Confidentialite() {
       </Partie>
       <Partie titre="Tu fais partie de l'équipe">
         <p>
-          Nous gardons ton compte (nom, email, zone), tes recherches, tes appels notés, tes messages, et tes
-          coordonnées de facturation pour te payer. Cela sert à faire fonctionner l&apos;outil et à respecter le contrat
+          Nous gardons ton compte (nom, email, zone), tes recherches, tes appels notés, tes messages, tes missions si tu
+          es stagiaire, et tes coordonnées de facturation si nous te payons des commissions. Cela sert à faire fonctionner l&apos;outil et à respecter le contrat
           qui nous lie. Les factures sont gardées dix ans, comme la loi le demande.
         </p>
         <p>

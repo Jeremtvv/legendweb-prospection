@@ -12,6 +12,7 @@ const DESSINS = {
   equipe: <><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 19.5c0-4 3-6 6.5-6s6.5 2 6.5 6" /><path d="M16 5.5a3.3 3.3 0 0 1 0 6.2M18 14c2.2.8 3.5 2.7 3.5 5.5" /></>,
   message: <path d="M4 5h16v11H10l-4.5 4V16H4z" />,
   droite: <path d="M5 12h14M13 6l6 6-6 6" />,
+  mission: <><path d="M5 4.5h14v16H5z" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></>,
   gauche: <path d="M19 12H5M11 6l-6 6 6 6" />,
   coche: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   plus: <path d="M12 5v14M5 12h14" />,

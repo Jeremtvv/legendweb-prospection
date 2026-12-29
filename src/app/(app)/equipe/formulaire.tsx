@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type FormEvent } from "react";
 import { Icone } from "@/components/icones";
+import type { Profil } from "@/lib/profil";
 import { ajouterMembre, type EtatAjout } from "./actions";
 
 const CHAMP = "champ w-full border-encre! bg-[#e1f4cd]! text-encre!";
@@ -34,7 +35,7 @@ export function TeteEquipe({ titre, proprietaire }: { titre: string; proprietair
 function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
   const [etat, action, enCours] = useActionState<EtatAjout, FormData>(ajouterMembre, { statut: "vide" });
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"appelant" | "admin">("appelant");
+  const [role, setRole] = useState<Profil["role"]>("appelant");
   const [confirmer, setConfirmer] = useState(false);
   const [retape, setRetape] = useState("");
 
@@ -50,7 +51,7 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
     }
   }
 
-  // Un admin voit et modifie tout : on demande une confirmation avant de l'ajouter.
+  // On demande une confirmation avant d'ajouter un responsable.
   function avantEnvoi(e: FormEvent<HTMLFormElement>) {
     if (role === "admin" && !confirmer) {
       e.preventDefault();
@@ -88,9 +89,9 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
         Zone
         <input name="zone" className={CHAMP} placeholder="Bordeaux" />
       </label>
-      {role === "appelant" && (
+      {role !== "admin" && (
         <label className={ETIQUETTE}>
-          Fin de contrat
+          {role === "stagiaire" ? "Fin de stage" : "Fin de contrat"}
           <input name="fin_contrat" type="date" className={CHAMP} style={{ colorScheme: "light" }} />
         </label>
       )}
@@ -101,12 +102,13 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
           className={`${CHAMP} `}
           value={role}
           onChange={(e) => {
-            setRole(e.target.value === "admin" ? "admin" : "appelant");
+            setRole(e.target.value as Profil["role"]);
             setConfirmer(false);
             setRetape("");
           }}
         >
           <option value="appelant">Appelant</option>
+          <option value="stagiaire">Stagiaire</option>
           {proprietaire && <option value="admin">Responsable</option>}
         </select>
       </label>
@@ -120,10 +122,16 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
         </button>
       )}
 
+      {role === "stagiaire" && (
+        <p className="w-full text-base font-medium">
+          Un stagiaire cherche des entreprises, appelle et transmet, et tu lui donnes des missions. Il ne voit ni cagnotte, ni
+          commission, et ne peut pas noter une signature.
+        </p>
+      )}
       {role === "admin" && !confirmer && (
         <p className="w-full text-base font-medium">
-          Attention : un responsable voit et modifie tout (équipe, commissions, clients, versements). Pour un appelant, laisse
-          « Appelant ».
+          Un nouveau responsable a seulement les accès d&apos;un appelant, tant que Jérémy ou Kylian ne lui en ouvre pas plus. Pour
+          un appelant, laisse « Appelant ».
         </p>
       )}
 
@@ -131,8 +139,8 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
         <div className="entre w-full rounded-[22px] bg-encre p-6 text-base text-clair">
           <p className="font-semibold">Es-tu sûr de vouloir ajouter {email.trim() || "cette personne"} comme responsable ?</p>
           <p className="mt-1 text-doux">
-            Elle aura accès à tout : l&apos;équipe, les commissions, les clients et les versements. Pour confirmer,
-            retape son email.
+            Au début, elle aura seulement les accès d&apos;un appelant : ni l&apos;argent, ni l&apos;équipe, ni les emails. Pour
+            confirmer, retape son email.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input
@@ -168,7 +176,7 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
       {etat.statut === "erreur" && <p role="alert" className="w-full rounded-2xl bg-danger-fond px-5 py-4 text-base text-danger">{etat.message}</p>}
       {etat.statut === "ok" && (
         <p role="status" className="entre w-full rounded-2xl bg-encre px-5 py-4 text-base text-clair">
-          {etat.email} est ajouté{etat.admin ? " comme responsable" : ""}. Dis-lui d&apos;aller sur le site, de cliquer sur
+          {etat.email} est ajouté{etat.role === "admin" ? " comme responsable" : etat.role === "stagiaire" ? " comme stagiaire" : ""}. Dis-lui d&apos;aller sur le site, de cliquer sur
           « Première fois, ou mot de passe oublié », de taper son email puis de choisir son mot de passe avec le lien reçu.
         </p>
       )}

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { type Bloc, GUIDES, trouverGuide } from "@/lib/guides";
+import { monProfil } from "@/lib/profil";
 
 export function generateStaticParams() {
   return GUIDES.map((g) => ({ slug: g.slug }));
@@ -23,7 +25,8 @@ export default function GuidePage(props: PageProps<"/guides/[slug]">) {
 }
 
 async function Article({ params }: Pick<PageProps<"/guides/[slug]">, "params">) {
-  const guide = trouverGuide((await params).slug);
+  await connection();
+  const guide = trouverGuide((await params).slug, (await monProfil())?.role);
   if (!guide) notFound();
   return (
     <>

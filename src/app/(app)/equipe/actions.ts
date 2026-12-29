@@ -6,35 +6,36 @@ import { envoyerEmail } from "@/lib/email";
 import { jourDeParis } from "@/lib/heure";
 import { messageConnexion } from "@/lib/message-connexion";
 import { lireMontant, verifierPalier, verifierPlan, type Retour, type SaisiePlan } from "@/lib/montants";
-import { monProfil } from "@/lib/profil";
+import { monProfil, type Profil } from "@/lib/profil";
 import { createClient } from "@/lib/supabase/server";
 
 export type EtatAjout =
   | { statut: "vide" }
-  | { statut: "ok"; email: string; admin: boolean }
+  | { statut: "ok"; email: string; role: Profil["role"] }
   | { statut: "erreur"; message: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RESERVE = "Seuls Jérémy et Kylian peuvent gérer les responsables.";
 const RATE: Retour = { ok: false, message: "Rien n'a été enregistré. Recharge la page et réessaie." };
 
-// Ajoute un appelant. La table « equipe » n'accepte que les admins (RLS).
+// Ajoute un appelant, un stagiaire ou un responsable. La table « equipe » n'accepte que les admins (RLS).
 export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promise<EtatAjout> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const nom = String(formData.get("nom") ?? "").trim();
   const zone = String(formData.get("zone") ?? "").trim() || null;
   const fin_contrat = String(formData.get("fin_contrat") ?? "") || null;
-  const role = formData.get("role") === "admin" ? "admin" : "appelant";
+  const choisi = formData.get("role");
+  const role = choisi === "admin" || choisi === "stagiaire" ? choisi : "appelant";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { statut: "erreur", message: "Adresse email invalide." };
   if (!nom) return { statut: "erreur", message: "Indique son prénom." };
-  // Un admin a accès à tout : il faut avoir retapé son email pour confirmer.
+  // Responsable : il faut avoir retapé son email pour confirmer.
   if (role === "admin" && String(formData.get("confirmation_admin") ?? "").trim().toLowerCase() !== email) {
     return { statut: "erreur", message: "Pour ajouter un responsable, confirme en retapant exactement son email." };
   }
 
   const supabase = await createClient();
   if (role === "admin" && !(await estProprietaire(supabase))) return { statut: "erreur", message: RESERVE };
-  const { error } = await supabase.from("equipe").insert({ email, nom, zone, role, fin_contrat: role === "appelant" ? fin_contrat : null });
+  const { error } = await supabase.from("equipe").insert({ email, nom, zone, role, fin_contrat: role === "admin" ? null : fin_contrat });
   if (error) {
     return {
       statut: "erreur",
@@ -43,18 +44,18 @@ export async function ajouterMembre(_etat: EtatAjout, formData: FormData): Promi
   }
   revalidatePath("/equipe");
   revalidatePath("/argent");
-  return { statut: "ok", email, admin: role === "admin" };
+  return { statut: "ok", email, role };
 }
 
-// Change un membre qui a encore ce rôle. Sans ligne rendue, la base n'a rien changé : on le dit.
+// Change un membre qui a encore ce rôle (par défaut : un appelant ou un stagiaire). Sans ligne rendue, la base n'a rien changé : on le dit.
 async function modifierMembre(
   email: string,
   valeurs: Record<string, unknown>,
   message: string,
-  role: "appelant" | "admin" = "appelant",
+  roles: Profil["role"][] = ["appelant", "stagiaire"],
 ): Promise<Retour> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).eq("role", role).select("email");
+  const { data, error } = await supabase.from("equipe").update(valeurs).eq("email", String(email)).in("role", roles).select("email");
   if (error || !data?.length) return RATE;
   revalidatePath("/equipe");
   revalidatePath("/argent");
@@ -108,7 +109,24 @@ export async function passerResponsable(email: string, confirmation: string): Pr
 export async function repasserAppelant(email: string): Promise<Retour> {
   const refus = await refusResponsable(await createClient(), email);
   if (refus) return refus;
-  return modifierMembre(email, { role: "appelant" }, "C'est fait : cette personne est de nouveau appelant.", "admin");
+  return modifierMembre(email, { role: "appelant" }, "C'est fait : cette personne est de nouveau appelant.", ["admin"]);
+}
+
+// Un stagiaire reste après son stage, ou un appelant a été ajouté avec le mauvais rôle. La base refuse de passer
+// stagiaire quelqu'un qui a déjà une cagnotte : il ne la verrait plus.
+export async function changerStagiaire(email: string, stagiaire: boolean): Promise<Retour> {
+  const [avant, apres] = stagiaire ? (["appelant", "stagiaire"] as const) : (["stagiaire", "appelant"] as const);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("equipe")
+    .update(stagiaire ? { role: apres } : { role: apres, fin_contrat: null })
+    .eq("email", String(email))
+    .eq("role", avant)
+    .select("email");
+  if (error?.code === "23514") return { ok: false, message: "Cette personne a déjà une cagnotte : elle ne peut pas devenir stagiaire." };
+  if (error || !data?.length) return RATE;
+  revalidatePath("/", "layout");
+  return { ok: true, message: `C'est fait : cette personne est maintenant ${apres}.` };
 }
 
 // L'email qui explique comment entrer sur le site, pour une première connexion ou un mot de passe oublié.
@@ -118,7 +136,7 @@ export async function envoyerConnexion(email: string): Promise<Retour> {
     .from("equipe")
     .select("email, nom")
     .eq("email", String(email))
-    .eq("role", "appelant")
+    .neq("role", "admin")
     .eq("actif", true)
     .maybeSingle();
   if (!m) return RATE;
@@ -149,7 +167,7 @@ export async function changerAcces(email: string, actif: boolean): Promise<Retou
   const jour = jourDeParis();
   if (!valeurs.actif && (!fin || fin > jour)) valeurs.fin_contrat = jour;
   if (valeurs.actif && fin && fin <= jour) valeurs.fin_contrat = null;
-  return modifierMembre(email, valeurs, valeurs.actif ? "Accès réactivé." : "Accès désactivé.", data.role === "admin" ? "admin" : "appelant");
+  return modifierMembre(email, valeurs, valeurs.actif ? "Accès réactivé." : "Accès désactivé.", [data.role]);
 }
 
 // Plans d'abonnement et leurs commissions. Un contrat signé garde sa propre copie des montants :

@@ -35,7 +35,7 @@ async function Contenu() {
   await connection();
   const supabase = await createClient();
   const [{ data, error }, { data: comptes }, { data: contrats }, { data: nouvelles, count }, h, moi, { data: proprio }] = await Promise.all([
-    supabase.from("equipe").select("email, nom, role, zone, fin_contrat, actif, cree_le").order("actif", { ascending: false }).order("nom"),
+    supabase.from("equipe").select("email, nom, role, zone, fin_contrat, actif, cree_le, proprietaire, acces_complet").order("actif", { ascending: false }).order("nom"),
     // À part : tant que la base n'a pas cette colonne (migration du 28/12), la page marche, sans « Jamais connecté ».
     supabase.from("equipe").select("email").is("compte_id", null),
     supabase.from("contrats").select("appelant_email"),
@@ -58,7 +58,7 @@ async function Contenu() {
   const lundi = lundiDeParis();
   const appelants: Membre[] = await Promise.all(
     equipe
-      .filter((m) => m.role === "appelant")
+      .filter((m) => m.role !== "admin")
       .map(async (m) => {
         const { count: appels } = await supabase
           .from("appels")
@@ -69,6 +69,7 @@ async function Contenu() {
         return {
           email: m.email,
           nom,
+          stagiaire: m.role === "stagiaire",
           zone: m.zone,
           fin: m.fin_contrat,
           actif: m.actif,
@@ -85,13 +86,14 @@ async function Contenu() {
       actif: m.actif,
       moi: m.email === moi?.email,
       cagnotte: !avecClients.has(m.email) ? null : m.email === moi?.email ? "/gains" : `/equipe/${encodeURIComponent(m.email)}`,
-      ...(!m.actif ? COUPE : jamais.has(m.email) ? JAMAIS : { etat: "Actif", ton: "" as const }),
+      ...(!m.actif ? COUPE : jamais.has(m.email) ? JAMAIS : !m.proprietaire && !m.acces_complet ? LIMITE : { etat: "Actif", ton: "" as const }),
     }));
-  const actifs = appelants.filter((m) => m.actif).length;
+  const actifs = appelants.filter((m) => m.actif && !m.stagiaire).length;
+  const stagiaires = appelants.filter((m) => m.actif && m.stagiaire).length;
   const n = count ?? 0;
   return (
     <>
-      <TeteEquipe proprietaire={proprio === true} titre={actifs === 0 ? "Personne dans l'équipe pour l'instant" : `${actifs} appelant${actifs > 1 ? "s" : ""} dans l'équipe`} />
+      <TeteEquipe proprietaire={proprio === true} titre={compter(actifs, stagiaires)} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Personnes appelants={appelants} responsables={responsables} emailBranche={emailBranche()} proprietaire={proprio === true} />
@@ -134,21 +136,29 @@ async function Contenu() {
   );
 }
 
+function compter(appelants: number, stagiaires: number) {
+  const s = (n: number, mot: string) => (n ? `${n} ${mot}${n > 1 ? "s" : ""}` : null);
+  const qui = [s(appelants, "appelant"), s(stagiaires, "stagiaire")].filter(Boolean).join(" et ");
+  return qui ? `${qui} dans l'équipe` : "Personne dans l'équipe pour l'instant";
+}
+
 const COUPE = { etat: "Accès coupé", ton: "rouge" } as const;
+const LIMITE = { etat: "Accès limité", ton: "ambre" } as const;
 const JAMAIS = { etat: "Jamais connecté", ton: "ambre" } as const;
 
 // Ce que dit la pastille : l'accès coupé, le contrat terminé, le compte jamais ouvert, la fin de contrat qui approche, puis l'activité.
 function etatDe(
-  m: { actif: boolean; fin_contrat: string | null; cree_le: string },
+  m: { role: string; actif: boolean; fin_contrat: string | null; cree_le: string },
   appels: number,
   jamais: boolean,
 ): Pick<Membre, "etat" | "ton"> {
   if (!m.actif) return COUPE;
+  const contrat = m.role === "stagiaire" ? "Stage" : "Contrat";
   const jours = m.fin_contrat ? Math.round((Date.parse(m.fin_contrat) - Date.parse(jourDeParis())) / 86_400_000) : null;
-  if (jours !== null && jours < 0) return { etat: "Contrat terminé", ton: "rouge" };
+  if (jours !== null && jours < 0) return { etat: `${contrat} terminé`, ton: "rouge" };
   if (jamais) return JAMAIS;
   if (jours !== null && jours <= 14) {
-    return { etat: jours === 0 ? "Contrat fini aujourd'hui" : `Contrat fini dans ${jours} jour${jours > 1 ? "s" : ""}`, ton: "ambre" };
+    return { etat: jours === 0 ? `${contrat} fini aujourd'hui` : `${contrat} fini dans ${jours} jour${jours > 1 ? "s" : ""}`, ton: "ambre" };
   }
   if (!appels && Date.now() - Date.parse(m.cree_le) < 7 * 86_400_000) return { etat: `Arrivée ${jourParle(m.cree_le)}`, ton: "" };
   return { etat: `${appels} appel${appels > 1 ? "s" : ""} cette semaine`, ton: "" };

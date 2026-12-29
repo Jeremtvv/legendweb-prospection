@@ -16,7 +16,7 @@ export function FormulaireSignature({
 }: {
   prospectId: string;
   client: string;
-  appelants: { email: string; nom: string }[];
+  appelants: { email: string; nom: string; role: string }[];
   propose: string;
   plans: PlanSignature[];
 }) {
@@ -24,6 +24,7 @@ export function FormulaireSignature({
   // Ce qui est rempli, en attente du « oui ».
   const [saisie, setSaisie] = useState<FormData | null>(null);
   const plan = saisie && plans.find((p) => p.id === saisie.get("plan"));
+  const trouveur = saisie && appelants.find((a) => a.email === saisie.get("appelant"));
   return (
     <form
       onSubmit={(e) => {
@@ -33,7 +34,7 @@ export function FormulaireSignature({
       className="flex flex-wrap items-end gap-3"
     >
       <label className="flex flex-col gap-1 text-sm">
-        Commission pour
+        Trouvé par
         <select name="appelant" required defaultValue={propose} className={CHAMP}>
           <option value="" disabled>
             Choisir…
@@ -41,6 +42,7 @@ export function FormulaireSignature({
           {appelants.map((a) => (
             <option key={a.email} value={a.email}>
               {a.nom}
+              {a.role === "stagiaire" && " (stagiaire, sans commission)"}
             </option>
           ))}
         </select>
@@ -63,10 +65,11 @@ export function FormulaireSignature({
         {enCours ? "Enregistrement…" : "Enregistrer la signature"}
       </button>
       {etat.statut === "erreur" && <p role="alert" className="w-full text-sm text-red-700">{etat.message}</p>}
-      {saisie && plan && (
+      {saisie && plan && trouveur && (
         <ConfirmerSignature
           client={client}
-          appelant={appelants.find((a) => a.email === saisie.get("appelant"))?.nom ?? String(saisie.get("appelant"))}
+          appelant={trouveur.nom}
+          stagiaire={trouveur.role === "stagiaire"}
           plan={plan}
           signeLe={String(saisie.get("signe_le") ?? "")}
           surNon={() => setSaisie(null)}

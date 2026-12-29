@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { lundiDeParis } from "@/lib/heure";
 import { AccueilResponsable } from "@/components/accueil-responsable";
 import { AccueilAppelant } from "@/components/accueil-appelant";
+import { AccueilStagiaire } from "@/components/accueil-stagiaire";
 import { monProfil } from "@/lib/profil";
 
 export default function TableauDeBord() {
@@ -24,5 +25,6 @@ async function Contenu() {
   if (!profil) return null;
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
   const props = { profil, lundi: lundiDeParis(), date };
+  if (profil.role === "stagiaire") return <AccueilStagiaire {...props} />;
   return profil.role === "admin" ? <AccueilResponsable {...props} /> : <AccueilAppelant {...props} />;
 }

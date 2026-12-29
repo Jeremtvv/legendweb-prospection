@@ -23,6 +23,7 @@ export function OptionsPlans({ plans }: { plans: PlanSignature[] }) {
 export function ConfirmerSignature({
   client,
   appelant,
+  stagiaire,
   plan,
   signeLe,
   surOui,
@@ -30,6 +31,7 @@ export function ConfirmerSignature({
 }: {
   client: string;
   appelant: string;
+  stagiaire?: boolean;
   plan: PlanSignature;
   signeLe: string;
   surOui: () => void;
@@ -39,8 +41,8 @@ export function ConfirmerSignature({
     ["Client", client],
     ["Plan", `${plan.nom}, ${eur(Number(plan.prix_mensuel))}/mois`],
     ["Signé le", signeLe ? dateFr(signeLe) : "Aujourd'hui"],
-    ["Commission pour", appelant],
-    ["Montant", `${eur(Number(plan.commission_premier_mois))} le 1er mois, puis ${eur(Number(plan.commission_mensuelle))}/mois`],
+    ["Trouvé par", appelant],
+    ["Commission", stagiaire ? "Aucune : c'est un stagiaire" : `${eur(Number(plan.commission_premier_mois))} le 1er mois, puis ${eur(Number(plan.commission_mensuelle))}/mois`],
   ];
   return (
     <Confirmation titre={`${client} a bien signé ?`} oui="Oui, enregistrer la signature" surOui={surOui} surNon={surNon}>

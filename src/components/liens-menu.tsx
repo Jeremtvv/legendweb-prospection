@@ -5,13 +5,15 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { seDeconnecter } from "@/app/actions";
 import { Icone } from "@/components/icones";
-import { AUTRES_ADMIN, AUTRES_APPELANT, type Entree, MENU_ADMIN, MENU_APPELANT, surLaPage } from "@/lib/menu";
+import { type Entree, MENUS, surLaPage } from "@/lib/menu";
+import type { Profil } from "@/lib/profil";
 
 type Props = {
-  admin: boolean;
+  role: Profil["role"];
   nonLus: number;
   aRappeler: number;
   candidatures?: number;
+  missions?: number;
   nom?: string;
   email: string;
   detail?: string;
@@ -29,9 +31,9 @@ function Pastille({ n, className }: { n: number; className: string }) {
 // La barre du haut sur ordinateur, et la même en bas de l'écran sur téléphone et tablette.
 export function BarreHaut(props: Props) {
   const chemin = usePathname();
-  const menu = props.admin ? MENU_ADMIN : MENU_APPELANT;
+  const { menu } = MENUS[props.role];
   const compte = (e: Entree) =>
-    e.badge === "rappels" ? props.aRappeler : e.badge === "candidatures" ? (props.candidatures ?? 0) : 0;
+    e.badge === "rappels" ? props.aRappeler : e.badge ? (props[e.badge] ?? 0) : 0;
   // Pendant les appels, rien ne distrait : la page a sa propre barre, avec « Quitter ».
   if (chemin === "/appels/mode") return null;
 
@@ -103,7 +105,7 @@ export function BarreHaut(props: Props) {
 }
 
 // La lettre en haut à droite : le reste des pages, le mot de passe et la déconnexion.
-function Compte({ admin, nom, email, detail, chemin }: Props & { chemin: string }) {
+function Compte({ role, nom, email, detail, chemin }: Props & { chemin: string }) {
   const [ouvert, setOuvert] = useState(false);
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -140,7 +142,7 @@ function Compte({ admin, nom, email, detail, chemin }: Props & { chemin: string 
             {detail && <p className="text-[15px] text-doux">{detail}</p>}
           </div>
           <ul className="border-y-[1.5px] border-actif py-2">
-            {(admin ? AUTRES_ADMIN : AUTRES_APPELANT).map((l) => (
+            {MENUS[role].autres.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} aria-current={chemin === l.href ? "page" : undefined} onClick={() => setOuvert(false)} className={ligne}>
                   {l.label}

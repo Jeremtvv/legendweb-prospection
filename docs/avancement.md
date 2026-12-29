@@ -315,7 +315,8 @@ Testé par Claude : les migrations et les droits sur une base Postgres en mémoi
 - Pour chaque appelant : corriger son nom, le passer responsable (en retapant son email), lui donner son message de connexion (première fois ou mot de passe oublié). Recherche par nom ou email, filtre par rôle.
 - État du compte : « Jamais connecté », contrat terminé, accès coupé, sinon son activité. « Jamais connecté » s'affiche seulement une fois la migration `20261228200000_acces_confirme_et_opposition.sql` appliquée. Pas de nouvelle migration.
 - Le message de connexion part par email si Brevo est branché (`BREVO_API_KEY`, `EMAIL_EXPEDITEUR`) ; sinon le bouton le copie.
-- Seuls les propriétaires, Jérémy et Kylian (`equipe.proprietaire`), nomment un responsable, coupent ou rendent son accès, ou le repassent appelant (demande de Jérémy, 29/12/2026). La base le bloque aussi (`20261229160000_proprietaires.sql`, à appliquer avant le code). Personne ne change son propre accès ; un propriétaire ne s'ajoute ou ne se retire que dans Supabase. Penser aussi à `EMAILS_AUTORISES` dans Vercel, qui décide qui reçoit les alertes par email.
+- Seuls les propriétaires, Jérémy et Kylian (`equipe.proprietaire`), nomment un responsable, coupent ou rendent son accès, ou le repassent appelant (demande de Jérémy, 29/12/2026). La base le bloque aussi (`20261229160000_proprietaires.sql`, à appliquer avant le code). Personne ne change son propre accès ; un propriétaire ne s'ajoute ou ne se retire que dans Supabase.
+- Un autre responsable a seulement les accès d'un appelant, sur le site comme dans la base (`20261229170000_acces_complet.sql`). Pour lui ouvrir tout le reste sauf la gestion des responsables : `update public.equipe set acces_complet = true where email = '…';` dans Supabase. Penser aussi à `EMAILS_AUTORISES` dans Vercel, qui décide qui reçoit les alertes par email.
 - Un appelant devenu responsable garde ses clients, sa cagnotte et ses messages.
 
 Testé par Claude : dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées, y compris sans la dernière migration. L'envoi réel de l'email n'a pas été testé.
@@ -336,3 +337,15 @@ Testé par Claude : première connexion et mot de passe oublié, dans un navigat
 - Aucune donnée n'était visible sans connexion : pages et tables vérifiées sur le vrai site sans session. Le verrou du lien reçu par email est inchangé. Pas de migration.
 
 Testé par Claude : ancienne et nouvelle version dans un navigateur, avec un faux service de connexion.
+
+## Rôle stagiaire et missions (29/12/2026, demande de Jérémy)
+
+- Troisième rôle, à côté d'appelant et de responsable : Équipe > « Ajouter quelqu'un » > Rôle « Stagiaire », avec sa fin de stage.
+- Il cherche des entreprises, appelle, rappelle et transmet comme un appelant. Il ne note pas de signature : un responsable conclut.
+- Rien sur l'argent : pas de cagnotte, de commission, de bonus, de factures, ni de guides de l'auto-entrepreneur. La base le bloque aussi (`voit_l_argent()` dans les règles de lecture).
+- Un client qu'il a trouvé garde son nom, avec une commission à 0 (`contrats.par_stagiaire`). S'il devient appelant ensuite, ce client ne lui rapporte toujours rien et ne compte pas pour les bonus.
+- Missions (`/missions`) : un responsable les donne, les modifie ou les supprime (menu de la lettre en haut à droite > « Missions des stagiaires ») ; le stagiaire les coche avec un mot ou un lien, et peut les rouvrir. Emails d'alerte si Brevo est branché. Réservées aux stagiaires : un appelant est indépendant, on ne lui donne pas de tâches.
+- « Passer appelant » et « Passer stagiaire » dans Équipe. Quelqu'un qui a déjà une cagnotte ne peut pas devenir stagiaire.
+- Migration : `20261229180000_role_stagiaire.sql`, à appliquer avant le code.
+
+Testé par Claude : droits sur une base en mémoire (`tests/stagiaire.test.mjs`), et parcours stagiaire, responsable et appelant dans un navigateur, sur ordinateur et téléphone, avec une fausse base et des données inventées. L'envoi réel des emails n'a pas été testé.

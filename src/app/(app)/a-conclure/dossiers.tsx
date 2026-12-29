@@ -18,6 +18,7 @@ export type Dossier = {
   entreprise: string;
   qui: string;
   telephone: string | null;
+  parStagiaire: boolean; // sans commission
   par: string;
   transmis: string;
   retard: string | null;
@@ -279,10 +280,14 @@ function Signature({ d, plans, aujourdhui, fermer }: { d: Dossier; plans: PlanSi
       </label>
       <p aria-live="polite" className="min-h-[54px] text-lg leading-normal">
         {plan && le
-          ? `${d.par} touchera ${eurCourt(plan.commission_premier_mois)} le ${jour(le, RETRACTATION_JOURS)}, puis ${eurCourt(plan.commission_mensuelle)} chaque mois. Son client est créé tout de suite, et ${d.par} reçoit un message.`
+          ? d.parStagiaire
+            ? `${d.par} est stagiaire : pas de commission. Le client est créé tout de suite, et ${d.par} reçoit un message.`
+            : `${d.par} touchera ${eurCourt(plan.commission_premier_mois)} le ${jour(le, RETRACTATION_JOURS)}, puis ${eurCourt(plan.commission_mensuelle)} chaque mois. Son client est créé tout de suite, et ${d.par} reçoit un message.`
           : oubli
             ? "Il manque le plan : choisis-en un au-dessus pour confirmer."
-            : `Choisis un plan pour voir la commission de ${d.par}.`}
+            : d.parStagiaire
+              ? "Choisis le plan signé."
+              : `Choisis un plan pour voir la commission de ${d.par}.`}
       </p>
       <div className="mt-auto flex flex-wrap gap-3">
         <button type="submit" disabled={enCours} className="bouton min-h-[60px]! bg-encre! text-lg! text-vert!">
