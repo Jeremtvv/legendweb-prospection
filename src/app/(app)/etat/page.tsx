@@ -92,7 +92,8 @@ async function Contenu() {
       <section className="mt-8">
         <h2 className="font-semibold">Dernières tâches</h2>
         {taches.data?.length ? (
-          <table className="mt-3 w-full text-left text-sm">
+          <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-sm">
             <thead className="text-neutral-500">
               <tr>
                 <th className="py-2 pr-4 font-medium">N°</th>
@@ -107,7 +108,7 @@ async function Contenu() {
                 <tr key={t.id} className="border-t border-neutral-200 align-top">
                   <td className="py-2 pr-4">{t.id}</td>
                   <td className="py-2 pr-4">{t.type}</td>
-                  <td className="py-2 pr-4">{LIBELLES[t.statut] ?? t.statut}</td>
+                  <td className="py-2 pr-4 whitespace-nowrap">{LIBELLES[t.statut] ?? t.statut}</td>
                   <td className="py-2 pr-4 whitespace-nowrap">{heure(t.cree_le)}</td>
                   <td className="py-2 text-neutral-600">
                     {t.statut === "terminee"
@@ -120,6 +121,7 @@ async function Contenu() {
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
           <p className="mt-3 text-sm text-neutral-500">Aucune tâche pour l&apos;instant.</p>
         )}

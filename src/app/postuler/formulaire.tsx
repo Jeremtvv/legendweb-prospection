@@ -218,7 +218,7 @@ export function FormulaireCandidature() {
                     cv ? "border-vert" : vu || erreurDuCv ? "border-danger" : "border-bord hover:border-vert"
                   }`}
                 >
-                  <span className="min-w-0 break-words">{cv ? `${cv.name} est prêt` : "Ton CV en PDF, 4 Mo au maximum"}</span>
+                  <span className="min-w-0 break-words">{cv ? `${cv.name} est prêt` : "Ton CV en PDF, 4\u00a0Mo au maximum"}</span>
                   {cv ? (
                     <button type="button" onClick={() => setCv(null)} className="bouton-lien shrink-0 font-semibold!">
                       Retirer

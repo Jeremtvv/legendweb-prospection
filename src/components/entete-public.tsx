@@ -80,7 +80,7 @@ async function ChoixLiens() {
   await connection();
   if (!(await estMembreConnecte())) return <LiensVisiteur />;
   return (
-    <Link href="/tableau-de-bord" className="hover:text-neutral-900">
+    <Link href="/tableau-de-bord" className="inline-flex min-h-11 items-center hover:text-neutral-900">
       Mon tableau de bord
     </Link>
   );
@@ -89,10 +89,10 @@ async function ChoixLiens() {
 function LiensVisiteur() {
   return (
     <>
-      <Link href="/postuler" className="hover:text-neutral-900">
+      <Link href="/postuler" className="inline-flex min-h-11 items-center hover:text-neutral-900">
         Postuler
       </Link>
-      <Link href="/login" className="hover:text-neutral-900">
+      <Link href="/login" className="inline-flex min-h-11 items-center hover:text-neutral-900">
         Se connecter
       </Link>
     </>
@@ -104,17 +104,17 @@ export function PiedDePage() {
     <footer className="print:hidden">
       <div className="mx-auto flex w-full max-w-[1312px] flex-wrap items-center justify-between gap-4 px-[clamp(16px,4vw,32px)] py-8 text-[15px] text-doux">
         <p>Legend Web · l&apos;espace des appelants</p>
-        <nav className="flex flex-wrap gap-5">
-          <a href="https://legendweb.fr/" target="_blank" rel="noopener noreferrer" className="hover:text-neutral-900">
+        <nav className="flex flex-wrap gap-x-5">
+          <a href="https://legendweb.fr/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center hover:text-neutral-900">
             legendweb.fr
           </a>
           <Suspense fallback={<LiensVisiteur />}>
             <ChoixLiens />
           </Suspense>
-          <Link href="/mentions-legales" className="hover:text-neutral-900">
+          <Link href="/mentions-legales" className="inline-flex min-h-11 items-center hover:text-neutral-900">
             Mentions légales
           </Link>
-          <Link href="/confidentialite" className="hover:text-neutral-900">
+          <Link href="/confidentialite" className="inline-flex min-h-11 items-center hover:text-neutral-900">
             Confidentialité
           </Link>
         </nav>

@@ -42,7 +42,7 @@ export function BoutonAppeler({ telephone, bloque, grand = false }: { telephone:
 
   if (bloque) return null;
   if (!telephone) return <p className="text-base">Pas encore de téléphone pour appeler.</p>;
-  const forme = `bouton tabular-nums whitespace-nowrap ${grand ? "min-h-[76px]! w-full rounded-[22px]! px-3! text-[21px]!" : "bouton-grand"}`;
+  const forme = `bouton tabular-nums whitespace-nowrap ${grand ? "min-h-[76px]! w-full rounded-[22px]! px-3! text-[21px]!" : "bouton-grand max-[359px]:px-3! max-[359px]:text-base!"}`;
   const texte = (
     <>
       <Icone nom="telephone" taille={24} />

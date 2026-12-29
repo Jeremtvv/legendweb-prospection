@@ -419,10 +419,10 @@ async function Fiche({ params }: Pick<PageProps<"/prospects/[id]">, "params">) {
 
       <details className="mt-6 rounded-2xl border border-neutral-200 p-6">
         <summary className="cursor-pointer text-lg font-semibold">Toutes les infos sur l&apos;entreprise</summary>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="mt-6 grid gap-6 *:min-w-0 lg:grid-cols-[3fr_2fr]">
         <section className="rounded-2xl border border-neutral-200 p-6">
           <h2 className="text-lg font-semibold">Entreprise</h2>
-          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm wrap-anywhere max-sm:gap-x-4">
             <Ligne terme="SIREN">
               {p.siren ? (
                 <a

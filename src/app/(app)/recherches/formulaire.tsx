@@ -159,7 +159,7 @@ export function FormulaireRecherche() {
                 type="button"
                 aria-pressed={rayon === r}
                 onClick={() => setRayon(r)}
-                className={`b relative cursor-pointer text-base font-semibold whitespace-nowrap ${rayon === r ? "text-vert" : ""}`}
+                className={`b relative cursor-pointer text-base font-semibold whitespace-nowrap max-[359px]:text-[14px] ${rayon === r ? "text-vert" : ""}`}
               >
                 {r} km
               </button>

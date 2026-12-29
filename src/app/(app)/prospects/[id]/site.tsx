@@ -51,7 +51,7 @@ export function BlocSite({
       ) : site.erreur && !site.titre ? (
         <p className="mt-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">{site.erreur}</p>
       ) : (
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+        <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm wrap-anywhere max-sm:gap-x-4">
           <Ligne terme="Adresse">
             {site.url && (
               <a href={site.url} target="_blank" rel="noreferrer" className="break-all underline underline-offset-2">

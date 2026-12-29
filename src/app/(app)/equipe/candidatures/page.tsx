@@ -242,7 +242,7 @@ function Info({ terme, children }: { terme: string; children: React.ReactNode })
   return (
     <div>
       <dt className="text-neutral-500">{terme}</dt>
-      <dd className="text-neutral-800">{children}</dd>
+      <dd className="wrap-anywhere text-neutral-800">{children}</dd>
     </div>
   );
 }
