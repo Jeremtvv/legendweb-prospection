@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { BarreAJour } from "@/components/barre-a-jour";
 import { Entete, EnteteVide } from "@/components/entete";
 import { Marque } from "@/components/liens-menu";
 import { doitChoisirMotDePasse, estMembreConnecte } from "@/lib/session";
@@ -17,8 +18,14 @@ export function EnteteAccueil() {
 
 async function Choix() {
   await connection();
-  if (await estMembreConnecte()) return <Entete />;
-  return (await doitChoisirMotDePasse()) ? <EnteteVide /> : <BarreVisiteur />;
+  const membre = await estMembreConnecte();
+  if (!membre && (await doitChoisirMotDePasse())) return <EnteteVide />;
+  return (
+    <>
+      <BarreAJour membre={membre} />
+      {membre ? <Entete /> : <BarreVisiteur />}
+    </>
+  );
 }
 
 function BarreVisiteur() {

@@ -5,16 +5,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { avecDelai, DELAI_OUTIL, DELAI_PUBLIC } from "@/lib/delai";
+import { avecDelai, delaiPublic, DELAI_OUTIL } from "@/lib/delai";
 import { supabaseEnv } from "@/lib/env";
 import { PAGES_ADMIN } from "@/lib/pages-admin";
+import { pagePublique } from "@/lib/pages-publiques";
 import { motDePasseAChoisir, PAGE_MOT_DE_PASSE } from "@/lib/session-par-lien";
-
-const PAGES_PUBLIQUES = ["/login", "/auth/", "/postuler", "/api/reveil", "/mentions-legales", "/confidentialite"];
 
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const publique = pathname === "/" || PAGES_PUBLIQUES.some((p) => pathname.startsWith(p));
+  const publique = pagePublique(pathname);
 
   const { url, key } = supabaseEnv();
   if (!url || !key) {
@@ -41,7 +40,7 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Ne rien mettre entre createServerClient et getClaims (consigne Supabase).
-  const reponse = await avecDelai(supabase.auth.getClaims(), publique ? DELAI_PUBLIC : DELAI_OUTIL);
+  const reponse = await avecDelai(supabase.auth.getClaims(), publique ? delaiPublic(request.cookies.getAll()) : DELAI_OUTIL);
 
   // Arrivée par le lien reçu par email : seule la page du mot de passe est ouverte, tant qu'il n'est pas choisi.
   // La page de connexion et les pages publiques restent lisibles ; l'accueil, lui, ramène au mot de passe.
@@ -57,6 +56,17 @@ export async function updateSession(request: NextRequest) {
   };
 
   if (pathname === "/" && bloque) return versMotDePasse();
+  // Déjà connecté : pas de formulaire de connexion, même un instant. Avec un message d'erreur, la page reste ouverte.
+  if (pathname === "/login" && request.method === "GET" && !request.nextUrl.searchParams.has("erreur") && reponse?.data && !bloque) {
+    const membre = await avecDelai(supabase.rpc("est_membre"), DELAI_OUTIL);
+    if (membre?.data === true) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/tableau-de-bord";
+      const redirige = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => redirige.cookies.set(c));
+      return redirige;
+    }
+  }
   if (publique) return response;
   // Base injoignable (en veille) : la personne n'est pas déconnectée, on lui dit d'attendre.
   if (!reponse || isAuthRetryableFetchError(reponse.error)) return redirection(request, "reveil");
