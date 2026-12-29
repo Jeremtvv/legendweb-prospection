@@ -50,7 +50,7 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
     }
   }
 
-  // Un admin voit et modifie tout : on demande une confirmation avant de l'ajouter.
+  // On demande une confirmation avant d'ajouter un responsable.
   function avantEnvoi(e: FormEvent<HTMLFormElement>) {
     if (role === "admin" && !confirmer) {
       e.preventDefault();
@@ -122,8 +122,8 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
 
       {role === "admin" && !confirmer && (
         <p className="w-full text-base font-medium">
-          Attention : un responsable voit et modifie tout (équipe, commissions, clients, versements). Pour un appelant, laisse
-          « Appelant ».
+          Un nouveau responsable a seulement les accès d&apos;un appelant, tant que Jérémy ou Kylian ne lui en ouvre pas plus. Pour
+          un appelant, laisse « Appelant ».
         </p>
       )}
 
@@ -131,8 +131,8 @@ function FormulaireAjout({ proprietaire }: { proprietaire: boolean }) {
         <div className="entre w-full rounded-[22px] bg-encre p-6 text-base text-clair">
           <p className="font-semibold">Es-tu sûr de vouloir ajouter {email.trim() || "cette personne"} comme responsable ?</p>
           <p className="mt-1 text-doux">
-            Elle aura accès à tout : l&apos;équipe, les commissions, les clients et les versements. Pour confirmer,
-            retape son email.
+            Au début, elle aura seulement les accès d&apos;un appelant : ni l&apos;argent, ni l&apos;équipe, ni les emails. Pour
+            confirmer, retape son email.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input

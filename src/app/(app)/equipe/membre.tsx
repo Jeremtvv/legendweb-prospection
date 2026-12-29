@@ -96,7 +96,7 @@ export function Personnes({
       {r.length > 0 && (
         <section className="carte">
           <h2 className="mb-2">Responsables</h2>
-          <p className="mb-2 text-base text-doux">Ils voient tout. Un appelant ne voit que ses recherches, ses entreprises et ses appels.</p>
+          <p className="mb-2 text-base text-doux">Jérémy et Kylian voient tout. Un autre responsable a seulement les accès d&apos;un appelant, tant qu&apos;ils ne lui en ouvrent pas plus.</p>
           <ul>
             {r.map((m) => (
               <li key={m.email} className="rangee flex-wrap">
@@ -297,7 +297,7 @@ function FinContratMembre({ email, nom, fin }: { email: string; nom: string; fin
   );
 }
 
-// Un responsable voit et modifie tout : il faut retaper son email, comme à l'ajout.
+// Il faut retaper son email, comme à l'ajout.
 function RoleMembre({ email, nom }: { email: string; nom: string }) {
   const [demande, setDemande] = useState(false);
   const [retape, setRetape] = useState("");
@@ -324,7 +324,7 @@ function RoleMembre({ email, nom }: { email: string; nom: string }) {
           }}
         >
           <p className="font-medium text-clair">
-            Cette personne verra et modifiera tout : l&apos;équipe, les clients, l&apos;argent et les emails.
+            Au début, elle garde les accès d&apos;un appelant : ni l&apos;argent des autres, ni l&apos;équipe, ni les emails.
           </p>
           <p>Ses clients signés, sa cagnotte et ses messages sont gardés. Sa fin de contrat, s&apos;il y en a une, est effacée.</p>
           <p>Jérémy et Kylian peuvent revenir en arrière sur cette page.</p>
@@ -355,7 +355,7 @@ function AccesMembre({ email, nom, actif, responsable }: { email: string; nom: s
           ? "Cette personne perd tout accès au site, cagnotte comprise, et son contrat se termine aujourd'hui."
           : "Cette personne retrouve son accès au site. Si sa fin de contrat est passée, elle est effacée."}
       </p>
-      {responsable && !actif && <p className="font-medium text-clair">Elle est responsable : elle verra et modifiera tout.</p>}
+      {responsable && !actif && <p className="font-medium text-clair">Elle retrouve les accès qu&apos;elle avait comme responsable.</p>}
     </BoutonConfirme>
   );
 }
