@@ -33,9 +33,9 @@ export function FormulaireSignature({
       }}
       className="flex flex-wrap items-end gap-3"
     >
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex max-w-full min-w-0 flex-col gap-1 text-sm">
         Trouvé par
-        <select name="appelant" required defaultValue={propose} className={CHAMP}>
+        <select name="appelant" required defaultValue={propose} className={`${CHAMP} max-w-full`}>
           <option value="" disabled>
             Choisir…
           </option>
